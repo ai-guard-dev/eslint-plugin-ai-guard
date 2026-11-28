@@ -42,7 +42,7 @@ describe('cli command surface helpers', () => {
     const flat = generateFlatConfig('strict');
     const legacy = generateLegacyConfig('security');
 
-    expect(flat).toContain('aiGuard.configs.strict.rules');
-    expect(legacy).toContain('plugin:ai-guard/security');
+    expect(flat).toContain('aiGuard.configs.strict,');
+    expect(legacy).toContain('plugin:ai-guard/legacy-security');
   });
 });

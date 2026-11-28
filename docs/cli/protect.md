@@ -3,10 +3,12 @@
 One command that sets up everything AI Guard does for a project.
 
 ```bash
-npx ai-guard protect             # install, agent hooks, pre-commit gate, agent-config check
-npx ai-guard protect --dry-run   # show what would change
-npx ai-guard protect --json      # machine-readable result, for agents
+npx eslint-plugin-ai-guard protect             # install, agent hooks, pre-commit gate, agent-config check
+npx eslint-plugin-ai-guard protect --dry-run   # show what would change
+npx eslint-plugin-ai-guard protect --json      # machine-readable result, for agents
 ```
+
+Use the package name (`eslint-plugin-ai-guard`) here: AI Guard is not installed yet, and a bare `npx ai-guard` would fetch an unrelated npm package called `ai-guard`. After `protect` has installed it, `npx ai-guard <command>` runs the project's copy.
 
 It runs four steps, each using the command that owns it:
 

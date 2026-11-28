@@ -10,6 +10,10 @@ The CLI is included in the `eslint-plugin-ai-guard` package:
 
 ```bash
 # Run without installing (recommended for first use)
+npx eslint-plugin-ai-guard run
+
+# Installed in the project: the CLI is `ai-guard`
+npm install --save-dev eslint-plugin-ai-guard
 npx ai-guard run
 
 # Or install globally

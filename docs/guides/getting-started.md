@@ -9,8 +9,10 @@ This guide walks you through installing and configuring `ai-guard` in a new or e
 Before installing anything, you can scan your project right now:
 
 ```bash
-npx ai-guard run
+npx eslint-plugin-ai-guard run
 ```
+
+Use the package name until AI Guard is installed: a bare `npx ai-guard` in a project without it fetches an unrelated npm package called `ai-guard`. The later steps install AI Guard, after which `npx ai-guard` works.
 
 This uses the programmatic ESLint API internally — no `eslint.config.mjs`, no `.eslintrc`, no dependencies to install. The results appear in under a second for most projects.
 
@@ -66,28 +68,23 @@ This detects your ESLint version, generates the appropriate config format (flat 
 
 ### Option B — Manual configuration
 
-**ESLint v9 — `eslint.config.mjs`:**
+**ESLint v9 and v10 — `eslint.config.mjs`:**
 
 ```javascript
 import aiGuard from 'eslint-plugin-ai-guard';
 
 export default [
-  {
-    plugins: { 'ai-guard': aiGuard },
-    rules: { ...aiGuard.configs.recommended.rules },
-  },
-  {
-    ignores: ['.next/**', 'dist/**', 'build/**', 'coverage/**'],
-  },
+  { ignores: ['.next/**', 'dist/**', 'build/**', 'coverage/**'] },
+  aiGuard.configs.recommended,
 ];
 ```
 
-**ESLint v8 — `.eslintrc.json`:**
+**ESLint v8 — `.eslintrc.json`** (eslintrc presets have a `legacy-` prefix):
 
 ```json
 {
   "plugins": ["ai-guard"],
-  "extends": ["plugin:ai-guard/recommended"],
+  "extends": ["plugin:ai-guard/legacy-recommended"],
   "ignorePatterns": [".next/", "dist/", "build/", "coverage/"]
 }
 ```

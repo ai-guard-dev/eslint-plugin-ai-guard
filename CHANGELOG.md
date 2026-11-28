@@ -4,10 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking — release as 2.0.0
+- **Presets are flat configs.** `aiGuard.configs.recommended`, `strict`, `security` and `agent` are now complete flat configs that register the plugin themselves, so an ESLint 9/10 setup is one line: `export default [aiGuard.configs.recommended]`. Spreading `...aiGuard.configs.recommended.rules` into your own config object keeps working.
+- **eslintrc presets are renamed** to `legacy-recommended`, `legacy-strict`, `legacy-security` and `legacy-agent`. In `.eslintrc` files, change `plugin:ai-guard/recommended` to `plugin:ai-guard/legacy-recommended`; `ai-guard preset` rewrites old references. One object cannot serve both systems: eslintrc requires `plugins` to be an array of names, flat config an object.
+- The named exports `recommended`, `strict`, `security` and `agent` are the flat configs.
+
 ### Added
+- **`npx eslint-plugin-ai-guard <command>`** works without installing AI Guard first: the package now has a bin named after itself. A bare `npx ai-guard …` in a project without AI Guard resolves the unrelated npm package called `ai-guard`, so the README, `protect` and getting-started docs now use the package name for first runs.
+- `ai-guard init` and `ai-guard preset` write the one-line flat config (`aiGuard.configs.<preset>`) and the `legacy-` names for eslintrc.
 - `ai-guard protect`: one command that sets up everything. Installs AI Guard as a devDependency with the project's package manager (plus `@typescript-eslint/parser` when there is a `tsconfig.json`, so the pre-commit gate can check TypeScript), adds hooks for the agents the project uses (detected from `.claude/`, `.cursor/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`; Claude Code when none is found), adds the pre-commit gate, scans agent config, and prints one screen of what is now protected. Idempotent. `--dry-run`, `--json`, `--agent`, `--manager`, `--check-installs`, `--no-install`, `--no-agent-hooks`, `--no-git-hook`.
 
 ### Changed
+- **Package size: 14.3 MB → 4.1 MB unpacked (1.0 MB packed).** Sourcemaps are no longer published (build with `AI_GUARD_SOURCEMAP=1` to get them); the CLI, hook and MCP server bundles are minified (identifiers kept, so stack traces stay readable) and load `@typescript-eslint/utils`, already a dependency, instead of each bundling a copy.
 - `init-git-hook`: the setup logic is now the exported `installGitHook()`, shared with `protect`. With the pre-commit framework it reports "Already configured" when `.pre-commit-config.yaml` already has the `ai-guard-verify` hook.
 
 ## [1.4.7] — 2026-11-13

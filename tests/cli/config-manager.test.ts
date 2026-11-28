@@ -12,8 +12,8 @@ describe('cli config-manager flat config', () => {
   it('generates a valid flat config using plugin configs', () => {
     const text = generateFlatConfig('recommended');
 
-    expect(text).toContain("'ai-guard': aiGuard");
-    expect(text).toContain('...aiGuard.configs.recommended.rules');
+    // The flat preset registers the plugin itself, so no `plugins` block is needed.
+    expect(text).toContain('aiGuard.configs.recommended,');
     expect(text).not.toContain('aiGuard.default');
     expect(text).not.toContain('...aiGuard.recommended.rules');
   });
@@ -54,16 +54,15 @@ export default [
     const patched = patchFlatConfig(existing, 'strict');
 
     expect(patched).toContain("import aiGuard from 'eslint-plugin-ai-guard';");
-    expect(patched).toContain("'ai-guard': aiGuard");
-    expect(patched).toContain('...aiGuard.configs.strict.rules');
+    expect(patched).toContain('aiGuard.configs.strict,');
   });
 
   it('switches preset in flat config from recommended to security', () => {
     const existing = generateFlatConfig('recommended');
     const switched = switchFlatPreset(existing, 'security');
 
-    expect(switched).toContain('...aiGuard.configs.security.rules');
-    expect(switched).not.toContain('...aiGuard.configs.recommended.rules');
+    expect(switched).toContain('aiGuard.configs.security,');
+    expect(switched).not.toContain('aiGuard.configs.recommended');
   });
 
   it('switches preset in legacy config extends line', () => {
@@ -73,7 +72,8 @@ export default [
 };`;
     const switched = switchLegacyPreset(existing, 'strict');
 
-    expect(switched).toContain("'plugin:ai-guard/strict'");
+    // Pre-2.0 names are rewritten to the eslintrc (legacy-) presets.
+    expect(switched).toContain("'plugin:ai-guard/legacy-strict'");
     expect(switched).not.toContain("'plugin:ai-guard/recommended'");
   });
 });

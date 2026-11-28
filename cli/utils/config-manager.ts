@@ -23,9 +23,8 @@ export function writeConfig(configPath: string, content: string): void {
 // ─── Flat Config Generator (ESLint v9) ────────────────────────────────────────
 //
 // Generates a clean eslint.config.mjs that:
-//  1. Uses direct spread of the preset config object (no object wrapping)
-//  2. Explicitly names plugin so IDEs resolve it
-//  3. Puts ignores first so they apply to all following configs
+//  1. Uses the preset's flat config directly (it registers the plugin itself)
+//  2. Puts ignores first so they apply to all following configs
 
 export function generateFlatConfig(preset: Preset): string {
   return `import aiGuard from 'eslint-plugin-ai-guard';
@@ -44,14 +43,7 @@ export default [
   },
 
   // ai-guard: catch AI-generated code patterns
-  {
-    plugins: {
-      'ai-guard': aiGuard,
-    },
-    rules: {
-      ...aiGuard.configs.${preset}.rules,
-    },
-  },
+  aiGuard.configs.${preset},
 ];
 `;
 }
@@ -61,7 +53,7 @@ export default [
 export function generateLegacyConfig(preset: Preset): string {
   return `module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/${preset}'],
+  extends: ['plugin:ai-guard/legacy-${preset}'],
   ignorePatterns: [
     'node_modules/',
     '.next/',
@@ -125,14 +117,7 @@ export function patchFlatConfig(existing: string, preset: Preset): string {
 
   const rulesBlock = `
   // ai-guard injected by ai-guard CLI
-  {
-    plugins: {
-      'ai-guard': aiGuard,
-    },
-    rules: {
-      ...aiGuard.configs.${preset}.rules,
-    },
-  },
+  aiGuard.configs.${preset},
 `;
 
   // Prepend import after the last existing import, or at the very top
@@ -198,12 +183,12 @@ export function patchLegacyConfig(existing: string, preset: Preset): string {
   if (patched.includes('extends:')) {
     patched = patched.replace(
       /extends:\s*\[/,
-      `extends: ['plugin:ai-guard/${preset}', `,
+      `extends: ['plugin:ai-guard/legacy-${preset}', `,
     );
   } else {
     patched = patched.replace(
       'module.exports = {',
-      `module.exports = {\n  extends: ['plugin:ai-guard/${preset}'],`,
+      `module.exports = {\n  extends: ['plugin:ai-guard/legacy-${preset}'],`,
     );
   }
 
@@ -213,9 +198,10 @@ export function patchLegacyConfig(existing: string, preset: Preset): string {
 export function switchFlatPreset(existing: string, preset: Preset): string {
   let patched = existing;
 
+  // Both `aiGuard.configs.<preset>` and `...aiGuard.configs.<preset>.rules`.
   patched = patched.replace(
-    /\.\.\.aiGuard\.configs\.(recommended|strict|security)\.rules/g,
-    `...aiGuard.configs.${preset}.rules`,
+    /\baiGuard\.configs\.(recommended|strict|security|agent)\b/g,
+    `aiGuard.configs.${preset}`,
   );
 
   patched = patched.replace(
@@ -229,9 +215,11 @@ export function switchFlatPreset(existing: string, preset: Preset): string {
 export function switchLegacyPreset(existing: string, preset: Preset): string {
   let patched = existing;
 
+  // The plain preset names are flat configs; eslintrc needs the `legacy-`
+  // names. Older references (`plugin:ai-guard/recommended`) are rewritten too.
   patched = patched.replace(
-    /['"]plugin:ai-guard\/(recommended|strict|security)['"]/g,
-    `'plugin:ai-guard/${preset}'`,
+    /['"]plugin:ai-guard\/(?:legacy-)?(recommended|strict|security|agent)['"]/g,
+    `'plugin:ai-guard/legacy-${preset}'`,
   );
 
   patched = patched.replace(

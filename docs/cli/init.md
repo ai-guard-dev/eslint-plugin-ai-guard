@@ -104,18 +104,16 @@ eslint.config.mjs.bak  ← original backup
 ### ESLint v9 (`eslint.config.mjs`)
 
 ```javascript
-import aiGuardPlugin from 'eslint-plugin-ai-guard';
+import aiGuard from 'eslint-plugin-ai-guard';
 
 export default [
+  // Ignore generated / dependency directories
   {
-    plugins: { 'ai-guard': aiGuardPlugin },
-    rules: {
-      ...aiGuardPlugin.configs.recommended.rules,
-    },
+    ignores: ['node_modules/**', '.next/**', 'dist/**', 'build/**', 'coverage/**', 'out/**'],
   },
-  {
-    ignores: ['.next/**', 'dist/**', 'build/**', 'coverage/**', 'out/**'],
-  },
+
+  // ai-guard: catch AI-generated code patterns
+  aiGuard.configs.recommended,
 ];
 ```
 
@@ -129,7 +127,7 @@ If ESLint or the plugin is missing, it prints the exact install command and exit
 ```javascript
 module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/recommended'],
+  extends: ['plugin:ai-guard/legacy-recommended'],
   ignorePatterns: ['.next/', 'dist/', 'build/', 'coverage/', 'out/'],
 };
 ```

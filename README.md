@@ -219,7 +219,7 @@ AI Guard exports four official configurations ready for flat config or legacy se
 **One command sets up everything:**
 
 ```bash
-npx ai-guard protect
+npx eslint-plugin-ai-guard protect
 ```
 
 It installs AI Guard as a devDependency (plus `@typescript-eslint/parser` in TypeScript projects), adds hooks for the coding agents the project uses (Claude Code, Cursor, Codex), adds a pre-commit gate, checks `CLAUDE.md`, `AGENTS.md` and MCP config, and prints one screen saying what is now protected. Running it again changes nothing. Preview with `--dry-run`; agents can read `--json`. See [protect](./docs/cli/protect.md).
@@ -240,6 +240,9 @@ yarn add -D eslint-plugin-ai-guard
 bun add -d eslint-plugin-ai-guard
 ```
 
+> [!NOTE]
+> Once AI Guard is installed in a project, its CLI is `ai-guard` (`npx ai-guard run`). Before it is installed, use the package name: `npx eslint-plugin-ai-guard run`. A bare `npx ai-guard` in a project without AI Guard fetches a different npm package that happens to be called `ai-guard`.
+
 ### Requirements
 
 - **Node.js:** `>= 20.0.0`
@@ -250,51 +253,46 @@ bun add -d eslint-plugin-ai-guard
 
 ## ESLint Configuration
 
-### 1. Modern Flat Config (`eslint.config.mjs` / `eslint.config.js`)
+### 1. Flat Config (ESLint 9 and 10: `eslint.config.mjs` / `eslint.config.js`)
 
-AI Guard exports full native support for modern ESLint Flat Config:
+Each preset is a complete flat config that registers the plugin itself:
 
 ```javascript
 // eslint.config.mjs
 import aiGuard from 'eslint-plugin-ai-guard';
 
+export default [aiGuard.configs.recommended];
+```
+
+Use `aiGuard.configs.strict` (all 27 rules at error), `aiGuard.configs.security` (security rules only) or `aiGuard.configs.agent` (8 high-signal rules for agent hooks) the same way. To override a rule, add a config object after the preset:
+
+```javascript
 export default [
+  aiGuard.configs.recommended,
   {
-    plugins: {
-      'ai-guard': aiGuard,
-    },
     rules: {
-      ...aiGuard.configs.recommended.rules,
-      // Custom overrides if desired:
       'ai-guard/no-floating-promise': 'error',
     },
   },
 ];
 ```
 
-To use the `strict` or `security` preset in flat config:
+Spreading the rules into your own config object (`plugins: { 'ai-guard': aiGuard }, rules: { ...aiGuard.configs.recommended.rules }`) keeps working.
 
-```javascript
-// Strict preset — all 27 rules at error
-rules: {
-  ...aiGuard.configs.strict.rules,
-}
+### 2. Legacy Config (ESLint 8, or ESLint 9 with `ESLINT_USE_FLAT_CONFIG=false`)
 
-// Security preset — security rules only
-rules: {
-  ...aiGuard.configs.security.rules,
-}
-```
-
-### 2. Legacy Config (`.eslintrc.js` / `.eslintrc.json`)
+The eslintrc presets are named `legacy-recommended`, `legacy-strict`, `legacy-security` and `legacy-agent`:
 
 ```javascript
 // .eslintrc.js
 module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/recommended'],
+  extends: ['plugin:ai-guard/legacy-recommended'],
 };
 ```
+
+> [!IMPORTANT]
+> Upgrading from 1.x? `plugin:ai-guard/recommended` is now a flat config. In `.eslintrc` files, change it to `plugin:ai-guard/legacy-recommended` (or run `npx ai-guard preset`, which rewrites it). ESLint 10 no longer reads `.eslintrc` files at all.
 
 ---
 
@@ -303,7 +301,8 @@ module.exports = {
 AI Guard includes a full-featured CLI binary (`ai-guard`) that runs out of the box with zero ESLint configuration files required:
 
 ```bash
-npx ai-guard <command> [options]
+npx ai-guard <command> [options]                 # AI Guard installed in the project
+npx eslint-plugin-ai-guard <command> [options]   # not installed (first run, one-off scans)
 ```
 
 ### Core Commands
@@ -334,10 +333,10 @@ npx ai-guard <command> [options]
 
 ```bash
 # 0. Set up hooks, the pre-commit gate and the agent-config check in one step
-npx ai-guard protect
+npx eslint-plugin-ai-guard protect
 
-# 1. Immediate scan of current directory
-npx ai-guard run
+# 1. Immediate scan of current directory (no install needed)
+npx eslint-plugin-ai-guard run
 
 # 2. Strict CI scan failing only on high-confidence issues
 npx ai-guard run --strict --fail-on high

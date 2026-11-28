@@ -38,6 +38,7 @@
     }
   },
   "bin": {
+    "eslint-plugin-ai-guard": "dist/cli/index.js",
     "ai-guard": "dist/cli/index.js",
     "ai-guard-mcp": "dist/mcp/server.js",
     "ai-guard-hook": "dist/cli/hook.js"
