@@ -216,7 +216,15 @@ AI Guard exports four official configurations ready for flat config or legacy se
 
 ## Quick Start & Installation
 
-Install the package as a development dependency using your package manager:
+**One command sets up everything:**
+
+```bash
+npx ai-guard protect
+```
+
+It installs AI Guard as a devDependency (plus `@typescript-eslint/parser` in TypeScript projects), adds hooks for the coding agents the project uses (Claude Code, Cursor, Codex), adds a pre-commit gate, checks `CLAUDE.md`, `AGENTS.md` and MCP config, and prints one screen saying what is now protected. Running it again changes nothing. Preview with `--dry-run`; agents can read `--json`. See [protect](./docs/cli/protect.md).
+
+Or install the package yourself as a development dependency:
 
 ```bash
 # npm
@@ -302,6 +310,7 @@ npx ai-guard <command> [options]
 
 | Command | Purpose | Common Options |
 | :--- | :--- | :--- |
+| `protect` | Set up everything in one step: install, agent hooks, pre-commit gate, agent-config check ([docs](./docs/cli/protect.md)) | `--agent <list>`, `--manager <name>`, `--check-installs`, `--no-install`, `--no-agent-hooks`, `--no-git-hook`, `--dry-run`, `--json` |
 | `run` | Scan your workspace using AI Guard AST rules | `--path <dir>`, `--strict`, `--security`, `--json`, `--sarif`, `--fail-on <level>`, `--max-warnings <n>`, `--inline-suppressions <mode>` |
 | `changed` | Fast CI scan — only scans modified files in git | `--pr`, `--staged`, `--base <branch>`, `--baseline [file]`, `--integrity <off\|report\|enforce>`, `--test-integrity`, `--inline-suppressions <mode>`, `--strict`, `--sarif`, `--sarif-output <file>`, `--fail-on <level>` |
 | `verify` | One verdict for the current change ([docs](./docs/cli/verify.md)) | `--base <ref>`, `--staged`, `--preset <name>`, `--strict`, `--json` |
@@ -324,6 +333,9 @@ npx ai-guard <command> [options]
 ### CLI Usage Examples
 
 ```bash
+# 0. Set up hooks, the pre-commit gate and the agent-config check in one step
+npx ai-guard protect
+
 # 1. Immediate scan of current directory
 npx ai-guard run
 

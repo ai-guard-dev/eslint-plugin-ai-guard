@@ -92,6 +92,78 @@ function gitHooksDir(cwd: string): string | null {
   }
 }
 
+export interface GitHookResult {
+  manager: HookManager;
+  /** The command every commit runs. */
+  command: string;
+  /** added: written (or would be, in a dry run); configured: already there; manual: the user must add a snippet; error: nothing done. */
+  status: 'added' | 'configured' | 'manual' | 'error';
+  /** Repository-relative file that holds (or should hold) the hook. */
+  file?: string;
+  /** Text the user must add themselves (status "manual"). */
+  snippet?: string;
+  /** Follow-up instruction, e.g. a command that activates the hook manager. */
+  followUp?: string;
+  /** Why nothing was done (status "error"). */
+  error?: string;
+  /** The hook lives in .git/hooks, which is not shared with the team. */
+  localOnly?: boolean;
+}
+
+export interface InstallGitHookOptions extends GitHookOptions {
+  manager?: HookManager;
+  dryRun?: boolean;
+}
+
+/** Add the pre-commit gate with the project's hook manager. Writes nothing in a dry run. */
+export function installGitHook(cwd: string, opts: InstallGitHookOptions = {}): GitHookResult {
+  const manager = opts.manager ?? detectHookManager(cwd);
+  const command = gitHookCommand({ checkDeps: opts.checkDeps });
+  const rel = (file: string): string => path.relative(cwd, file).replace(/\\/g, '/');
+  const write = (file: string, content: string, executable = false): void => {
+    if (opts.dryRun) return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content, 'utf8');
+    if (executable) fs.chmodSync(file, 0o755);
+  };
+
+  if (manager === 'husky' || manager === 'git') {
+    const dir = manager === 'husky' ? path.join(cwd, '.husky') : gitHooksDir(cwd);
+    if (!dir) return { manager, command, status: 'error', error: 'Not a Git repository.' };
+    const file = path.join(dir, 'pre-commit');
+    const next = addToShellHook(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null, command);
+    if (next === null) return { manager, command, status: 'configured', file: rel(file) };
+    write(file, next, true);
+    return { manager, command, status: 'added', file: rel(file), localOnly: manager === 'git' };
+  }
+  if (manager === 'lefthook') {
+    const name = LEFTHOOK_FILES.find((f) => fs.existsSync(path.join(cwd, f))) ?? 'lefthook.yml';
+    const file = path.join(cwd, name);
+    const result = addToLefthook(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', command);
+    if (result === null) return { manager, command, status: 'configured', file: name };
+    if ('snippet' in result) return { manager, command, status: 'manual', file: name, snippet: result.snippet };
+    write(file, result.content);
+    return { manager, command, status: 'added', file: name, followUp: 'npx lefthook install' };
+  }
+  if (manager === 'simple-git-hooks') {
+    const file = path.join(cwd, 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+    const next = addToSimpleGitHooks(pkg, command);
+    if (next === null) return { manager, command, status: 'configured', file: 'package.json' };
+    write(file, `${JSON.stringify(next, null, 2)}\n`);
+    return { manager, command, status: 'added', file: 'package.json', followUp: 'npx simple-git-hooks' };
+  }
+  const configured = (() => {
+    try {
+      return fs.readFileSync(path.join(cwd, '.pre-commit-config.yaml'), 'utf8').includes('ai-guard-verify');
+    } catch {
+      return false;
+    }
+  })();
+  if (configured) return { manager, command, status: 'configured', file: '.pre-commit-config.yaml' };
+  return { manager, command, status: 'manual', file: '.pre-commit-config.yaml', snippet: preCommitSnippet() };
+}
+
 export function registerInitGitHookCommand(program: Command): void {
   program
     .command('init-git-hook')
@@ -108,62 +180,27 @@ export function registerInitGitHookCommand(program: Command): void {
         process.exit(2);
         return;
       }
-      const manager = (opts.manager as HookManager | undefined) ?? detectHookManager(cwd);
-      const command = gitHookCommand({ checkDeps: opts.checkDeps });
-      const write = (file: string, content: string, executable = false): void => {
-        if (opts.dryRun) return;
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, content, 'utf8');
-        if (executable) fs.chmodSync(file, 0o755);
-      };
-      const done = (what: string): void => {
-        log.success(`${opts.dryRun ? 'Would update' : 'Updated'} ${what}`);
-        log.info(`Every commit now runs: ${chalk.cyan(command)}`);
-        log.info('Only problems the commit introduces block it. People can still skip it with git commit --no-verify; the AI Guard agent hooks flag agents that try.');
-      };
+      const result = installGitHook(cwd, { manager: opts.manager as HookManager | undefined, checkDeps: opts.checkDeps, dryRun: opts.dryRun });
 
-      if (manager === 'husky' || manager === 'git') {
-        const dir = manager === 'husky' ? path.join(cwd, '.husky') : gitHooksDir(cwd);
-        if (!dir) {
-          log.error('Not a Git repository.');
-          process.exit(2);
-          return;
-        }
-        const file = path.join(dir, 'pre-commit');
-        const next = addToShellHook(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null, command);
-        if (next === null) {
-          log.success(`Already configured (${path.relative(cwd, file).replace(/\\/g, '/')})`);
-        } else {
-          write(file, next, true);
-          done(path.relative(cwd, file).replace(/\\/g, '/'));
-          if (manager === 'git') log.warn('.git/hooks is not shared with your team. Use husky or lefthook to commit the hook with the repository.');
-        }
-      } else if (manager === 'lefthook') {
-        const name = LEFTHOOK_FILES.find((f) => fs.existsSync(path.join(cwd, f))) ?? 'lefthook.yml';
-        const file = path.join(cwd, name);
-        const result = addToLefthook(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', command);
-        if (result === null) log.success(`Already configured (${name})`);
-        else if ('content' in result) {
-          write(file, result.content);
-          done(name);
-          log.info(`Run ${chalk.cyan('npx lefthook install')} if lefthook is not installed in Git yet.`);
-        } else {
-          log.warn(`${name} already has a pre-commit section. Add this under its commands:`);
-          log.print(chalk.cyan(result.snippet));
-        }
-      } else if (manager === 'simple-git-hooks') {
-        const file = path.join(cwd, 'package.json');
-        const pkg = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
-        const next = addToSimpleGitHooks(pkg, command);
-        if (next === null) log.success('Already configured (package.json)');
-        else {
-          write(file, `${JSON.stringify(next, null, 2)}\n`);
-          done('package.json (simple-git-hooks)');
-          log.info(`Run ${chalk.cyan('npx simple-git-hooks')} to apply it.`);
-        }
+      if (result.status === 'error') {
+        log.error(result.error ?? 'Could not add the Git hook.');
+        process.exit(2);
+        return;
+      }
+      if (result.status === 'configured') {
+        log.success(`Already configured (${result.file})`);
+      } else if (result.status === 'added') {
+        log.success(`${opts.dryRun ? 'Would update' : 'Updated'} ${result.manager === 'simple-git-hooks' ? 'package.json (simple-git-hooks)' : result.file}`);
+        log.info(`Every commit now runs: ${chalk.cyan(result.command)}`);
+        log.info('Only problems the commit introduces block it. People can still skip it with git commit --no-verify; the AI Guard agent hooks flag agents that try.');
+        if (result.localOnly) log.warn('.git/hooks is not shared with your team. Use husky or lefthook to commit the hook with the repository.');
+        if (result.followUp) log.info(`Run ${chalk.cyan(result.followUp)} ${result.manager === 'lefthook' ? 'if lefthook is not installed in Git yet' : 'to apply it'}.`);
+      } else if (result.manager === 'lefthook') {
+        log.warn(`${result.file} already has a pre-commit section. Add this under its commands:`);
+        log.print(chalk.cyan(result.snippet ?? ''));
       } else {
         log.info('Add this to the repos list in .pre-commit-config.yaml:');
-        log.print(chalk.cyan(preCommitSnippet()));
+        log.print(chalk.cyan(result.snippet ?? ''));
         log.info('It runs the AI Guard installed in the project (npm install --save-dev eslint-plugin-ai-guard).');
       }
       if (opts.dryRun) log.print(`  ${chalk.yellow('Dry run: no files written.')}`);

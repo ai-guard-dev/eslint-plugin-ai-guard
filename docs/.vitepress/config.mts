@@ -25,6 +25,7 @@ export default defineConfig({
         text: 'CLI',
         items: [
           { text: 'Overview', link: '/cli/overview' },
+          { text: 'protect', link: '/cli/protect' },
           { text: 'run', link: '/cli/run' },
           { text: 'init', link: '/cli/init' },
           { text: 'init-context', link: '/cli/init-context' },

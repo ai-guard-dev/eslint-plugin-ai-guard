@@ -153,7 +153,7 @@ export function mergeCodexHooks(existing: CodexHooksFile, opts: AgentHookOptions
 // ─── Files ────────────────────────────────────────────────────────────────────
 
 const AGENT_DIRS: Record<AgentName, string> = { claude: '.claude', cursor: '.cursor', codex: '.codex' };
-const AGENT_LABELS: Record<AgentName, string> = { claude: 'Claude Code', cursor: 'Cursor', codex: 'Codex' };
+export const AGENT_LABELS: Record<AgentName, string> = { claude: 'Claude Code', cursor: 'Cursor', codex: 'Codex' };
 
 export function detectAgents(cwd: string): AgentName[] {
   return AGENTS.filter((agent) => fs.existsSync(path.join(cwd, AGENT_DIRS[agent])));
@@ -184,7 +184,7 @@ function writeJson(file: string, value: unknown): void {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
-interface AgentPlan {
+export interface AgentPlan {
   agent: AgentName;
   file: string;
   changed: boolean;
@@ -192,7 +192,7 @@ interface AgentPlan {
   write: () => void;
 }
 
-function planFor(agent: AgentName, cwd: string, opts: AgentHookOptions): AgentPlan {
+export function planFor(agent: AgentName, cwd: string, opts: AgentHookOptions): AgentPlan {
   if (agent === 'claude') {
     const file = path.join(cwd, '.claude', 'settings.json');
     const { settings, changed, added } = mergeAiGuardHook(readClaudeSettings(file) ?? {}, opts);

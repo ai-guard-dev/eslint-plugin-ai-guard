@@ -19,6 +19,7 @@ import { registerVerifyDepsCommand } from './commands/verify-deps.js';
 import { registerInitHooksCommand } from './commands/init-hooks.js';
 import { registerInitGitHookCommand } from './commands/init-git-hook.js';
 import { registerInitOxlintCommand } from './commands/init-oxlint.js';
+import { registerProtectCommand } from './commands/protect.js';
 import { log } from './utils/logger.js';
 
 // ─── Version resolution ───────────────────────────────────────────────────────
@@ -45,6 +46,7 @@ program
     'Production-grade CLI for eslint-plugin-ai-guard\n' +
     'Catch AI-generated code issues instantly — no ESLint config required.\n\n' +
     'Quick start:\n' +
+    '  npx ai-guard protect      Set up everything: hooks, pre-commit gate, agent-config check\n' +
     '  npx ai-guard run          Scan current project\n' +
     '  npx ai-guard changed      Scan only changed files (CI mode)\n' +
     '  npx ai-guard integrity    Detect weakened checks (skips, suppressions, configs)\n' +
@@ -61,6 +63,7 @@ program
 
 // ─── Register commands ────────────────────────────────────────────────────────
 
+registerProtectCommand(program);
 registerRunCommand(program);
 registerChangedCommand(program);
 registerIntegrityCommand(program);

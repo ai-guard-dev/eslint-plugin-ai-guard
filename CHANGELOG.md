@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- `ai-guard protect`: one command that sets up everything. Installs AI Guard as a devDependency with the project's package manager (plus `@typescript-eslint/parser` when there is a `tsconfig.json`, so the pre-commit gate can check TypeScript), adds hooks for the agents the project uses (detected from `.claude/`, `.cursor/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`; Claude Code when none is found), adds the pre-commit gate, scans agent config, and prints one screen of what is now protected. Idempotent. `--dry-run`, `--json`, `--agent`, `--manager`, `--check-installs`, `--no-install`, `--no-agent-hooks`, `--no-git-hook`.
+
+### Changed
+- `init-git-hook`: the setup logic is now the exported `installGitHook()`, shared with `protect`. With the pre-commit framework it reports "Already configured" when `.pre-commit-config.yaml` already has the `ai-guard-verify` hook.
+
 ## [1.4.7] — 2026-11-13
 
 ### Changed
