@@ -15,6 +15,9 @@ const security: TSESLint.ClassicConfig.Config = {
     'ai-guard/require-auth-middleware': 'warn',
     'ai-guard/require-authz-check': 'warn',
     'ai-guard/no-undeclared-import': 'warn',
+    'ai-guard/no-insecure-random': 'warn',
+    'ai-guard/no-jwt-decode-as-verify': 'warn',
+    'ai-guard/no-permissive-cors': 'warn',
     'ai-guard/no-silent-fallback': 'warn',
   },
 };

@@ -84,6 +84,9 @@ const SECURITY_RULES = [
   'ai-guard/no-invisible-unicode',
   'ai-guard/no-unsanitized-html',
   'ai-guard/no-undeclared-import',
+  'ai-guard/no-insecure-random',
+  'ai-guard/no-jwt-decode-as-verify',
+  'ai-guard/no-permissive-cors',
 ];
 
 const ALL_RULES = [
@@ -98,7 +101,10 @@ const ALL_RULES = [
   'ai-guard/no-duplicate-logic-block',
   'ai-guard/no-dead-branch',
   'ai-guard/no-silent-fallback',
+  'ai-guard/no-unvalidated-cast',
   'ai-guard/no-placeholder-implementation',
+  'ai-guard/no-stale-api',
+  'ai-guard/no-unknown-export',
   'ai-guard/no-tautological-assertion',
   'ai-guard/no-assertionless-test',
   'ai-guard/no-test-env-branch',

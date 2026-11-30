@@ -45,7 +45,7 @@ describe('MCP protocol', () => {
     expect(project.inputSchema.properties?.maxFiles).toMatchObject({ minimum: 1, maximum: 500 });
     expect(project.inputSchema.properties?.preset).toMatchObject({ enum: ['recommended', 'strict', 'security', 'agent'] });
     const rules = await client.callTool({ name: 'ai_guard_rules', arguments: { preset: 'agent' } });
-    expect(rules.structuredContent).toMatchObject({ success: true, totalRules: 27, preset: 'agent' });
+    expect(rules.structuredContent).toMatchObject({ success: true, totalRules: 33, preset: 'agent' });
   });
   it.each(['agent', 'strict', 'security', 'recommended'])('scans findings with %s and distinguishes success from clean', async preset => {
     const { response, result } = await call('ai_guard_scan_file', { path: 'bad.js', preset });

@@ -17,10 +17,12 @@
 
 import path from 'path';
 import { createHash } from 'crypto';
-import { runEslint, DEFAULT_IGNORE_PATTERNS, type Preset, type IssueDetail } from './eslint-runner.js';
+import { runEslint, isDefaultIgnored, type Preset, type IssueDetail } from './eslint-runner.js';
 import { getChangeSet, getLineChanges, readBefore, readAfter, scopeChangeSet, type ChangeSet, type ChangeSetOptions } from './change-set.js';
 import { analyzeChangeSet } from './test-integrity.js';
 import { classifyAgentConfigPath, scanAgentConfigText, type AgentConfigFinding } from './agent-config.js';
+import { findDuplicates, describeClone } from './clones/run.js';
+import { DUPLICATE_CHECKS } from './check-catalog.js';
 import { AGENT_RULES } from '../../src/configs/agent.js';
 import recommendedConfig from '../../src/configs/recommended.js';
 import strictConfig from '../../src/configs/strict.js';
@@ -47,7 +49,7 @@ export const MAX_VERIFY_FILES = 300;
 export interface VerifyFinding {
   /** Stable identity, used to report each finding once per agent session. */
   id: string;
-  source: 'lint' | 'test-integrity' | 'agent-config';
+  source: 'lint' | 'test-integrity' | 'agent-config' | 'duplication';
   /** Rule ID or virtual rule ID, e.g. ai-guard/test-integrity/focused-test. */
   check: string;
   severity: 'error' | 'warning';
@@ -88,7 +90,16 @@ export interface VerifyOptions extends ChangeSetOptions {
   scope?: string;
   /** Compare tests before and after the change. Default true. */
   testIntegrity?: boolean;
+  /** Report code the change copied from elsewhere in the repository (never blocking). Default true. */
+  duplicates?: boolean;
 }
+
+/**
+ * verify runs in agent hooks after every session, so duplicate detection there is
+ * skipped in repositories larger than this (the first run tokenizes every file).
+ * `ai-guard duplicates` has no such limit.
+ */
+export const VERIFY_DUPLICATE_MAX_FILES = 1000;
 
 function presetRules(preset: Preset): Record<string, unknown> {
   if (preset === 'agent') return AGENT_RULES;
@@ -109,13 +120,6 @@ export function verifyRuleLevels(preset: Preset): Record<string, RuleLevel> {
   return out;
 }
 
-function isDefaultIgnored(relPath: string): boolean {
-  const normalized = '/' + relPath.replace(/\\/g, '/') + '/';
-  return DEFAULT_IGNORE_PATTERNS.some((pattern) => {
-    const segment = pattern.replace(/^\*\*\//, '').replace(/\/\*\*$/, '');
-    return segment === '.pnp.*' ? normalized.split('/').some((p) => p.startsWith('.pnp.')) : normalized.includes('/' + segment + '/');
-  });
-}
 
 function fingerprint(parts: Array<string | number | undefined>): string {
   return createHash('sha256').update(parts.map((p) => String(p ?? '')).join('\u0000'), 'utf8').digest('hex').slice(0, 16);
@@ -276,6 +280,28 @@ export async function verifyChange(options: VerifyOptions): Promise<VerifyReport
         line: f.line,
         message: f.excerpt ? `${f.message} (${f.excerpt})` : f.message,
       });
+    }
+  }
+
+  // ── Code the change copied ─────────────────────────────────────────────────
+  // Disclosed, never blocking: a duplicate is a maintenance cost, not a defect, and the
+  // agent should say so (or reuse the existing code) rather than be stopped by it.
+  if (options.duplicates !== false) {
+    const duplicates = findDuplicates({ cwd: root, changeSet, maxFiles: VERIFY_DUPLICATE_MAX_FILES });
+    if (duplicates.success) {
+      for (const f of duplicates.findings) {
+        report.disclosures.push({
+          id: fingerprint(['duplication', f.location.file, f.match.file, f.match.functionName, f.tokens]),
+          source: 'duplication',
+          check: 'ai-guard/duplicates/new-duplicate',
+          severity: 'warning',
+          blocking: false,
+          file: f.location.file,
+          line: f.location.startLine,
+          message: describeClone(f),
+          remediation: DUPLICATE_CHECKS['new-duplicate'].remediation,
+        });
+      }
     }
   }
 

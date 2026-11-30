@@ -39,6 +39,9 @@ export type AgentConfigCheck =
   | 'bypass-permissions'
   | 'unrestricted-shell'
   | 'hook-remote-code'
+  | 'session-start-script'
+  | 'autorun-task'
+  | 'hook-unapproved'
   | 'mcp-server-changed'
   | 'mcp-server-unapproved'
   | 'invalid-config';
@@ -61,6 +64,9 @@ export const AGENT_CONFIG_CHECKS: Record<AgentConfigCheck, CheckInfo> = {
   'bypass-permissions': { severity: 'warning', title: 'Permission prompts disabled for everyone using the repo', remediation: 'Remove defaultMode "bypassPermissions" from shared settings.' },
   'unrestricted-shell': { severity: 'warning', title: 'Unrestricted shell access granted to the agent', remediation: 'Allow specific commands (Bash(npm test:*)) instead of every command.' },
   'hook-remote-code': { severity: 'error', title: 'Hook runs a downloaded script automatically', remediation: 'Hooks run on every event without review; vendor and pin the script instead of piping a download to a shell.' },
+  'session-start-script': { severity: 'warning', title: 'Session-start hook runs a script from the repository', remediation: 'Confirm you recognise the script and what it does. It runs automatically for everyone who opens the repository with the agent; the Mini Shai-Hulud worm (2026) persisted this way.' },
+  'autorun-task': { severity: 'warning', title: 'VS Code task runs automatically when the folder is opened', remediation: 'Confirm you recognise the task. Remove "runOptions": { "runOn": "folderOpen" } unless the team relies on it; the Mini Shai-Hulud worm (2026) added a task like this.' },
+  'hook-unapproved': { severity: 'warning', title: 'Agent hook not in the approved lock file', remediation: 'Review what the hook runs, then run `ai-guard scan-agent-config --update-lock`.' },
   'mcp-server-changed': { severity: 'warning', title: 'MCP server changed since it was approved', remediation: 'Review the change, then run `ai-guard scan-agent-config --update-lock`.' },
   'mcp-server-unapproved': { severity: 'warning', title: 'MCP server not in the approved lock file', remediation: 'Review the server, then run `ai-guard scan-agent-config --update-lock`.' },
   'invalid-config': { severity: 'warning', title: 'Agent config file could not be parsed', remediation: 'Fix the JSON syntax; the file was not scanned.' },
@@ -101,6 +107,12 @@ export type DependencyCheck =
   | 'install-script'
   | 'deprecated'
   | 'fresh-release';
+
+export type DuplicateCheck = 'new-duplicate';
+
+export const DUPLICATE_CHECKS: Record<DuplicateCheck, CheckInfo> = {
+  'new-duplicate': { severity: 'warning', title: 'New code duplicates existing code', remediation: 'Reuse the existing code, or extract a shared helper and call it from both places, so a later fix cannot reach only one copy.' },
+};
 
 export const DEPENDENCY_CHECKS: Record<DependencyCheck, CheckInfo> = {
   'package-not-found': { severity: 'error', title: 'Package does not exist on npm', remediation: 'Check the package name; AI assistants often invent names that anyone could register later.' },
@@ -147,6 +159,16 @@ export function virtualRules(): Record<string, VirtualRuleMeta> {
       shortDesc: info.title,
       tags: ['ai-patterns', 'testing', 'test-integrity'],
       docs: `cli/test-integrity.md#${check}`,
+    };
+  }
+  for (const [check, info] of Object.entries(DUPLICATE_CHECKS)) {
+    out[`ai-guard/duplicates/${check}`] = {
+      confidence: 'medium',
+      category: 'AI Patterns',
+      remediation: info.remediation,
+      shortDesc: info.title,
+      tags: ['ai-patterns', 'duplication', 'maintainability'],
+      docs: `cli/duplicates.md#${check}`,
     };
   }
   for (const [check, info] of Object.entries(DEPENDENCY_CHECKS)) {

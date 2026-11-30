@@ -71,10 +71,22 @@ export async function getOrders(userId: string) {
 
 ## Configuration
 
-This rule has no options.
+By default the rule reports hardcoded secret fallbacks and `catch { return [] }` / `catch { return {} }`. Three more checks are off by default, because each has more legitimate uses; turn on the ones that fit your codebase:
 
 ```js
 rules: {
-  'ai-guard/no-silent-fallback': 'warn',
+  'ai-guard/no-silent-fallback': ['warn', {
+    checkNullishReturns: true,  // catch { return null }  (also undefined, '', bare return;)
+    checkLogAndContinue: true,  // catch (e) { console.warn(e) }  then carries on
+    checkCatchContinue: true,   // catch { continue; }  inside a loop
+  }],
 }
 ```
+
+| Option | Reports | Not reported |
+|---|---|---|
+| `checkNullishReturns` | `catch { return null }`, `return undefined`, `return ''` or a bare `return;` after an awaited call: "not found" and "the request failed" look the same to the caller | `return false` (existence checks), a catch that logs or has a comment, no `await` in the `try` |
+| `checkLogAndContinue` | A catch whose only statements are `console.log`, `console.warn`, `console.info` or `console.debug` calls: the failure is reported where nobody looks, and execution continues as if the call worked | `console.error`, a real logger, a catch that also retries, rethrows or returns |
+| `checkCatchContinue` | `catch { continue; }` in a loop around an awaited call: failed items are skipped without a trace | A catch that records the failure before `continue`, or has a comment; synchronous parsing loops (`JSON.parse` per line) |
+
+All three apply only when the `try` block awaits something, and a comment in the catch block marks the fallback as deliberate. The presets (`recommended`, `strict`, …) use the default behaviour.

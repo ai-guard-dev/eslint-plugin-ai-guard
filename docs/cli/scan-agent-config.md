@@ -6,7 +6,7 @@ Scans the files that steer AI coding agents: instructions an agent follows and c
 ai-guard scan-agent-config                 # scan the repository
 ai-guard scan-agent-config --json          # machine-readable report
 ai-guard scan-agent-config --sarif --sarif-output agent-config.sarif
-ai-guard scan-agent-config --update-lock   # approve the current MCP servers
+ai-guard scan-agent-config --update-lock   # approve the current MCP servers and hooks
 ```
 
 | Option | Description |
@@ -16,13 +16,13 @@ ai-guard scan-agent-config --update-lock   # approve the current MCP servers
 | `--sarif`, `--sarif-output <file>` | SARIF 2.1.0 output |
 | `--fail-on <level>` | Exit 1 on `error` (default), `warning`, or `none` |
 | `--lock <file>` | MCP lock file (default `.ai-guard-mcp-lock.json`) |
-| `--update-lock` | Write the current server fingerprints to the lock file |
+| `--update-lock` | Write the current server and hook fingerprints to the lock file |
 
 ## Files scanned
 
 **Instructions:** `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENT.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `.roorules`, `.goosehints`, `.cursor/rules/**`, `.windsurf/rules/**`, `.roo/**`, `.continue/rules/**`, `.github/copilot-instructions.md`, `.github/instructions/**`, `.github/prompts/**`, `.claude/commands/**`, `.claude/agents/**`, `.claude/skills/**`, `.agents/**`, and the commands, agents and skills of Claude Code plugins.
 
-**Configuration:** `.mcp.json` (anywhere), `.cursor/mcp.json`, `.vscode/mcp.json`, `.roo/mcp.json`, `.windsurf/mcp.json`, `.gemini/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, and plugin `hooks/hooks.json`.
+**Configuration:** `.mcp.json` (anywhere), `.cursor/mcp.json`, `.vscode/mcp.json`, `.roo/mcp.json`, `.windsurf/mcp.json`, `.gemini/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, Cursor and Codex hooks (`.cursor/hooks.json`, `.codex/hooks.json`), VS Code tasks (`.vscode/tasks.json`), and plugin `hooks/hooks.json`.
 
 Dependencies and build output are skipped.
 
@@ -52,7 +52,7 @@ A literal credential in an MCP server's `env`, `headers`, arguments or URL, or i
 
 ### hook-remote-code
 
-A hook in Claude settings or a plugin pipes a download into a shell. Hooks run automatically.
+A hook (Claude Code, Cursor, Codex or a plugin) or an auto-run VS Code task pipes a download into a shell. Hooks run automatically.
 
 ## Warnings
 
@@ -102,6 +102,18 @@ A remote MCP server over plain `http://`. Localhost is fine.
 
 `Bash` or `Bash(*)` in `permissions.allow`. Scoped rules such as `Bash(npm test:*)` are fine.
 
+### session-start-script
+
+A SessionStart hook in project settings (Claude Code, Cursor or Codex) runs a script from the repository, such as `node .claude/setup.mjs`. It runs for everyone who opens the repository with the agent, before anyone asks it to do anything. The Mini Shai-Hulud npm worm (2026) persisted this way: removing the malicious packages left the hook in place, and the worm committed it to other repositories. Inline commands (`cat NOTES.md`, `git status`), AI Guard's own hooks and hooks shipped by installed plugins are not reported.
+
+### autorun-task
+
+A VS Code task with `"runOptions": { "runOn": "folderOpen" }` runs when the folder is opened. The same worm added one as a second way back in.
+
+### hook-unapproved
+
+With a lock file that tracks hooks: a hook or auto-run task is new or changed since `--update-lock`. See [the lock file](#mcp-server-and-hook-lock-file).
+
 ### mcp-server-changed
 
 A server's fingerprint differs from the lock file.
@@ -114,9 +126,11 @@ A server isn't in the lock file.
 
 A config file isn't valid JSON (comments and trailing commas are accepted), so it wasn't scanned.
 
-## MCP server lock file
+## MCP server and hook lock file
 
-Each server gets a fingerprint: a SHA-256 of its canonical configuration. `--update-lock` records them in `.ai-guard-mcp-lock.json`. Commit that file. Later scans report any server that changed or is new, and the change shows up in code review.
+Each server gets a fingerprint: a SHA-256 of its canonical configuration. Each hook and auto-run VS Code task gets one too, from its event, matcher and command. `--update-lock` records them in `.ai-guard-mcp-lock.json`. Commit that file. Later scans report any server or hook that changed or is new, and the change shows up in code review.
+
+Lock files written by AI Guard 1.4 and earlier have no hook entries; hooks are checked from the next `--update-lock` on.
 
 The lock covers configuration only. It can't detect a server changing its tool descriptions at runtime.
 

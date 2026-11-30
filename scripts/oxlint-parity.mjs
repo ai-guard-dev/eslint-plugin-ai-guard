@@ -29,7 +29,7 @@ try {
   // first directory with .git, and nothing above the temp directory may count
   // (a ~/package.json would make results differ between machines).
   fs.mkdirSync(path.join(work, '.git'));
-  fs.writeFileSync(path.join(corpus, 'package.json'), JSON.stringify({ name: 'ai-guard-oxlint-corpus', private: true, dependencies: { express: '^4.21.0' } }, null, 2));
+  fs.writeFileSync(path.join(corpus, 'package.json'), JSON.stringify({ name: 'ai-guard-oxlint-corpus', private: true, dependencies: { express: '^4.21.0', 'react-router-dom': '^6.30.0', jsonwebtoken: '^9.0.0' } }, null, 2));
   // Generated here so the repository never contains a raw invisible character.
   fs.writeFileSync(path.join(corpus, 'oxlint', 'invisible.js'), `export const user = 'admin${String.fromCharCode(0x200b)}user';\n`);
 

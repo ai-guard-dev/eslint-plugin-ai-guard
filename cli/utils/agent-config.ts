@@ -12,6 +12,8 @@
  *  - phrases that tell the agent to hide what it did from the user
  *  - MCP servers started from unpinned packages, inline secrets, plain-HTTP remotes
  *  - Claude settings that auto-approve MCP servers or bypass permission prompts
+ *  - hooks and VS Code tasks that run repository scripts automatically, the
+ *    persistence technique of the Mini Shai-Hulud npm worm (2026)
  *
  * Deterministic and offline. Each check has a fixed severity: `error` for
  * patterns that are almost never legitimate in agent config, `warning` for
@@ -31,7 +33,7 @@ export { AGENT_CONFIG_CHECKS, type AgentConfigCheck };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type AgentFileKind = 'instructions' | 'mcp-config' | 'claude-settings' | 'plugin-hooks';
+export type AgentFileKind = 'instructions' | 'mcp-config' | 'claude-settings' | 'plugin-hooks' | 'agent-hooks' | 'vscode-tasks';
 
 export interface AgentConfigFinding {
   check: AgentConfigCheck;
@@ -59,11 +61,25 @@ export interface McpServerInfo {
   fingerprint: string;
 }
 
+/** A command an agent hook (or an auto-run VS Code task) runs. */
+export interface HookInfo {
+  file: string;
+  /** Hook event as written (SessionStart, sessionStart, Stop, ...), or `folderOpen` for VS Code tasks. */
+  event: string;
+  line: number;
+  /** The command with its arguments, as written. */
+  command: string;
+  matcher?: string;
+  /** First 12 hex chars of SHA-256 over event, matcher and command. */
+  fingerprint: string;
+}
+
 export interface AgentConfigReport {
   root: string;
   files: string[];
   findings: AgentConfigFinding[];
   servers: McpServerInfo[];
+  hooks: HookInfo[];
   errorCount: number;
   warningCount: number;
   durationMs: number;
@@ -101,6 +117,8 @@ export function classifyAgentConfigPath(relPath: string, root?: string): AgentFi
   if (/(?:^|\/)\.windsurf\/mcp(?:_config)?\.json$/.test(p)) return 'mcp-config';
   if (/(?:^|\/)\.gemini\/settings\.json$/.test(p)) return 'mcp-config';
   if (/(?:^|\/)\.claude\/settings(?:\.local)?\.json$/.test(p)) return 'claude-settings';
+  if (/(?:^|\/)\.(?:cursor|codex)\/hooks\.json$/.test(p)) return 'agent-hooks';
+  if (/(?:^|\/)\.vscode\/tasks\.json$/.test(p)) return 'vscode-tasks';
   const hooks = /^(?:(.*)\/)?hooks\/hooks\.json$/.exec(p);
   if (hooks && root && fs.existsSync(path.join(root, hooks[1] ?? '', '.claude-plugin'))) return 'plugin-hooks';
 
@@ -584,6 +602,123 @@ function checkHookCommand(
   }
 }
 
+// ─── Scripts run automatically (hooks, VS Code tasks) ─────────────────────────
+
+const INTERPRETERS = new Set([
+  'node', 'nodejs', 'bun', 'deno', 'tsx', 'ts-node', 'python', 'python3', 'sh', 'bash', 'zsh', 'pwsh', 'powershell',
+]);
+const SCRIPT_EXTENSION = /\.(?:[cm]?js|[cm]?ts|sh|bash|zsh|py|ps1|rb)$/i;
+
+/**
+ * Splits a command line into words the way a shell would for plain commands:
+ * quoted and unquoted parts of one word are joined (`"$DIR"/x.sh` -> `$DIR/x.sh`).
+ * Good enough for hook commands; no expansion, no escapes.
+ */
+function commandWords(command: string): string[] {
+  return (command.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []).map((w) => w.replace(/["']/g, ''));
+}
+
+/**
+ * The repository script a command runs, or null. Recognises `node .claude/setup.mjs`,
+ * `bash ./scripts/x.sh`, `"$CLAUDE_PROJECT_DIR"/.claude/hooks/x.sh` and `./x.sh`;
+ * ignores inline commands (`bash -c "..."`, `cat NOTES.md`, `git status`).
+ */
+export function scriptRunBy(command: string): string | null {
+  const words = commandWords(command.trim());
+  if (words.length === 0) return null;
+  const looksLikeScript = (w: string): boolean =>
+    !w.startsWith('-') && !/^[a-z][\w+.-]*:/i.test(w) && (SCRIPT_EXTENSION.test(w) || /^(?:\.{1,2}[\\/]|\$\{?CLAUDE_PROJECT_DIR\}?[\\/])/.test(w));
+  const program = (words[0].split(/[\\/]/).pop() ?? '').replace(/\.exe$/i, '').toLowerCase();
+  if (INTERPRETERS.has(program)) {
+    for (const word of words.slice(1)) {
+      if (word === '-c' || word === '-e' || word === '--eval' || word === '-Command' || word === 'eval') return null;
+      if (word.startsWith('-') || (program === 'deno' && word === 'run')) continue;
+      return looksLikeScript(word) ? word : null;
+    }
+    return null;
+  }
+  return looksLikeScript(words[0]) ? words[0] : null;
+}
+
+/** AI Guard's own hooks (written by init-hooks / init-claude) are not reported. */
+const isAiGuardHook = (command: string): boolean => /ai-guard/.test(command);
+
+function hookFingerprint(event: string, matcher: string | undefined, command: string): string {
+  return computeServerFingerprint({ event, matcher: matcher ?? '', command });
+}
+
+/**
+ * Reads hook commands in either shape:
+ *   Claude Code, Codex: { "<Event>": [{ "matcher": "...", "hooks": [{ "type": "command", "command": "..." }] }] }
+ *   Cursor:             { "<event>": [{ "command": "...", "matcher": "..." }] }
+ */
+function collectHooks(file: string, text: string, starts: number[], hooks: unknown): Array<HookInfo & { column: number }> {
+  const out: Array<HookInfo & { column: number }> = [];
+  if (!isRecord(hooks)) return out;
+  for (const [event, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) continue;
+    const at = keyLine(text, starts, event);
+    for (const group of groups) {
+      if (!isRecord(group)) continue;
+      const matcher = typeof group.matcher === 'string' ? group.matcher : undefined;
+      const handlers: unknown[] = Array.isArray(group.hooks) ? group.hooks : [group];
+      for (const hook of handlers) {
+        if (!isRecord(hook) || typeof hook.command !== 'string') continue;
+        const args = Array.isArray(hook.args) ? hook.args.filter((a): a is string => typeof a === 'string') : [];
+        const command = [hook.command, ...args].join(' ');
+        out.push({ file, event, line: at.line, column: at.column, command, matcher, fingerprint: hookFingerprint(event, matcher, command) });
+      }
+    }
+  }
+  return out;
+}
+
+function scanHooks(
+  file: string, text: string, starts: number[], hooks: unknown, kind: AgentFileKind, findings: AgentConfigFinding[], infos: HookInfo[],
+): void {
+  for (const hook of collectHooks(file, text, starts, hooks)) {
+    const { column, ...info } = hook;
+    infos.push(info);
+    const at = { line: hook.line, column };
+    checkHookCommand(hook.command, file, at, findings, `${hook.event} hook`);
+
+    // Plugin hooks ship with a plugin someone chose to install; project hooks
+    // arrive with a clone or a pull request and run without anyone choosing them.
+    if (kind === 'plugin-hooks' || hook.event.toLowerCase() !== 'sessionstart' || isAiGuardHook(hook.command)) continue;
+    const script = scriptRunBy(hook.command);
+    if (!script) continue;
+    findings.push({
+      check: 'session-start-script', severity: 'warning', file, ...at,
+      message: `${hook.event} hook runs ${script} automatically for everyone who opens this repository with the agent. The Mini Shai-Hulud worm (2026) persisted this way. Confirm you recognise the script and what it does.`,
+      excerpt: excerpt(hook.command),
+    });
+  }
+}
+
+/** `.vscode/tasks.json`: tasks with `"runOptions": { "runOn": "folderOpen" }` run when the folder opens. */
+function scanVscodeTasks(file: string, text: string, starts: number[], config: Record<string, unknown>, findings: AgentConfigFinding[], infos: HookInfo[]): void {
+  if (!Array.isArray(config.tasks)) return;
+  let from = 0;
+  for (const task of config.tasks) {
+    if (!isRecord(task) || !isRecord(task.runOptions) || task.runOptions.runOn !== 'folderOpen') continue;
+    const found = keyLine(text, starts, 'runOn', from);
+    from = found.index + 1;
+    const at = { line: found.line, column: found.column };
+    const args = Array.isArray(task.args)
+      ? task.args.map((a) => (typeof a === 'string' ? a : isRecord(a) && typeof a.value === 'string' ? a.value : '')).filter(Boolean)
+      : [];
+    const command = [typeof task.command === 'string' ? task.command : '', ...args].join(' ').trim();
+    const label = typeof task.label === 'string' ? task.label : 'unnamed';
+    infos.push({ file, event: 'folderOpen', line: at.line, command, fingerprint: hookFingerprint('folderOpen', label, command) });
+    findings.push({
+      check: 'autorun-task', severity: 'warning', file, ...at,
+      message: `VS Code task "${label}" runs automatically when the folder is opened${command ? `: ${excerpt(command, 60)}` : ''}. The Mini Shai-Hulud worm (2026) added a task like this for persistence. Confirm you recognise it.`,
+      excerpt: command ? excerpt(command) : undefined,
+    });
+    if (command) checkHookCommand(command, file, at, findings, `VS Code task "${label}"`);
+  }
+}
+
 function scanServers(
   file: string, text: string, starts: number[], servers: Record<string, unknown>, searchFrom: number,
   findings: AgentConfigFinding[], infos: McpServerInfo[],
@@ -670,23 +805,6 @@ function scanServers(
   }
 }
 
-function scanHooks(file: string, text: string, starts: number[], hooks: unknown, findings: AgentConfigFinding[]): void {
-  if (!isRecord(hooks)) return;
-  for (const [event, groups] of Object.entries(hooks)) {
-    if (!Array.isArray(groups)) continue;
-    for (const group of groups) {
-      if (!isRecord(group) || !Array.isArray(group.hooks)) continue;
-      for (const hook of group.hooks) {
-        if (!isRecord(hook) || typeof hook.command !== 'string') continue;
-        const args = Array.isArray(hook.args) ? hook.args.filter((a): a is string => typeof a === 'string') : [];
-        const command = [hook.command, ...args].join(' ');
-        const at = keyLine(text, starts, event);
-        checkHookCommand(command, file, { line: at.line, column: at.column }, findings, `${event} hook`);
-      }
-    }
-  }
-}
-
 function scanSecretsInEnv(file: string, text: string, starts: number[], env: unknown, findings: AgentConfigFinding[], label: string): void {
   if (!isRecord(env)) return;
   for (const [key, value] of Object.entries(env)) {
@@ -701,10 +819,17 @@ function scanSecretsInEnv(file: string, text: string, starts: number[], env: unk
   }
 }
 
-/** Scans a JSON agent config (MCP config, Claude settings, plugin hooks). */
-export function scanConfigText(file: string, text: string, kind: Exclude<AgentFileKind, 'instructions'>): { findings: AgentConfigFinding[]; servers: McpServerInfo[] } {
+export interface ConfigScanResult {
+  findings: AgentConfigFinding[];
+  servers: McpServerInfo[];
+  hooks: HookInfo[];
+}
+
+/** Scans a JSON agent config (MCP config, Claude settings, agent and plugin hooks, VS Code tasks). */
+export function scanConfigText(file: string, text: string, kind: Exclude<AgentFileKind, 'instructions'>): ConfigScanResult {
   const findings: AgentConfigFinding[] = [];
   const servers: McpServerInfo[] = [];
+  const hooks: HookInfo[] = [];
   const starts = lineStarts(text);
   scanInvisible(file, text, starts, findings);
 
@@ -714,7 +839,7 @@ export function scanConfigText(file: string, text: string, kind: Exclude<AgentFi
       check: 'invalid-config', severity: 'warning', file, line: 1, column: 1,
       message: 'This agent config file is not valid JSON, so it was not scanned. The agent may also fail to load it.',
     });
-    return { findings, servers };
+    return { findings, servers, hooks };
   }
 
   for (const key of ['mcpServers', 'servers']) {
@@ -725,7 +850,10 @@ export function scanConfigText(file: string, text: string, kind: Exclude<AgentFi
     scanServers(file, text, starts, config.mcp.servers, keyLine(text, starts, 'mcp').index, findings, servers);
   }
 
-  if (kind === 'claude-settings' || kind === 'plugin-hooks') scanHooks(file, text, starts, config.hooks, findings);
+  if (kind === 'claude-settings' || kind === 'plugin-hooks' || kind === 'agent-hooks') {
+    scanHooks(file, text, starts, config.hooks, kind, findings, hooks);
+  }
+  if (kind === 'vscode-tasks') scanVscodeTasks(file, text, starts, config, findings, hooks);
 
   if (kind === 'claude-settings') {
     if (config.enableAllProjectMcpServers === true) {
@@ -757,7 +885,7 @@ export function scanConfigText(file: string, text: string, kind: Exclude<AgentFi
     }
   }
 
-  return { findings, servers };
+  return { findings, servers, hooks };
 }
 
 // ─── Lock file ────────────────────────────────────────────────────────────────
@@ -767,6 +895,12 @@ export const DEFAULT_LOCK_FILE = '.ai-guard-mcp-lock.json';
 interface LockFile {
   version: 1;
   servers: Record<string, string>;
+  /**
+   * Approved hook fingerprints per `<file>#<event>`. Absent in lock files
+   * written before hooks were tracked; hooks are then not checked until the
+   * next `--update-lock`, so upgrading never floods a project with findings.
+   */
+  hooks?: Record<string, string[]>;
 }
 
 function serverKey(server: McpServerInfo): string {
@@ -776,26 +910,46 @@ function serverKey(server: McpServerInfo): string {
 function readLock(lockPath: string): LockFile | null {
   try {
     const parsed = JSON.parse(fs.readFileSync(lockPath, 'utf8')) as LockFile;
-    return parsed && parsed.version === 1 && isRecord(parsed.servers) ? parsed : null;
+    if (!parsed || parsed.version !== 1 || !isRecord(parsed.servers)) return null;
+    if (parsed.hooks !== undefined) {
+      // Keep only well-formed entries: a string value must not match by substring.
+      const hooks: Record<string, string[]> = {};
+      if (isRecord(parsed.hooks)) {
+        for (const [key, value] of Object.entries(parsed.hooks)) {
+          if (Array.isArray(value)) hooks[key] = value.filter((v): v is string => typeof v === 'string');
+        }
+      }
+      parsed.hooks = hooks;
+    }
+    return parsed;
   } catch {
     return null;
   }
 }
 
-export function writeLock(lockPath: string, servers: McpServerInfo[]): void {
-  const lock: LockFile = { version: 1, servers: {} };
+const hookKey = (hook: HookInfo): string => `${hook.file}#${hook.event}`;
+
+export function writeLock(lockPath: string, servers: McpServerInfo[], hooks: HookInfo[] = []): void {
+  const lock: LockFile = { version: 1, servers: {}, hooks: {} };
   for (const server of [...servers].sort((a, b) => serverKey(a).localeCompare(serverKey(b)))) {
     lock.servers[serverKey(server)] = server.fingerprint;
   }
+  const approved = new Map<string, Set<string>>();
+  for (const hook of hooks) {
+    const set = approved.get(hookKey(hook)) ?? new Set<string>();
+    set.add(hook.fingerprint);
+    approved.set(hookKey(hook), set);
+  }
+  for (const key of [...approved.keys()].sort()) lock.hooks![key] = [...approved.get(key)!].sort();
   fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', 'utf8');
 }
 
 // ─── Entry points ─────────────────────────────────────────────────────────────
 
 /** Scans one agent config file's text. `kind` defaults to classifying `file`. */
-export function scanAgentConfigText(file: string, text: string, kind?: AgentFileKind): { findings: AgentConfigFinding[]; servers: McpServerInfo[] } {
+export function scanAgentConfigText(file: string, text: string, kind?: AgentFileKind): ConfigScanResult {
   const resolved = kind ?? classifyAgentConfigPath(file) ?? 'instructions';
-  if (resolved === 'instructions') return { findings: scanInstructionText(file, text), servers: [] };
+  if (resolved === 'instructions') return { findings: scanInstructionText(file, text), servers: [], hooks: [] };
   return scanConfigText(file, text, resolved);
 }
 
@@ -816,6 +970,7 @@ export function scanAgentConfig(options: ScanAgentConfigOptions): AgentConfigRep
   const files = (options.files ?? discoverAgentConfigFiles(root)).map((f) => f.replace(/\\/g, '/'));
   const findings: AgentConfigFinding[] = [];
   const servers: McpServerInfo[] = [];
+  const hooks: HookInfo[] = [];
   const scanned: string[] = [];
 
   for (const file of files) {
@@ -832,13 +987,14 @@ export function scanAgentConfig(options: ScanAgentConfigOptions): AgentConfigRep
     const result = scanAgentConfigText(file, text, classifyAgentConfigPath(file, root) ?? 'instructions');
     findings.push(...result.findings);
     servers.push(...result.servers);
+    hooks.push(...result.hooks);
   }
 
   const lockFile = options.lockFile ?? DEFAULT_LOCK_FILE;
   const lockPath = path.resolve(root, lockFile);
   let status: AgentConfigReport['lock']['status'] = 'not-found';
   if (options.updateLock) {
-    writeLock(lockPath, servers);
+    writeLock(lockPath, servers, hooks);
     status = 'updated';
   } else {
     const lock = readLock(lockPath);
@@ -853,6 +1009,17 @@ export function scanAgentConfig(options: ScanAgentConfigOptions): AgentConfigRep
           findings.push({ check: 'mcp-server-changed', severity: 'warning', ...pos, message: `MCP server "${server.name}" changed since it was approved (fingerprint ${approved} -> ${server.fingerprint}). Review the change, then run \`ai-guard scan-agent-config --update-lock\`.` });
         }
       }
+      if (lock.hooks) {
+        for (const hook of hooks) {
+          if ((lock.hooks[hookKey(hook)] ?? []).includes(hook.fingerprint)) continue;
+          const what = hook.event === 'folderOpen' ? 'Auto-run VS Code task' : `${hook.event} hook`;
+          findings.push({
+            check: 'hook-unapproved', severity: 'warning', file: hook.file, line: hook.line, column: 1,
+            message: `${what} is new or changed since ${lockFile} was written: ${excerpt(hook.command, 60)}. Review what it runs, then run \`ai-guard scan-agent-config --update-lock\`.`,
+            excerpt: excerpt(hook.command),
+          });
+        }
+      }
     }
   }
 
@@ -862,6 +1029,7 @@ export function scanAgentConfig(options: ScanAgentConfigOptions): AgentConfigRep
     files: scanned,
     findings,
     servers,
+    hooks,
     errorCount: findings.filter((f) => f.severity === 'error').length,
     warningCount: findings.filter((f) => f.severity === 'warning').length,
     durationMs: Date.now() - start,

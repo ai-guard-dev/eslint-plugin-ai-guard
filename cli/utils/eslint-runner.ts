@@ -208,9 +208,15 @@ export const ISSUE_CONFIDENCE: Record<string, 'high' | 'medium' | 'low' | 'infor
   'ai-guard/no-client-exposed-secret': 'high',
   'ai-guard/no-invisible-unicode': 'high',
   'ai-guard/no-undeclared-import': 'high',
+  'ai-guard/no-insecure-random': 'medium',
+  'ai-guard/no-jwt-decode-as-verify': 'medium',
+  'ai-guard/no-permissive-cors': 'medium',
   'ai-guard/no-unsanitized-html': 'medium',
   'ai-guard/no-silent-fallback': 'medium',
+  'ai-guard/no-unvalidated-cast': 'medium',
   'ai-guard/no-placeholder-implementation': 'medium',
+  'ai-guard/no-stale-api': 'medium',
+  'ai-guard/no-unknown-export': 'medium',
   'ai-guard/no-tautological-assertion': 'high',
   'ai-guard/no-assertionless-test': 'medium',
   'ai-guard/no-test-env-branch': 'medium',
@@ -238,9 +244,15 @@ export const ISSUE_CATEGORY: Record<string, string> = {
   'ai-guard/no-client-exposed-secret': 'Security',
   'ai-guard/no-invisible-unicode': 'Security',
   'ai-guard/no-undeclared-import': 'Security',
+  'ai-guard/no-insecure-random': 'Security',
+  'ai-guard/no-jwt-decode-as-verify': 'Security',
+  'ai-guard/no-permissive-cors': 'Security',
   'ai-guard/no-unsanitized-html': 'Security',
   'ai-guard/no-silent-fallback': 'Reliability',
+  'ai-guard/no-unvalidated-cast': 'Reliability',
   'ai-guard/no-placeholder-implementation': 'AI Patterns',
+  'ai-guard/no-stale-api': 'AI Patterns',
+  'ai-guard/no-unknown-export': 'AI Patterns',
   'ai-guard/no-tautological-assertion': 'AI Patterns',
   'ai-guard/no-assertionless-test': 'AI Patterns',
   'ai-guard/no-test-env-branch': 'AI Patterns',
@@ -276,9 +288,15 @@ export const ISSUE_REMEDIATION: Record<string, string> = {
   'ai-guard/no-client-exposed-secret': 'Remove the public prefix and read the secret only in server code (API route, server action); rotate the key if it shipped.',
   'ai-guard/no-invisible-unicode': 'Delete the invisible characters, or write them as visible escape sequences (e.g. \\u202E) if the text needs them.',
   'ai-guard/no-undeclared-import': 'Confirm the package exists on npm and is the one you meant, then add it to package.json; otherwise fix the import.',
+  'ai-guard/no-insecure-random': 'Generate secrets with crypto.randomBytes() or crypto.randomUUID() (crypto.getRandomValues() in the browser).',
+  'ai-guard/no-jwt-decode-as-verify': 'Verify the token with jwt.verify(token, secret, { algorithms: [...] }) and use only its result.',
+  'ai-guard/no-permissive-cors': 'List the allowed origins explicitly when credentials are enabled; never reflect the request Origin.',
   'ai-guard/no-unsanitized-html': 'Sanitize with DOMPurify.sanitize(), or render the value as text (textContent / JSX text).',
   'ai-guard/no-silent-fallback': 'Fail at startup when a required secret is missing; log and rethrow (or return an error state) instead of returning empty data.',
+  'ai-guard/no-unvalidated-cast': 'Validate the data with a schema (zod, valibot, ajv) or type it as unknown and narrow it, instead of asserting its type.',
   'ai-guard/no-placeholder-implementation': 'Restore elided code and implement stubs before shipping; move mock data into test fixtures.',
+  'ai-guard/no-stale-api': 'Use the current API named in the message; the installed package version no longer has this one.',
+  'ai-guard/no-unknown-export': 'Use a name the package actually exports (see the suggestion and the package documentation), or import from a subpath its exports map lists.',
   'ai-guard/no-tautological-assertion': 'Assert on a value produced by the code under test, compared with an independent expected value.',
   'ai-guard/no-assertionless-test': 'Add an expect(...) for the behaviour the test name describes.',
   'ai-guard/no-test-env-branch': 'Remove the test-only shortcut; inject the dependency or mock it in the test so the real code path runs.',
@@ -416,6 +434,15 @@ export const DEFAULT_IGNORE_PATTERNS = [
   '**/.docusaurus/**',
   '**/.vitepress/cache/**',
 ];
+
+/** Whether a repository-relative path falls under DEFAULT_IGNORE_PATTERNS. */
+export function isDefaultIgnored(relPath: string): boolean {
+  const normalized = '/' + relPath.replace(/\\/g, '/') + '/';
+  return DEFAULT_IGNORE_PATTERNS.some((pattern) => {
+    const segment = pattern.replace(/^\*\*\//, '').replace(/\/\*\*$/, '');
+    return segment === '.pnp.*' ? normalized.split('/').some((p) => p.startsWith('.pnp.')) : normalized.includes('/' + segment + '/');
+  });
+}
 
 export function isSkippablePatternError(error: Error): boolean {
   const msg = error.message.toLowerCase();

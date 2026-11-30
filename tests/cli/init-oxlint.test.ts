@@ -4,7 +4,7 @@ import { mergeOxlintConfig, presetRules } from '../../cli/commands/init-oxlint';
 describe('init-oxlint', () => {
   it('maps presets to Oxlint rule levels', () => {
     const strict = presetRules('strict');
-    expect(Object.keys(strict)).toHaveLength(27);
+    expect(Object.keys(strict)).toHaveLength(33);
     expect(new Set(Object.values(strict))).toEqual(new Set(['error']));
     expect(presetRules('recommended')['ai-guard/no-empty-catch']).toBe('error');
     expect(Object.keys(presetRules('agent'))).toHaveLength(8);

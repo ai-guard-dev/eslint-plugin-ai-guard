@@ -17,7 +17,7 @@ const minifyExecutable = {
 // "dependencies"), so it is always installed next to the package. Keeping it
 // external stops each executable from carrying its own copy of it and of
 // @typescript-eslint/scope-manager (about 0.5 MB per bundle).
-const runtimeExternal = ['eslint', '@typescript-eslint/parser', '@typescript-eslint/utils'];
+const runtimeExternal = ['eslint', '@typescript-eslint/parser', '@typescript-eslint/utils', 'espree'];
 
 export default defineConfig([
   // Plugin bundle — CJS + ESM dual output
@@ -30,7 +30,7 @@ export default defineConfig([
     splitting: false,
     outDir: 'dist',
     target: 'node18',
-    external: ['eslint', '@typescript-eslint/utils'],
+    external: ['eslint', '@typescript-eslint/utils', 'espree'],
   },
   // CLI bundle — CJS only (required for shebang binary)
   {

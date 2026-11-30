@@ -27,6 +27,7 @@ const RULE_CATEGORIES: Record<RuleCategory, string[]> = {
     'no-catch-log-rethrow',
     'no-catch-without-use',
     'no-silent-fallback',
+    'no-unvalidated-cast',
   ],
   async: [
     'no-async-array-callback',
@@ -46,12 +47,17 @@ const RULE_CATEGORIES: Record<RuleCategory, string[]> = {
     'no-invisible-unicode',
     'no-unsanitized-html',
     'no-undeclared-import',
+    'no-insecure-random',
+    'no-jwt-decode-as-verify',
+    'no-permissive-cors',
   ],
   quality: [
     'no-console-in-handler',
     'no-duplicate-logic-block',
     'no-dead-branch',
     'no-placeholder-implementation',
+    'no-stale-api',
+    'no-unknown-export',
     'no-tautological-assertion',
     'no-assertionless-test',
     'no-test-env-branch',
@@ -243,7 +249,11 @@ Good: catch (e) { throw new Error('fetchUser failed', { cause: e }); }
 
 Rule: no-silent-fallback
 Bad:  const secret = process.env.JWT_SECRET || 'secret';
-Good: if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');`;
+Good: if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+
+Rule: no-unvalidated-cast
+Bad:  const user = (await res.json()) as User;
+Good: const user = UserSchema.parse(await res.json());`;
 }
 
 function cursorAsyncSection(): string {
@@ -305,6 +315,18 @@ Rule: no-undeclared-import
 Bad:  import { helper } from 'package-not-in-package-json';
 Good: Check the package first (npx ai-guard verify-deps <name>), add it to package.json, then import it.
 
+Rule: no-insecure-random
+Bad:  const resetToken = Math.random().toString(36).slice(2);
+Good: const resetToken = crypto.randomBytes(32).toString('hex');
+
+Rule: no-jwt-decode-as-verify
+Bad:  const user = jwt.decode(token);
+Good: const user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+
+Rule: no-permissive-cors
+Bad:  app.use(cors({ origin: true, credentials: true }));
+Good: app.use(cors({ origin: ['https://app.example.com'], credentials: true }));
+
 Rule: no-invisible-unicode
 Bad:  Zero-width or bidi-override characters pasted into code or strings.
 Good: Visible escapes such as \\u200B.`;
@@ -324,6 +346,14 @@ Good: Extract the duplicated logic into a shared helper function.
 Rule: no-placeholder-implementation
 Bad:  // ... rest of the code remains the same
 Good: Write the complete code; never elide or stub it out.
+
+Rule: no-stale-api
+Bad:  import { useHistory } from 'react-router-dom';  // with React Router 6+
+Good: Check the installed version in package.json and use its current API (useNavigate).
+
+Rule: no-unknown-export
+Bad:  import { useQueryState } from 'react-router';  // a name the package does not export
+Good: Import only names the installed package exports; check its types or documentation first.
 
 Rule: no-tautological-assertion / no-assertionless-test
 Bad:  it('works', () => { expect(true).toBe(true); });

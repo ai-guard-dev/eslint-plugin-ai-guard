@@ -42,6 +42,7 @@ ai-guard run
 | [`init-git-hook`](../integrations/git-hook.md) | Pre-commit gate running `verify --staged` | Once per project |
 | [`init-oxlint`](../integrations/oxlint.md) | Run AI Guard in Oxlint | Projects that lint with Oxlint |
 | [`scan-agent-config`](scan-agent-config.md) | Check agent instructions and MCP config | When adding or reviewing agent config |
+| [`duplicates`](duplicates.md) | Report code a change copied from elsewhere in the repository | In pull requests; `--all` for an audit |
 | `changed --test-integrity` ([details](test-integrity.md)) | Flag weakened tests in a change | In pull requests |
 
 ---

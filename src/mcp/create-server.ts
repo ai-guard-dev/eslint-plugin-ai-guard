@@ -106,7 +106,7 @@ const scanDiffOutput = {
 
 const verifyFinding = z.object({
   id: z.string(),
-  source: z.enum(['lint', 'test-integrity', 'agent-config']),
+  source: z.enum(['lint', 'test-integrity', 'agent-config', 'duplication']),
   check: z.string(),
   severity: z.enum(['error', 'warning']),
   blocking: z.boolean(),

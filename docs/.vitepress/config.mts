@@ -38,6 +38,7 @@ export default defineConfig({
           { text: 'verify-deps', link: '/cli/verify-deps' },
           { text: 'test integrity', link: '/cli/test-integrity' },
           { text: 'scan-agent-config', link: '/cli/scan-agent-config' },
+          { text: 'duplicates', link: '/cli/duplicates' },
         ],
       },
       {

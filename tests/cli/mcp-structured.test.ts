@@ -103,7 +103,7 @@ describe('MCP structured output', () => {
   it('derives preset maps from the canonical preset configs', () => {
     const { rules } = getRules({});
     const enabledIn = (preset: string): number => rules.filter(r => r.severity[preset] !== 'off').length;
-    expect([enabledIn('recommended'), enabledIn('strict'), enabledIn('security'), enabledIn('agent')]).toEqual([22, 27, 11, 8]);
+    expect([enabledIn('recommended'), enabledIn('strict'), enabledIn('security'), enabledIn('agent')]).toEqual([27, 33, 14, 8]);
   });
 
   it('serves the verify_changes prompt', async () => {

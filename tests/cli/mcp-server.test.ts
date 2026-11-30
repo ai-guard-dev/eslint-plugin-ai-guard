@@ -122,11 +122,11 @@ describe('Workspace utils', () => {
 // ─── ai_guard_rules tests ────────────────────────────────────────────────────
 
 describe('ai_guard_rules', () => {
-  it('returns all 27 rules', () => {
+  it('returns all 33 rules', () => {
     const result = getRules({});
     expect(result.success).toBe(true);
-    expect(result.totalRules).toBe(27);
-    expect(result.rules).toHaveLength(27);
+    expect(result.totalRules).toBe(33);
+    expect(result.rules).toHaveLength(33);
   });
 
   it('returns all 4 presets', () => {

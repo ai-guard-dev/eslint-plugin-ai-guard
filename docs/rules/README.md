@@ -13,6 +13,7 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 | [no-catch-log-rethrow](no-catch-log-rethrow.md) | `off` | `error` | Log-then-rethrow adds noise, no recovery |
 | [no-catch-without-use](no-catch-without-use.md) | `off` | `error` | Catch parameter declared but never used |
 | [no-silent-fallback](no-silent-fallback.md) | `warn` | `error` | Hardcoded fallbacks for secret env vars; `catch { return [] }` around awaited I/O |
+| [no-unvalidated-cast](no-unvalidated-cast.md) | `off` | `error` | `res.json()`, `JSON.parse` or `req.body` cast to a type without validation |
 
 ## 🟡 Async Stability
 
@@ -38,6 +39,9 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 | [no-invisible-unicode](no-invisible-unicode.md) | `error` | `error` | `error` | Bidi overrides, zero-width characters and hidden tag text (safe autofix) |
 | [no-unsanitized-html](no-unsanitized-html.md) | `warn` | `error` | `error` | Dynamic values in `innerHTML` / `dangerouslySetInnerHTML` without a sanitizer |
 | [no-undeclared-import](no-undeclared-import.md) | `warn` | `warn` | `error` | Imports of packages not in package.json (hallucinated or phantom) |
+| [no-insecure-random](no-insecure-random.md) | `warn` | `warn` | `error` | `Math.random()` for tokens, passwords, one-time codes and other secrets |
+| [no-jwt-decode-as-verify](no-jwt-decode-as-verify.md) | `warn` | `warn` | `error` | `jsonwebtoken` `decode()` used without `verify()` anywhere in the file |
+| [no-permissive-cors](no-permissive-cors.md) | `warn` | `warn` | `error` | CORS that accepts every origin while allowing credentials |
 
 ## 🔵 AI Patterns
 
@@ -47,6 +51,8 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 | [no-duplicate-logic-block](no-duplicate-logic-block.md) | `off` | `error` | Copy-pasted logic blocks that should be extracted |
 | [no-console-in-handler](no-console-in-handler.md) | `off` | `error` | `console.*` inside HTTP route handlers |
 | [no-placeholder-implementation](no-placeholder-implementation.md) | `warn` | `error` | Elided code, TODO-only stubs, not-implemented bodies, mock data in production |
+| [no-unknown-export](no-unknown-export.md) | `warn` | `error` | Named imports, subpaths and default imports the installed package does not export (`import { useQueryState } from 'react-router'`) |
+| [no-stale-api](no-stale-api.md) | `warn` | `error` | APIs the installed package version has removed (`ReactDOM.render` on React 19, `useHistory` on React Router 6, the openai v3 client) |
 | [no-tautological-assertion](no-tautological-assertion.md) | `warn` | `error` | Assertions that always pass |
 | [no-assertionless-test](no-assertionless-test.md) | `warn` | `error` | Test cases with no assertion |
 | [no-test-env-branch](no-test-env-branch.md) | `warn` | `error` | Production code that returns a canned result under tests |

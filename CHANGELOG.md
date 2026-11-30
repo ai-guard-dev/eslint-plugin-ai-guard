@@ -9,6 +9,35 @@ All notable changes to this project will be documented in this file.
 - **eslintrc presets are renamed** to `legacy-recommended`, `legacy-strict`, `legacy-security` and `legacy-agent`. In `.eslintrc` files, change `plugin:ai-guard/recommended` to `plugin:ai-guard/legacy-recommended`; `ai-guard preset` rewrites old references. One object cannot serve both systems: eslintrc requires `plugins` to be an array of names, flat config an object.
 - The named exports `recommended`, `strict`, `security` and `agent` are the flat configs.
 
+### Added — duplicate-code detection
+- `ai-guard duplicates`: code a change copied from elsewhere in the repository, including copies with renamed variables and changed literals. Diff-scoped by default (`--base`, `--staged`), `--all` for a repository audit; terminal, JSON and SARIF (`automationDetails.id: "ai-guard-duplicates"`); `--fail-on warning` to fail CI.
+- Engine (`cli/utils/clones/`): parser tokens (espree, typescript-estree) normalized for renamed identifiers and literals; MOSS-style winnowing (k = 25, w = 20) that guarantees every shared run of 44+ tokens is found; seeds confirmed token by token and extended to maximal regions. Filters for data lists, text blobs, low-logic regions, framework idioms (fragments in 5+ established files; whole functions always reported) and edits inside existing duplication. Per-file token cache.
+- `verify` (and so the agent Stop hook and the pre-commit gate) discloses duplicates the change introduced (`source: "duplication"`, `ai-guard/duplicates/new-duplicate`), never blocking; skipped in repositories with more than 1,000 candidate files. `duplicates: false` turns it off.
+- `scripts/validate-clones.mjs`: recall on copies of 40 real functions (exact, renamed, reformatted, changed literals: 38–39 of 40 each; misses are template-text and object-literal functions, excluded by design), no interrupted copy and no unrelated function reported.
+
+### Added — `no-unknown-export` (33 rules total)
+- `no-unknown-export` (AI Patterns, `warn` in recommended): named imports, `require` destructuring and re-exports of names the installed package does not export, subpaths its `exports` map does not list, and default imports of ES modules without a default export. Suggests the closest real export. Node built-ins are checked in JavaScript files against the running Node.
+- Built on a new offline export engine (`src/utils/module-exports/`): Node's `exports` resolution across all standard conditions, ESM analysis, a scope-aware CommonJS analyzer modeled on Node's cjs-module-lexer (plus esbuild, Babel and `module.exports = <local>`), declaration analysis with TypeScript's implicit-export and `export =` rules, `@types` fallback, and module-augmentation detection. It reports only when a package's complete export list is proven.
+- `scripts/validate-module-exports.mjs` compares the engine with Node's loader (and, with `--types`, the TypeScript compiler) for every installed package. On this repository's 408 packages: no misses; complete for 77% of runtime entries and 89% of declaration entries.
+- New dependency: `espree` (the parser ESLint already ships with), declared so it resolves under pnpm and in Oxlint.
+
+### Added — five rules
+- `no-stale-api` (AI Patterns, `warn` in recommended): APIs the installed version of a package has removed, which models keep writing from older training data. Reads the installed version offline (nearest `node_modules/<pkg>/package.json`, else the declared range) and stays quiet when it cannot tell. The catalogue (`src/rules/ai-patterns/stale-api-catalog.ts`, each entry citing its migration guide) covers React 18/19 (`render`, `hydrate`, `unmountComponentAtNode`, `findDOMNode`), React Router 6 (`Switch`, `Redirect`, `useHistory`, `useRouteMatch`, `withRouter`), openai v4 (`Configuration`, `OpenAIApi`, `createChatCompletion`), AI SDK 4 (`StreamingTextResponse`, `OpenAIStream`, `AnthropicStream`), supabase-js v2 (`auth.signIn/session/user`), Express 5 (`req.param`, `res.sendfile`, `app.del`) and the Next.js App Router (`next/router` and Pages Router data functions under `app/`).
+- `no-unvalidated-cast` (Reliability, `off` in recommended, `error` in strict): `res.json()`, `JSON.parse()` and `req.body`/`query`/`params` cast to a type without validation, including through `as unknown as T`. Casts to `unknown` and `Record<string, unknown>` are allowed.
+- `no-insecure-random` (Security, `warn`): `Math.random()` for tokens, passwords, one-time codes, nonces, salts, session ids and reset or invite codes, followed through callbacks such as `Array.from(..., () => chars[...])`.
+- `no-jwt-decode-as-verify` (Security, `warn`): `jsonwebtoken` `decode()` in a file that never calls `verify()`.
+- `no-permissive-cors` (Security, `warn`): CORS that accepts every origin (`origin: true`, an allow-all callback, a reflected `Origin`) while allowing credentials.
+- The `security` preset has 14 rules (adds the three above).
+
+### Added — rule options
+- `no-silent-fallback`: three opt-in checks, off by default so the presets report what they did before: `checkNullishReturns` (`catch { return null }` and friends around awaited calls), `checkLogAndContinue` (a catch that only calls `console.log/warn/info/debug`), `checkCatchContinue` (`catch { continue; }` in a loop). Each applies only when the `try` awaits something; a comment in the catch marks the fallback as deliberate.
+
+### Added — agent config (Mini Shai-Hulud persistence)
+- `scan-agent-config` and `verify` report `session-start-script` (warning): a SessionStart hook in project settings that runs a repository script, such as `node .claude/setup.mjs`, the way the Mini Shai-Hulud npm worm (2026) persisted. AI Guard's own hooks, hooks shipped by installed plugins and inline commands (`cat NOTES.md`) are not reported.
+- `autorun-task` (warning): a `.vscode/tasks.json` task with `"runOn": "folderOpen"`, the worm's second persistence path. Remote-code checks apply to these tasks too.
+- Cursor and Codex hook files (`.cursor/hooks.json`, `.codex/hooks.json`) are scanned like Claude settings.
+- The lock file (`--update-lock`) now records hook and auto-run task fingerprints; later scans report `hook-unapproved` for any hook that is new or changed. Lock files written before this release have no hook entries, and hooks are checked from the next `--update-lock`.
+
 ### Added
 - **`npx eslint-plugin-ai-guard <command>`** works without installing AI Guard first: the package now has a bin named after itself. A bare `npx ai-guard …` in a project without AI Guard resolves the unrelated npm package called `ai-guard`, so the README, `protect` and getting-started docs now use the package name for first runs.
 - `ai-guard init` and `ai-guard preset` write the one-line flat config (`aiGuard.configs.<preset>`) and the `legacy-` names for eslintrc.

@@ -89,9 +89,41 @@ function displayValue(value: string): string {
   return value.length > 24 ? `${value.slice(0, 21)}...` : value;
 }
 
-type MessageIds = 'hardcodedSecretFallback' | 'swallowedFailure';
+/** `null`, `undefined`, `''` or a bare `return;`. `false` is left alone: existence checks return it by design. */
+function nullishReturn(node: TSESTree.ReturnStatement): string | null {
+  const arg = node.argument;
+  if (!arg) return 'undefined';
+  if (arg.type === AST_NODE_TYPES.Literal && arg.value === null) return 'null';
+  if (arg.type === AST_NODE_TYPES.Identifier && arg.name === 'undefined') return 'undefined';
+  if (arg.type === AST_NODE_TYPES.Literal && arg.value === '') return "''";
+  if (arg.type === AST_NODE_TYPES.TSAsExpression) return nullishReturn({ ...node, argument: arg.expression });
+  return null;
+}
 
-export const noSilentFallback = createRule<[], MessageIds>({
+const LOW_LEVEL_CONSOLE = new Set(['log', 'warn', 'info', 'debug']);
+
+/** `console.warn(...)` and friends; `console.error` and real loggers count as handling. */
+function lowLevelConsoleCall(statement: TSESTree.Statement): string | null {
+  if (statement.type !== AST_NODE_TYPES.ExpressionStatement) return null;
+  const call = statement.expression;
+  if (call.type !== AST_NODE_TYPES.CallExpression || call.callee.type !== AST_NODE_TYPES.MemberExpression) return null;
+  const { object, property } = call.callee;
+  if (object.type !== AST_NODE_TYPES.Identifier || object.name !== 'console' || property.type !== AST_NODE_TYPES.Identifier) return null;
+  return LOW_LEVEL_CONSOLE.has(property.name) ? property.name : null;
+}
+
+export interface NoSilentFallbackOptions {
+  /** Also report `catch { return null }` (and `undefined`, `''`, bare `return;`) around awaited calls. */
+  checkNullishReturns?: boolean;
+  /** Also report catch blocks that only call console.log/warn/info/debug and carry on. */
+  checkLogAndContinue?: boolean;
+  /** Also report `catch { continue; }` inside loops. */
+  checkCatchContinue?: boolean;
+}
+
+type MessageIds = 'hardcodedSecretFallback' | 'swallowedFailure' | 'logAndContinue' | 'catchContinue';
+
+export const noSilentFallback = createRule<[NoSilentFallbackOptions], MessageIds>({
   name: 'no-silent-fallback',
   meta: {
     type: 'problem',
@@ -99,16 +131,30 @@ export const noSilentFallback = createRule<[], MessageIds>({
       description:
         'Disallow fallbacks that hide failures: secret env vars that default to a hardcoded value (`process.env.JWT_SECRET || "secret"`) and catch blocks that turn a failed awaited call into an empty result (`catch { return [] }`). AI tools add these to make code run without configuration or to make an error go away, and the failure resurfaces later as forged tokens or silently empty data.',
     },
-    schema: [],
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          checkNullishReturns: { type: 'boolean' },
+          checkLogAndContinue: { type: 'boolean' },
+          checkCatchContinue: { type: 'boolean' },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       hardcodedSecretFallback:
         '`{{name}}` falls back to the hardcoded value "{{value}}" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.{{name}}) throw new Error("{{name}} is not set")`.',
       swallowedFailure:
         'This catch block turns any failure of the awaited call into `{{value}}`. Callers cannot tell "no data" from "the request failed", and the error is never logged. Log and rethrow, or return an explicit error state the caller must handle.',
+      logAndContinue:
+        'This catch block only reports the failure with `console.{{method}}` and carries on as if the awaited call had worked. In production nobody reads that output, so the failure is silent. Rethrow with context (`throw new Error("...", { cause: err })`), or log it as an error and return an explicit error state.',
+      catchContinue:
+        'This catch block skips the item silently when the awaited call fails. The loop finishes as if every item had worked, and nobody learns how many failed or why. Collect the failures and report or rethrow them after the loop, or at least log each one as an error.',
     },
   },
-  defaultOptions: [],
-  create(context) {
+  defaultOptions: [{ checkNullishReturns: false, checkLogAndContinue: false, checkCatchContinue: false }],
+  create(context, [options]) {
     const filename = context.physicalFilename || context.filename;
     if (isNonProductionFile(filename) || TEST_CONFIG_FILE.test(filename)) return {};
 
@@ -168,18 +214,29 @@ export const noSilentFallback = createRule<[], MessageIds>({
 
       CatchClause(node): void {
         const statements = node.body.body;
-        if (statements.length !== 1) return;
-        const only = statements[0];
-        if (only.type !== AST_NODE_TYPES.ReturnStatement) return;
-        const value = emptyCollection(only.argument);
-        if (!value) return;
+        if (statements.length === 0) return; // no-empty-catch reports empty catches
         // A comment in the catch documents that the fallback is deliberate.
         if (context.sourceCode.getCommentsInside(node.body).length > 0) return;
-
+        // Only failures of awaited I/O: synchronous safe-parse helpers return defaults by design.
         const tryStatement = node.parent;
         if (tryStatement.type !== AST_NODE_TYPES.TryStatement || !containsAwait(tryStatement.block)) return;
 
-        context.report({ node: only, messageId: 'swallowedFailure', data: { value } });
+        const only = statements.length === 1 ? statements[0] : null;
+        if (only?.type === AST_NODE_TYPES.ReturnStatement) {
+          const value = emptyCollection(only.argument) ?? (options.checkNullishReturns ? nullishReturn(only) : null);
+          if (value) context.report({ node: only, messageId: 'swallowedFailure', data: { value } });
+          return;
+        }
+        if (only?.type === AST_NODE_TYPES.ContinueStatement) {
+          if (options.checkCatchContinue) context.report({ node: only, messageId: 'catchContinue' });
+          return;
+        }
+        if (options.checkLogAndContinue) {
+          const methods = statements.map(lowLevelConsoleCall);
+          if (methods.every((m): m is string => m !== null)) {
+            context.report({ node: statements[0], messageId: 'logAndContinue', data: { method: methods[0] } });
+          }
+        }
       },
     };
   },

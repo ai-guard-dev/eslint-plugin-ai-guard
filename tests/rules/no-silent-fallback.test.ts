@@ -127,3 +127,64 @@ tsRuleTester.run('no-silent-fallback (TypeScript)', noSilentFallback, {
     },
   ],
 });
+
+// ── Opt-in checks: nullish returns, log-and-continue, catch-continue ──
+const ALL = [{ checkNullishReturns: true, checkLogAndContinue: true, checkCatchContinue: true }] as const;
+
+ruleTester.run('no-silent-fallback (opt-in checks)', noSilentFallback, {
+  valid: [
+    // Off by default: the recommended preset reports exactly what it did before.
+    'async function find(id) { try { return await db.user.find(id); } catch { return null; } }',
+    'async function sync(items) { for (const i of items) { try { await push(i); } catch { continue; } } }',
+    'async function load() { try { await fetchAll(); } catch (e) { console.warn("load failed", e); } }',
+    // Enabled, but the code handles the failure or documents the fallback.
+    { code: 'async function exists(p) { try { await fs.access(p); return true; } catch { return false; } }', options: ALL },
+    { code: 'async function find(id) { try { return await db.user.find(id); } catch (e) { logger.error(e); return null; } }', options: ALL },
+    { code: 'async function find(id) { try { return await cache.get(id); } catch { /* cache is optional */ return null; } }', options: ALL },
+    { code: 'async function load() { try { await fetchAll(); } catch (e) { console.error("load failed", e); } }', options: ALL },
+    { code: 'async function load() { try { await fetchAll(); } catch (e) { console.warn("retrying", e); await retry(); } }', options: ALL },
+    { code: 'async function sync(items) { for (const i of items) { try { await push(i); } catch (e) { failures.push(e); continue; } } }', options: ALL },
+    // No awaited call: synchronous safe-parse helpers return defaults by design.
+    { code: 'function parse(raw) { try { return JSON.parse(raw); } catch { return null; } }', options: ALL },
+    { code: 'for (const line of lines) { try { rows.push(JSON.parse(line)); } catch { continue; } }', options: ALL },
+    { code: 'function parse(raw) { try { return JSON.parse(raw); } catch (e) { console.warn(e); } }', options: ALL },
+  ],
+  invalid: [
+    {
+      code: 'async function find(id) { try { return await db.user.find(id); } catch { return null; } }',
+      options: ALL,
+      errors: [{ messageId: 'swallowedFailure', data: { value: 'null' } }],
+    },
+    {
+      code: 'async function find(id) { try { return await db.user.find(id); } catch (e) { return undefined; } }',
+      options: ALL,
+      errors: [{ messageId: 'swallowedFailure', data: { value: 'undefined' } }],
+    },
+    {
+      code: 'async function save(x) { try { await api.save(x); } catch { return; } }',
+      options: [{ checkNullishReturns: true }],
+      errors: [{ messageId: 'swallowedFailure', data: { value: 'undefined' } }],
+    },
+    {
+      code: 'async function load() { try { await fetchAll(); } catch (e) { console.warn("load failed", e); } }',
+      options: [{ checkLogAndContinue: true }],
+      errors: [{ messageId: 'logAndContinue', data: { method: 'warn' } }],
+    },
+    {
+      code: 'async function load() { try { await fetchAll(); } catch (e) { console.log("oops"); console.debug(e); } }',
+      options: ALL,
+      errors: [{ messageId: 'logAndContinue', data: { method: 'log' } }],
+    },
+    {
+      code: 'async function sync(items) { for (const i of items) { try { await push(i); } catch { continue; } } }',
+      options: [{ checkCatchContinue: true }],
+      errors: [{ messageId: 'catchContinue' }],
+    },
+    // Existing behaviour is unchanged with the options on.
+    {
+      code: 'async function list() { try { return await db.all(); } catch { return []; } }',
+      options: ALL,
+      errors: [{ messageId: 'swallowedFailure', data: { value: '[]' } }],
+    },
+  ],
+});
