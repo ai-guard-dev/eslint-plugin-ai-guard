@@ -23,7 +23,9 @@ export function verifyExitCode(report: VerifyReport, strict: boolean): number {
   if (!report.success) return 2;
   if (report.blocking.length > 0) return 1;
   if (!report.pass) return 2; // part of the change could not be analyzed
-  if (strict && report.disclosures.length > 0) return 1;
+  // Duplicates are disclosed but never fail a run, even under --strict: they are a
+  // maintenance cost, and failing on them would break existing --strict CI.
+  if (strict && report.disclosures.some((d) => d.source !== 'duplication')) return 1;
   return 0;
 }
 
@@ -71,7 +73,7 @@ export function registerVerifyCommand(program: Command): void {
     .option('--preset <name>', 'Lint preset: agent (default) | recommended | strict | security', 'agent')
     .option('--strict', 'Also fail when there are findings to disclose')
     .option('--json', 'Output the verdict as JSON')
-    .option('--no-duplicates', 'Skip duplicate-code detection (duplicates are disclosures, so --strict fails on them)')
+    .option('--no-duplicates', 'Skip duplicate-code detection (duplicates are reported, never failing the run)')
     .option('--allow-unverified', 'Exit 0 instead of 2 when the change could not be fully verified, so a Git hook never blocks a commit because AI Guard itself failed')
     .action(async (opts: { base?: string; staged?: boolean; preset: string; strict?: boolean; json?: boolean; duplicates?: boolean; allowUnverified?: boolean }) => {
       if (!['agent', 'recommended', 'strict', 'security'].includes(opts.preset)) {

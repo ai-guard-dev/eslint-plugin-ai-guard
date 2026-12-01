@@ -75,16 +75,16 @@ import aiGuard from 'eslint-plugin-ai-guard';
 
 export default [
   { ignores: ['.next/**', 'dist/**', 'build/**', 'coverage/**'] },
-  aiGuard.configs.recommended,
+  aiGuard.configs['flat/recommended'],
 ];
 ```
 
-**ESLint v8 — `.eslintrc.json`** (eslintrc presets have a `legacy-` prefix):
+**ESLint v8 — `.eslintrc.json`**:
 
 ```json
 {
   "plugins": ["ai-guard"],
-  "extends": ["plugin:ai-guard/legacy-recommended"],
+  "extends": ["plugin:ai-guard/recommended"],
   "ignorePatterns": [".next/", "dist/", "build/", "coverage/"]
 }
 ```

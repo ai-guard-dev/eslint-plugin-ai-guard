@@ -11,7 +11,7 @@ npm i -D eslint-plugin-ai-guard
 ```js
 import aiGuard from 'eslint-plugin-ai-guard';
 
-export default [aiGuard.configs.recommended];
+export default [aiGuard.configs['flat/recommended']];
 ```
 
 ## ESLint 8 (eslintrc)
@@ -19,7 +19,7 @@ export default [aiGuard.configs.recommended];
 ```js
 module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/legacy-recommended'],
+  extends: ['plugin:ai-guard/recommended'],
 };
 ```
 

@@ -196,7 +196,7 @@ describe('configuration', () => {
 
   it('ESLint flat config: downgrades, AI Guard removal, explicit disables', async () => {
     const r = setup({
-      'eslint.config.js': "import aiGuard from 'eslint-plugin-ai-guard';\nexport default [aiGuard.configs.recommended, { rules: { 'no-console': 'error', eqeqeq: ['error', 'always'] } }];\n",
+      'eslint.config.js': "import aiGuard from 'eslint-plugin-ai-guard';\nexport default [aiGuard.configs['flat/recommended'], { rules: { 'no-console': 'error', eqeqeq: ['error', 'always'] } }];\n",
     });
     r.write('eslint.config.js', "export default [{ rules: { 'no-console': 'warn', eqeqeq: ['error', 'smart'], 'no-debugger': 'off' } }];\n");
     expect((await analyze(r)).map((f) => `${f.tier} ${f.message}`)).toEqual([

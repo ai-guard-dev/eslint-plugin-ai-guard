@@ -39,6 +39,7 @@ export default defineConfig({
           { text: 'test integrity', link: '/cli/test-integrity' },
           { text: 'scan-agent-config', link: '/cli/scan-agent-config' },
           { text: 'duplicates', link: '/cli/duplicates' },
+          { text: 'badge', link: '/cli/badge' },
         ],
       },
       {

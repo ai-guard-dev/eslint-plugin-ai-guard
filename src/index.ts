@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 
 // Safely read version in both CJS and ESM environments
-let pkgVersion = '1.4.7'; // Fallback (keep in sync with package.json)
+let pkgVersion = '1.4.8'; // Fallback (keep in sync with package.json)
 try {
   // Use createRequire combined with import.meta.url for ESM compatibility
   const require_ = typeof require !== 'undefined' ? require : createRequire(import.meta.url);
@@ -31,23 +31,31 @@ type FlatConfig = TSESLint.FlatConfig.Config;
 type LegacyConfig = TSESLint.ClassicConfig.Config;
 
 /**
- * Presets. The plain names are flat configs (ESLint 9 and 10):
+ * Presets. The plain names are eslintrc configs, as in every 1.x release:
  *
- *   export default [aiGuard.configs.recommended];
+ *   extends: ['plugin:ai-guard/recommended']
  *
- * The `legacy-` names are eslintrc configs for ESLint 8, or ESLint 9 with
- * ESLINT_USE_FLAT_CONFIG=false:
+ * The `flat/` names are complete flat configs (ESLint 9 and 10) that register
+ * the plugin themselves:
  *
- *   extends: ['plugin:ai-guard/legacy-recommended']
+ *   export default [aiGuard.configs['flat/recommended']];
+ *
+ * The `legacy-` names are aliases of the eslintrc configs. 2.0 will make the
+ * plain names flat configs, so `.eslintrc` files that use `legacy-` names now
+ * keep working after that upgrade.
  *
  * The two shapes cannot share one object: eslintrc requires `plugins` to be an
  * array of names and flat config requires an object of plugins.
  */
 export interface AiGuardConfigs {
-  recommended: FlatConfig;
-  strict: FlatConfig;
-  security: FlatConfig;
-  agent: FlatConfig;
+  recommended: LegacyConfig;
+  strict: LegacyConfig;
+  security: LegacyConfig;
+  agent: LegacyConfig;
+  'flat/recommended': FlatConfig;
+  'flat/strict': FlatConfig;
+  'flat/security': FlatConfig;
+  'flat/agent': FlatConfig;
   'legacy-recommended': LegacyConfig;
   'legacy-strict': LegacyConfig;
   'legacy-security': LegacyConfig;
@@ -73,17 +81,24 @@ function flat(name: string, legacy: LegacyConfig): FlatConfig {
 }
 
 Object.assign(plugin.configs, {
-  recommended: flat('recommended', legacyRecommended),
-  strict: flat('strict', legacyStrict),
-  security: flat('security', legacySecurity),
-  agent: flat('agent', legacyAgent),
+  recommended: legacyRecommended,
+  strict: legacyStrict,
+  security: legacySecurity,
+  agent: legacyAgent,
+  'flat/recommended': flat('recommended', legacyRecommended),
+  'flat/strict': flat('strict', legacyStrict),
+  'flat/security': flat('security', legacySecurity),
+  'flat/agent': flat('agent', legacyAgent),
   'legacy-recommended': legacyRecommended,
   'legacy-strict': legacyStrict,
   'legacy-security': legacySecurity,
   'legacy-agent': legacyAgent,
 } satisfies AiGuardConfigs);
 
-const { recommended, strict, security, agent } = plugin.configs;
+const recommended = legacyRecommended;
+const strict = legacyStrict;
+const security = legacySecurity;
+const agent = legacyAgent;
 
 export default plugin;
 export { allRules as rules };

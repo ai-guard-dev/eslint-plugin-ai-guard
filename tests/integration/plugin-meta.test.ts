@@ -2,30 +2,36 @@ import fs from 'fs';
 import path from 'path';
 import { Linter } from 'eslint';
 import { describe, it, expect } from 'vitest';
-import plugin from '../../src/index';
+import plugin, { recommended } from '../../src/index';
 
 const PRESETS = ['recommended', 'strict', 'security', 'agent'] as const;
 
 describe('flat and legacy presets', () => {
-  it('a preset works on its own as a flat config: `export default [aiGuard.configs.recommended]`', () => {
+  it("a flat preset works on its own: `export default [aiGuard.configs['flat/recommended']]`", () => {
     const linter = new Linter({ configType: 'flat' });
     const messages = linter.verify(
       'try { run(); } catch (e) {}\n',
-      [plugin.configs.recommended] as unknown as Linter.Config[],
+      [plugin.configs['flat/recommended']] as unknown as Linter.Config[],
       'app.js',
     );
     expect(messages.map((m) => m.ruleId)).toContain('ai-guard/no-empty-catch');
   });
 
-  it.each(PRESETS)('%s: flat config registers the plugin as an object; legacy-%s keeps the eslintrc shape and the same rules', (name) => {
-    const flat = plugin.configs[name];
-    const legacy = plugin.configs[`legacy-${name}`];
+  it.each(PRESETS)('%s: the plain name keeps the 1.x eslintrc shape; flat/%s registers the plugin as an object; legacy-%s is an alias', (name) => {
+    const legacy = plugin.configs[name];
+    const flat = plugin.configs[`flat/${name}`];
 
-    expect(flat.name).toBe(`ai-guard/${name}`);
-    expect(flat.plugins?.['ai-guard']).toBe(plugin);
     // eslintrc requires `plugins` to be an array of names; flat config requires an object.
     expect(legacy.plugins).toEqual(['ai-guard']);
+    expect(flat.name).toBe(`ai-guard/${name}`);
+    expect(flat.plugins?.['ai-guard']).toBe(plugin);
     expect(flat.rules).toEqual(legacy.rules);
+    expect(plugin.configs[`legacy-${name}`]).toBe(legacy);
+  });
+
+  it('keeps the named exports as the 1.x eslintrc presets', () => {
+    expect(recommended).toBe(plugin.configs.recommended);
+    expect(recommended.plugins).toEqual(['ai-guard']);
   });
 
   it('keeps `...aiGuard.configs.recommended.rules` working for existing flat setups', () => {

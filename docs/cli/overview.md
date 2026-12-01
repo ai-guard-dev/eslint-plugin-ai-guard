@@ -43,6 +43,7 @@ ai-guard run
 | [`init-oxlint`](../integrations/oxlint.md) | Run AI Guard in Oxlint | Projects that lint with Oxlint |
 | [`scan-agent-config`](scan-agent-config.md) | Check agent instructions and MCP config | When adding or reviewing agent config |
 | [`duplicates`](duplicates.md) | Report code a change copied from elsewhere in the repository | In pull requests; `--all` for an audit |
+| [`badge`](badge.md) | Write a README badge with the scan result | Once, then in CI on pushes to the default branch |
 | `changed --test-integrity` ([details](test-integrity.md)) | Flag weakened tests in a change | In pull requests |
 
 ---

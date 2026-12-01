@@ -62,7 +62,8 @@ ruleTester.run('no-stale-api', noStaleApi, {
     { code: 'const id = req.param("id"); res.sendfile(p);', filename: at(legacy) },
     { code: 'await supabase.auth.signIn({ email });', filename: at(legacy) },
     // Package not installed or declared anywhere: the version is unknown, so nothing is reported.
-    { code: "import { Switch } from 'react-router-dom';", filename: path.join(os.tmpdir(), 'ai-guard-no-project', 'a.js') },
+    // At the filesystem root, so no package.json above it (a home directory can have one) is found.
+    { code: "import { Switch } from 'react-router-dom';", filename: path.join(path.parse(os.tmpdir()).root, 'ai-guard-no-project', 'a.js') },
     // A tag like "latest" says nothing about the major.
     { code: "import { Switch } from 'react-router-dom';", filename: at(declaredOnly) },
     // Unrelated look-alikes.

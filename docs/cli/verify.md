@@ -13,7 +13,7 @@ ai-guard verify --json         # machine-readable verdict
 | `--base <ref>` | Compare through the merge-base with this ref |
 | `--staged` | Verify staged changes only |
 | `--preset <name>` | Lint preset: `agent` (default), `recommended`, `strict`, `security` |
-| `--strict` | Also fail on findings to disclose (duplicates included) |
+| `--strict` | Also fail on findings to disclose (duplicates are reported but never fail) |
 | `--no-duplicates` | Skip duplicate-code detection |
 | `--json` | Output the verdict as JSON |
 

@@ -21,6 +21,7 @@ import { registerInitHooksCommand } from './commands/init-hooks.js';
 import { registerInitGitHookCommand } from './commands/init-git-hook.js';
 import { registerInitOxlintCommand } from './commands/init-oxlint.js';
 import { registerProtectCommand } from './commands/protect.js';
+import { registerBadgeCommand } from './commands/badge.js';
 import { log } from './utils/logger.js';
 
 // ─── Version resolution ───────────────────────────────────────────────────────
@@ -56,6 +57,7 @@ program
     '  npx ai-guard init-claude  Configure Claude Code hooks\n' +
     '  npx ai-guard scan-agent-config  Check CLAUDE.md, AGENTS.md and MCP config\n' +
     '  npx ai-guard report       Generate shareable HTML report\n' +
+    '  npx ai-guard badge        Write a README badge with the scan result\n' +
     '  npx ai-guard doctor       Check your setup\n' +
     '  npx ai-guard baseline     Save baseline, track new issues only',
   )
@@ -84,6 +86,7 @@ registerVerifyDepsCommand(program);
 registerInitHooksCommand(program);
 registerInitGitHookCommand(program);
 registerInitOxlintCommand(program);
+registerBadgeCommand(program);
 
 // ─── Global error handling ────────────────────────────────────────────────────
 

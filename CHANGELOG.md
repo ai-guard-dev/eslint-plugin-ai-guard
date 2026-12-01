@@ -2,17 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.4.8] — 2026-12-01
 
-### Breaking — release as 2.0.0
-- **Presets are flat configs.** `aiGuard.configs.recommended`, `strict`, `security` and `agent` are now complete flat configs that register the plugin themselves, so an ESLint 9/10 setup is one line: `export default [aiGuard.configs.recommended]`. Spreading `...aiGuard.configs.recommended.rules` into your own config object keeps working.
-- **eslintrc presets are renamed** to `legacy-recommended`, `legacy-strict`, `legacy-security` and `legacy-agent`. In `.eslintrc` files, change `plugin:ai-guard/recommended` to `plugin:ai-guard/legacy-recommended`; `ai-guard preset` rewrites old references. One object cannot serve both systems: eslintrc requires `plugins` to be an array of names, flat config an object.
-- The named exports `recommended`, `strict`, `security` and `agent` are the flat configs.
+No breaking changes: existing `.eslintrc` and flat configs keep working. Five new rules are on at `warn` in `recommended`, so projects linting with `--max-warnings 0` may see new findings; see "Upgrading" below.
+
+### Added — one-line flat config and a badge
+- **Flat presets:** `aiGuard.configs['flat/recommended']` (and `flat/strict`, `flat/security`, `flat/agent`) are complete flat configs that register the plugin themselves, so an ESLint 9/10 setup is one line: `export default [aiGuard.configs['flat/recommended']]`. `ai-guard init` and `ai-guard preset` write this form. The plain names (`recommended`, …) stay the eslintrc presets, as in every 1.x release, and `...aiGuard.configs.recommended.rules` keeps working.
+- **`legacy-` aliases** of the eslintrc presets (`plugin:ai-guard/legacy-recommended`, …). 2.0 will make the plain names flat configs; `.eslintrc` files that switch to the `legacy-` names now keep working after that upgrade.
+- **`ai-guard badge`**: scans the project, writes a shields.io endpoint file (`.github/ai-guard-badge.json`) with the result (`passing`, a warning count or an error count) and prints the README Markdown for the repository. No server and no telemetry. Writes nothing when no file was scanned, so `passing` always means files were checked. See `docs/cli/badge.md`, including a workflow that keeps the badge current.
+- **Try it without installing:** `npx eslint-plugin-ai-guard run` scans a project with no install and no ESLint config.
+
+### Upgrading
+- New `warn` findings in `recommended` from `no-stale-api`, `no-unknown-export`, `no-insecure-random`, `no-jwt-decode-as-verify` and `no-permissive-cors`. Fix them, or turn a rule `off`, if CI runs with `--max-warnings 0`.
+- `verify` reports duplicates the change introduced. They never fail a run, including with `--strict`; `--no-duplicates` turns them off.
 
 ### Added — duplicate-code detection
 - `ai-guard duplicates`: code a change copied from elsewhere in the repository, including copies with renamed variables and changed literals. Diff-scoped by default (`--base`, `--staged`), `--all` for a repository audit; terminal, JSON and SARIF (`automationDetails.id: "ai-guard-duplicates"`); `--fail-on warning` to fail CI.
 - Engine (`cli/utils/clones/`): parser tokens (espree, typescript-estree) normalized for renamed identifiers and literals; MOSS-style winnowing (k = 25, w = 20) that guarantees every shared run of 44+ tokens is found; seeds confirmed token by token and extended to maximal regions. Filters for data lists, text blobs, low-logic regions, framework idioms (fragments in 5+ established files; whole functions always reported) and edits inside existing duplication. Per-file token cache.
-- `verify` (and so the agent Stop hook and the pre-commit gate) discloses duplicates the change introduced (`source: "duplication"`, `ai-guard/duplicates/new-duplicate`), never blocking; skipped in repositories with more than 1,000 candidate files. `duplicates: false` turns it off.
+- `verify` (and so the agent Stop hook and the pre-commit gate) discloses duplicates the change introduced (`source: "duplication"`, `ai-guard/duplicates/new-duplicate`), never blocking and never failing `--strict`; skipped in repositories with more than 1,000 candidate files. `duplicates: false` turns it off.
 - `scripts/validate-clones.mjs`: recall on copies of 40 real functions (exact, renamed, reformatted, changed literals: 38–39 of 40 each; misses are template-text and object-literal functions, excluded by design), no interrupted copy and no unrelated function reported.
 
 ### Added — `no-unknown-export` (33 rules total)
@@ -40,7 +47,6 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **`npx eslint-plugin-ai-guard <command>`** works without installing AI Guard first: the package now has a bin named after itself. A bare `npx ai-guard …` in a project without AI Guard resolves the unrelated npm package called `ai-guard`, so the README, `protect` and getting-started docs now use the package name for first runs.
-- `ai-guard init` and `ai-guard preset` write the one-line flat config (`aiGuard.configs.<preset>`) and the `legacy-` names for eslintrc.
 - `ai-guard protect`: one command that sets up everything. Installs AI Guard as a devDependency with the project's package manager (plus `@typescript-eslint/parser` when there is a `tsconfig.json`, so the pre-commit gate can check TypeScript), adds hooks for the agents the project uses (detected from `.claude/`, `.cursor/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`; Claude Code when none is found), adds the pre-commit gate, scans agent config, and prints one screen of what is now protected. Idempotent. `--dry-run`, `--json`, `--agent`, `--manager`, `--check-installs`, `--no-install`, `--no-agent-hooks`, `--no-git-hook`.
 
 ### Changed

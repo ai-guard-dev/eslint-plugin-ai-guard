@@ -113,7 +113,7 @@ export default [
   },
 
   // ai-guard: catch AI-generated code patterns
-  aiGuard.configs.recommended,
+  aiGuard.configs['flat/recommended'],
 ];
 ```
 
@@ -127,7 +127,7 @@ If ESLint or the plugin is missing, it prints the exact install command and exit
 ```javascript
 module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/legacy-recommended'],
+  extends: ['plugin:ai-guard/recommended'],
   ignorePatterns: ['.next/', 'dist/', 'build/', 'coverage/', 'out/'],
 };
 ```

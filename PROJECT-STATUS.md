@@ -1,8 +1,8 @@
 # AI Guard — Project Status and Roadmap
 
-_Last updated: 1 December 2026. Covers commits `47834f4` and `da4f5e5` on `main`, which are not yet released to npm._
+_Last updated: 1 December 2026. Covers commits `47834f4` and `da4f5e5` on `main` and the 1.4.8 release preparation._
 
-The next release adds five new rules and two analysis engines, fixes the first-run experience, and changes the preset format, so it should ship as **2.0.0**. This document records what changed, how each change was validated, what is still open, and what to build next.
+The next release adds five new rules and two analysis engines and fixes the first-run experience. **Decision (1 Dec 2026): it ships as 1.4.8, without breaking changes.** The plain preset names stay eslintrc configs as in 1.x; the one-line flat configs are `configs['flat/<preset>']`; `legacy-*` names are aliases so `.eslintrc` users can prepare for 2.0, which will flip the plain names to flat configs. `verify --strict` does not fail on duplicates. 1.4.8 also adds `ai-guard badge` (README badge from a scan). This document records what changed, how each change was validated, what is still open, and what to build next.
 
 ---
 
@@ -11,11 +11,11 @@ The next release adds five new rules and two analysis engines, fixes the first-r
 1. [Summary](#1-summary)
 2. [What changed](#2-what-changed)
 3. [How the new engines were validated](#3-how-the-new-engines-were-validated)
-4. [Breaking changes and migration to 2.0](#4-breaking-changes-and-migration-to-20)
+4. [Breaking changes deferred to 2.0](#4-breaking-changes-deferred-to-20)
 5. [Known limitations and open follow-ups](#5-known-limitations-and-open-follow-ups)
 6. [Roadmap: features to add](#6-roadmap-features-to-add)
 7. [Growth and distribution plan](#7-growth-and-distribution-plan)
-8. [Release checklist for 2.0.0](#8-release-checklist-for-200)
+8. [Release checklist](#8-release-checklist-148-now-reuse-for-200)
 
 ---
 
@@ -25,7 +25,7 @@ The next release adds five new rules and two analysis engines, fixes the first-r
 |---|---|---|
 | ESLint rules | 27 | **33** |
 | First-run command | `npx ai-guard protect`, which resolved an unrelated npm package named `ai-guard` | `npx eslint-plugin-ai-guard protect` works without installing first |
-| Flat config | Manual `plugins` + `...configs.recommended.rules` | One line: `export default [aiGuard.configs.recommended]` |
+| Flat config | Manual `plugins` + `...configs.recommended.rules` | One line: `export default [aiGuard.configs['flat/recommended']]` |
 | Package size | 14.3 MB unpacked, 3.1 MB packed | 4.6 MB unpacked, 1.1 MB packed |
 | Agent-config scanning | Remote-code hooks and secrets | Also the Mini Shai-Hulud persistence technique (SessionStart scripts, auto-run VS Code tasks), Cursor and Codex hook files, hook fingerprints in the lock file |
 | Invented APIs | Invented *packages* only (`no-undeclared-import`) | Invented *exports and subpaths* of real packages (`no-unknown-export`) |
@@ -163,7 +163,9 @@ The script builds a temporary repository from this project's `src/` and `cli/`. 
 
 ---
 
-## 4. Breaking changes and migration to 2.0
+## 4. Breaking changes deferred to 2.0
+
+1.4.8 ships none of these as breaking. The preset flip and `--strict` duplicates are what 2.0 would change:
 
 | Change | Who is affected | Migration |
 |---|---|---|
@@ -271,9 +273,9 @@ Context from the November 2026 analysis:
 
 ---
 
-## 8. Release checklist for 2.0.0
+## 8. Release checklist (1.4.8 now; reuse for 2.0.0)
 
-- [ ] Bump the version to `2.0.0` in `package.json`, `server.json`, `src/index.ts` (fallback), `src/mcp/create-server.ts` and `plugins/ai-guard/package.json` (after publishing).
+- [x] Bump the version (1.4.8 done) in `package.json`, `server.json`, `src/index.ts` (fallback), `src/mcp/create-server.ts` and `plugins/ai-guard/package.json` (after publishing).
 - [ ] Move the CHANGELOG `[Unreleased]` section to `[2.0.0]` with the date; keep the "Breaking" section first.
 - [ ] Run `npm run typecheck`, `npm run test`, `npm run lint`, `npm run lint:self`, `npm run test:oxlint` and `npm run docs:build`.
 - [ ] Run `node scripts/validate-module-exports.mjs`, `node scripts/validate-module-exports.mjs --types` and `node scripts/validate-clones.mjs`.

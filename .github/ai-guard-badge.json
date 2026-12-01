@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "label": "AI Guard",
+  "message": "passing",
+  "color": "brightgreen",
+  "cacheSeconds": 3600
+}

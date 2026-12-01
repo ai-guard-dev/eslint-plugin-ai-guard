@@ -223,6 +223,14 @@ AI Guard exports four official configurations ready for flat config or legacy se
 
 ## Quick Start & Installation
 
+**Try it first, without installing anything or touching your config:**
+
+```bash
+npx eslint-plugin-ai-guard run
+```
+
+It scans the current project with the `recommended` preset and changes no files. No ESLint configuration is needed. In a TypeScript project without `@typescript-eslint/parser`, add `-p @typescript-eslint/parser` (`npx -p eslint-plugin-ai-guard -p @typescript-eslint/parser ai-guard run`) so `.ts` files are parsed.
+
 **One command sets up everything:**
 
 ```bash
@@ -250,6 +258,14 @@ bun add -d eslint-plugin-ai-guard
 > [!NOTE]
 > Once AI Guard is installed in a project, its CLI is `ai-guard` (`npx ai-guard run`). Before it is installed, use the package name: `npx eslint-plugin-ai-guard run`. A bare `npx ai-guard` in a project without AI Guard fetches a different npm package that happens to be called `ai-guard`.
 
+### Add a badge to your README
+
+```bash
+npx eslint-plugin-ai-guard badge
+```
+
+It scans the project, writes the result to `.github/ai-guard-badge.json` (a [shields.io endpoint](https://shields.io/badges/endpoint-badge) file) and prints the Markdown for your README. The badge shows what the scan found: `passing`, a warning count or an error count. Commit the file. To keep the badge current, run the command in CI on pushes to your default branch; see [badge](./docs/cli/badge.md). Nothing is sent anywhere: shields.io reads the file from your repository.
+
 ### Requirements
 
 - **Node.js:** `>= 20.0.0`
@@ -262,20 +278,20 @@ bun add -d eslint-plugin-ai-guard
 
 ### 1. Flat Config (ESLint 9 and 10: `eslint.config.mjs` / `eslint.config.js`)
 
-Each preset is a complete flat config that registers the plugin itself:
+Each `flat/` preset is a complete flat config that registers the plugin itself:
 
 ```javascript
 // eslint.config.mjs
 import aiGuard from 'eslint-plugin-ai-guard';
 
-export default [aiGuard.configs.recommended];
+export default [aiGuard.configs['flat/recommended']];
 ```
 
-Use `aiGuard.configs.strict` (all 33 rules at error), `aiGuard.configs.security` (security rules only) or `aiGuard.configs.agent` (8 high-signal rules for agent hooks) the same way. To override a rule, add a config object after the preset:
+Use `aiGuard.configs['flat/strict']` (all 33 rules at error), `aiGuard.configs['flat/security']` (security rules only) or `aiGuard.configs['flat/agent']` (8 high-signal rules for agent hooks) the same way. To override a rule, add a config object after the preset:
 
 ```javascript
 export default [
-  aiGuard.configs.recommended,
+  aiGuard.configs['flat/recommended'],
   {
     rules: {
       'ai-guard/no-floating-promise': 'error',
@@ -288,18 +304,16 @@ Spreading the rules into your own config object (`plugins: { 'ai-guard': aiGuard
 
 ### 2. Legacy Config (ESLint 8, or ESLint 9 with `ESLINT_USE_FLAT_CONFIG=false`)
 
-The eslintrc presets are named `legacy-recommended`, `legacy-strict`, `legacy-security` and `legacy-agent`:
-
 ```javascript
 // .eslintrc.js
 module.exports = {
   plugins: ['ai-guard'],
-  extends: ['plugin:ai-guard/legacy-recommended'],
+  extends: ['plugin:ai-guard/recommended'],
 };
 ```
 
-> [!IMPORTANT]
-> Upgrading from 1.x? `plugin:ai-guard/recommended` is now a flat config. In `.eslintrc` files, change it to `plugin:ai-guard/legacy-recommended` (or run `npx ai-guard preset`, which rewrites it). ESLint 10 no longer reads `.eslintrc` files at all.
+> [!NOTE]
+> 2.0 will make the plain preset names (`recommended`, `strict`, `security`, `agent`) flat configs. To be ready, `.eslintrc` files can already use the aliases `plugin:ai-guard/legacy-recommended` (and `legacy-strict`, `legacy-security`, `legacy-agent`), which keep working after that upgrade. ESLint 10 no longer reads `.eslintrc` files at all.
 
 ---
 
@@ -331,6 +345,7 @@ npx eslint-plugin-ai-guard <command> [options]   # not installed (first run, one
 | `init-context` | Generate prompt instruction files for AI coding agents | `-a, --all`, `--force`, `--dry-run`, `--rules <categories>` |
 | `doctor` | Diagnose your ESLint, parser, and plugin environment | (No options needed — prints actionable diagnostic report) |
 | `baseline` | Record existing findings, then report only new ones | `create`, `check`, `--fail-on <level>`, `--json`, `--mode <strict\|stable>`, `--preset <name>` |
+| `badge` | Scan and write a README badge with the result ([docs](./docs/cli/badge.md)) | `--path <dir>`, `--preset <name>`, `--output <file>`, `--json` |
 | `report` | Generate an interactive standalone HTML audit report | `--path <dir>`, `--preset <name>`, `--output <file>`, `--no-open`, `--json` |
 | `preset` | Interactively select and switch active preset in config | (Interactive prompt with automatic config patch & backup) |
 | `ignore` | Add standard ignore paths (`.next`, `dist`, `build`) to config | (Patches flat config or legacy ignores safely) |
