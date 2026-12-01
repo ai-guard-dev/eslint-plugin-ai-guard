@@ -1,10 +1,21 @@
 // Generates THIRD-PARTY-NOTICES.md for the npm packages that tsup bundles into dist/.
 // The package list comes from the bundles' own source maps, so it matches what is shipped.
-// Usage: npm run build && node scripts/generate-third-party-notices.mjs
+// Published builds have no source maps, so this script runs its own build with them
+// (AI_GUARD_SOURCEMAP=1). Run `npm run build` afterwards so dist/ has no .map files.
+// Usage: node scripts/generate-third-party-notices.mjs && npm run build
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
+
+const tsup = path.join(root, 'node_modules', 'tsup', 'dist', 'cli-default.js');
+const build = spawnSync(process.execPath, [tsup], {
+  cwd: root,
+  stdio: ['ignore', 'ignore', 'inherit'],
+  env: { ...process.env, AI_GUARD_SOURCEMAP: '1' },
+});
+if (build.status !== 0) throw new Error(`Build with source maps failed (exit ${build.status})`);
 const bundles = ['dist/cli/index.js.map', 'dist/mcp/server.js.map', 'dist/index.js.map'];
 
 /** Resolve the package directory that a source-map path lives in (handles nested node_modules). */
