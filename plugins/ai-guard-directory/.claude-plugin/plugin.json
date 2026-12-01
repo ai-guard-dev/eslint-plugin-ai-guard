@@ -1,10 +1,10 @@
 {
-  "name": "ai-guard",
+  "name": "eslint-plugin-ai-guard",
   "version": "1.4.8",
   "description": "Deterministic checks for AI-written JavaScript and TypeScript. Claude runs the open-source AI Guard CLI on your changes, fixes floating promises, empty catch blocks, hardcoded secrets, SQL injection, unsafe eval and weakened tests, and rescans until the change verifies. Also checks npm packages before they are installed. Skills only: every command goes through Claude Code's normal permission prompt.",
   "author": {
-    "name": "AI Guard",
-    "url": "https://github.com/ai-guard-dev"
+    "name": "YashJadhav21",
+    "url": "https://github.com/YashJadhav21"
   },
   "homepage": "https://getaiguard.dev/",
   "repository": "https://github.com/ai-guard-dev/eslint-plugin-ai-guard",
@@ -17,5 +17,6 @@
     "typescript",
     "code-review",
     "ai-generated-code"
-  ]
+  ],
+  "icon": "./.claude-plugin/icon.png"
 }
