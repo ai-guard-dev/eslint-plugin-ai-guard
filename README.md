@@ -790,6 +790,13 @@ All tools declare an `outputSchema`; the text content is the same result as comp
 
 The SDK in-memory and built STDIO integrations are tested, plus a headless Claude Code CLI smoke test (see the MCP guide for scope). Use the built checkout to test unreleased changes. Scan, fix, then rescan; a partial or failed scan is never clean. For setup, result status, limits, and client verification scope, see [**`docs/mcp-server.md`**](./docs/mcp-server.md).
 
+### Glama listing
+
+<a href="https://glama.ai/mcp/servers/ai-guard-dev/eslint-plugin-ai-guard"><img width="380" src="https://glama.ai/mcp/servers/ai-guard-dev/eslint-plugin-ai-guard/badge" alt="AI Guard MCP server" /></a>
+
+AI Guard is listed on [Glama](https://glama.ai/mcp/servers/ai-guard-dev/eslint-plugin-ai-guard). There you can browse the server's tools, check its quality score, and test it online with [MCP Inspector](https://glama.ai/mcp/inspector).
+
+
 ---
 
 ## Learn More & Ecosystem
