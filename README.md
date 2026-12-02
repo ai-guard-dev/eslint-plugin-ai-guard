@@ -52,7 +52,7 @@ Measured on 12 November 2026 with 1.4.6. Methods, raw numbers and the commands t
 - **0 of 1,361** real dependencies blocked (763 from 15 large open-source projects, 598 from 9 apps)
 - **34 of 36** names from the 2017 crossenv malware campaign blocked
 - **3.0%** of the 5,000 most-downloaded packages had a latest release under a day old, the window the fresh-release check covers
-- **27 of 27** rules give identical results in ESLint and Oxlint, checked in CI
+- **33 of 33** rules give identical results in ESLint and Oxlint, checked in CI
 
 It is engineered to detect reliability bugs, async hazards, security vulnerabilities, and code-scaffolding defects frequently introduced during AI-assisted development (GitHub Copilot, Cursor, Claude Code, Gemini Code Assist, etc.).
 
@@ -205,6 +205,7 @@ Linting checks the code. These check the agent:
 | [Agent hooks: Claude Code, Cursor, Codex](./docs/integrations/agents.md) | `ai-guard init-hooks` sets up every agent a project uses. Findings reach the agent after edits; before it finishes, the whole change is verified once; `git commit --no-verify` and risky installs are caught before they run. |
 | [Pre-commit gate](./docs/integrations/git-hook.md) | `ai-guard init-git-hook` runs `verify --staged` on every commit through husky, lefthook, simple-git-hooks or pre-commit. Only problems the commit introduces block it. |
 | [MCP tools](./docs/mcp-server.md) | `ai_guard_scan_file`, `ai_guard_scan_diff`, `ai_guard_scan_project`, `ai_guard_rules`, `ai_guard_check_integrity`, `ai_guard_verify_change`, `ai_guard_scan_agent_config`, `ai_guard_check_package`, and `ai_guard_fix` (a diff, unless `apply` is set). |
+| [Kits and shared configs](./docs/integrations/kits.md) | Ship AI Guard rules in your own lint kit or preset: version ranges, what stays stable in 1.x, ESLint and Oxlint setup, and which rules to pick. |
 
 ---
 

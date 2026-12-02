@@ -9,7 +9,7 @@ Measured on 12 November 2026 with eslint-plugin-ai-guard 1.4.6. The Codex hook t
 | Real dependencies blocked (763 from 15 large OSS repos, 598 from 9 apps) | **0 of 1,361** |
 | Names from the 2017 crossenv malware campaign blocked | **34 of 36** |
 | Packages that could not be checked | **0** |
-| Lint rules with identical results in ESLint and Oxlint | **27 of 27** |
+| Lint rules with identical results in ESLint and Oxlint (re-measured 2 December 2026, 1.4.8) | **33 of 33** |
 
 ## 1. Real dependencies are not blocked
 
@@ -74,7 +74,7 @@ So the header can make a release look newer than it is, never older, and the che
 
 ## 5. Same results in ESLint and Oxlint
 
-AI Guard's 27 lint rules also run as an Oxlint JS plugin. CI lints a fixture set with both linters, every rule at error, and fails on any difference in file, rule or line, or if any rule is never triggered. Result with Oxlint 1.93.0: 49 findings in each, identical, with 27 of 27 rules exercised.
+AI Guard's 33 lint rules also run as an Oxlint JS plugin. CI lints a fixture set with both linters, every rule at error, and fails on any difference in file, rule or line, or if any rule is never triggered. Result with Oxlint 1.93.0 and eslint-plugin-ai-guard 1.4.8, measured on 2 December 2026: 55 findings in each, identical, with 33 of 33 rules exercised. (With 1.4.6 it was 49 findings and 27 of 27 rules.)
 
 ## 6. What this does not show yet
 

@@ -1,6 +1,6 @@
 # Oxlint
 
-[Oxlint](https://oxc.rs/docs/guide/usage/linter/js-plugins) runs ESLint plugins as JS plugins. AI Guard's rules give the same results in Oxlint as in ESLint, and that is checked on every change: CI runs all 27 rules through both linters over the same files and fails on any difference (`npm run test:oxlint`).
+[Oxlint](https://oxc.rs/docs/guide/usage/linter/js-plugins) runs ESLint plugins as JS plugins. AI Guard's rules give the same results in Oxlint as in ESLint, and that is checked on every change: CI runs all 33 rules through both linters over the same files and fails on any difference (`npm run test:oxlint`).
 
 ```bash
 npm install --save-dev oxlint eslint-plugin-ai-guard
@@ -28,3 +28,4 @@ Then run `npx oxlint`.
 - AI Guard's rules run as JavaScript inside Oxlint, so they don't get Oxlint's native speed. On AI Guard's own test corpus Oxlint finished in about half ESLint's time.
 - Disable comments: Oxlint reads `oxlint-disable` comments. The AI Guard CLI, hooks and MCP server have their own suppression policy (`--inline-suppressions`).
 - The CLI commands (`run`, `changed`, `verify`, hooks) keep using ESLint internally. Oxlint support is for projects that lint with Oxlint.
+- Shipping AI Guard rules in your own kit or shared config? See [Using AI Guard in a kit or shared config](./kits.md).
