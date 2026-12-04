@@ -260,6 +260,10 @@ export const requireAuthMiddleware = createRule({
         // Skip public routes
         if (pathStr && isPublicRoute(pathStr)) return;
 
+        // A router (not the app itself) in routes/health.js, routes/auth.ts, …
+        const objectName = getRouterObjectName(node)?.toLowerCase();
+        if (objectName && !['app', 'server', 'fastify'].includes(objectName) && isPublicRouterFile(filePath)) return;
+
         // Check if any argument between the path and the final handler is an
         // auth middleware. For Fastify this includes the route options object.
         const middlewareArgs = args.slice(1, -1);
@@ -408,7 +412,7 @@ function getRouterObjectName(node: TSESTree.CallExpression): string | null {
 function isAuthMemberReference(node: TSESTree.MemberExpression, authNames: Set<string>): boolean {
   if (node.computed || node.property.type !== AST_NODE_TYPES.Identifier) return false;
   const propertyName = node.property.name;
-  if (authNames.has(propertyName)) return true;
+  if (authNames.has(propertyName) || looksLikeAuthName(propertyName)) return true;
 
   if (node.object.type !== AST_NODE_TYPES.Identifier) return false;
   const objectName = node.object.name;
@@ -417,9 +421,9 @@ function isAuthMemberReference(node: TSESTree.MemberExpression, authNames: Set<s
 }
 
 function isAuthMiddleware(node: TSESTree.Node, authNames: Set<string>): boolean {
-  // Direct identifier: protect, authenticate, etc.
+  // Direct identifier: protect, authenticate, authenticateToken, etc.
   if (node.type === AST_NODE_TYPES.Identifier) {
-    return authNames.has(node.name);
+    return authNames.has(node.name) || looksLikeAuthName(node.name);
   }
 
   // Member reference: fastify.authenticate, auth.required
@@ -450,7 +454,7 @@ function isAuthMiddleware(node: TSESTree.Node, authNames: Set<string>): boolean 
   // Call expression: authenticate('jwt'), authorize('admin'), passport.authenticate('jwt')
   if (node.type === AST_NODE_TYPES.CallExpression) {
     if (node.callee.type === AST_NODE_TYPES.Identifier) {
-      return authNames.has(node.callee.name);
+      return authNames.has(node.callee.name) || looksLikeAuthName(node.callee.name);
     }
     if (node.callee.type === AST_NODE_TYPES.MemberExpression) {
       return isAuthMemberReference(node.callee, authNames);
@@ -458,6 +462,54 @@ function isAuthMiddleware(node: TSESTree.Node, authNames: Set<string>): boolean 
   }
 
   return false;
+}
+
+/** Words that name authentication or authorization on their own. */
+const AUTH_WORDS = new Set([
+  'auth', 'authn', 'authz', 'authenticate', 'authenticated', 'authentication',
+  'authorize', 'authorized', 'authorization', 'jwt', 'protect', 'protected',
+]);
+/** `verify|require|is|… + token|user|admin|role|…`: verifyJWT, requireAdmin, isLoggedIn. */
+const GUARD_VERBS = new Set(['verify', 'validate', 'check', 'require', 'ensure', 'is', 'has', 'must']);
+const GUARD_SUBJECTS = new Set([
+  'token', 'jwt', 'session', 'user', 'login', 'logged', 'admin', 'role', 'roles',
+  'permission', 'permissions', 'access', 'apikey', 'key', 'owner', 'scope', 'scopes', 'signed',
+]);
+/** Middleware that lets anonymous requests through (optionalAuth, softAuth). */
+const PERMISSIVE_WORDS = new Set(['optional', 'maybe', 'soft', 'try']);
+
+/**
+ * Whether a middleware name says it enforces auth: authenticateToken,
+ * verifyAccessToken, requireRole, restrictTo, adminOnly, withAuth, authGuard.
+ * Words are split on camelCase and separators, so `getAuthors` and
+ * `authorName` do not match.
+ */
+function looksLikeAuthName(name: string): boolean {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w.toLowerCase());
+  if (words.length === 0 || words.some((w) => PERMISSIVE_WORDS.has(w))) return false;
+  if (words.some((w) => AUTH_WORDS.has(w))) return true;
+  if (words[0] === 'restrict') return true;
+  if (words.includes('admin') && words.includes('only')) return true;
+  return GUARD_VERBS.has(words[0]) && words.slice(1).some((w) => GUARD_SUBJECTS.has(w));
+}
+
+/**
+ * Router files are mounted under their own name by convention
+ * (`app.use('/api/health', require('./routes/health'))`), so a router in
+ * `routes/health.js` or `routes/auth.routes.ts` serves public paths.
+ */
+function isPublicRouterFile(filePath: string): boolean {
+  const base = filePath.split(/[/\\]/).pop() ?? '';
+  const segment = base
+    .replace(/\.[cm]?[jt]sx?$/i, '')
+    .replace(/[.\-_]?(routes?|router|controller)$/i, '')
+    .toLowerCase();
+  return segment !== '' && PUBLIC_ROUTE_SEGMENTS.has(segment);
 }
 
 function getPathString(node: TSESTree.Node): string | null {

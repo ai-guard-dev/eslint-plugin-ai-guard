@@ -16,6 +16,9 @@ const S = 'async function save() { await db.write(); }\n';
 
 ruleTester.run('no-floating-promise (chains and expressions)', noFloatingPromise, {
   valid: [
+    // Promise.allSettled never rejects
+    { code: `Promise.allSettled([fetch(a), fetch(b)]);` },
+    { code: `Promise.allSettled([fetch(a)]).finally(done);` },
     { code: `${S}save().catch(report);` },
     { code: `${S}save().then(done, report);` },
     { code: `${S}save().then(done).catch(report);` },
@@ -34,6 +37,11 @@ ruleTester.run('no-floating-promise (chains and expressions)', noFloatingPromise
     { code: `function sync() {}\nexport function f(c) { c && sync(); }` },
   ],
   invalid: [
+    // allSettled never rejects, but a .then callback can throw
+    {
+      code: `Promise.allSettled([save()]).then(show);`,
+      errors: [{ messageId: 'floatingPromise', suggestions: [{ messageId: 'markVoid', output: `void Promise.allSettled([save()]).then(show);` }] }],
+    },
     {
       code: `${S}save().then(done);`,
       errors: [{ messageId: 'floatingPromise', suggestions: [{ messageId: 'markVoid', output: `${S}void save().then(done);` }] }],

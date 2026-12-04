@@ -10,7 +10,7 @@ function normalize(filename: string): string {
 const TEST_FILE_PATTERN = /(?:^|\/)(?:__tests__|__specs__|tests?|specs?|e2e|cypress|playwright)\/|\.(?:test|spec|e2e|cy)\.[cm]?[jt]sx?$/;
 
 const NON_PRODUCTION_PATTERN =
-  /(?:^|\/)(?:__mocks__|__fixtures__|mocks?|fixtures?|stories|storybook|\.storybook|seeds?|seeders|examples?|demos?|playground|sandbox|msw)\/|\.(?:stories|story|mock|mocks|fixture|fixtures|seed)\.[cm]?[jt]sx?$|(?:^|\/)seeds?\.[cm]?[jt]sx?$/;
+  /(?:^|\/)(?:__mocks__|__fixtures__|mocks?|fixtures?|stories|storybook|\.storybook|seeds?|seeders|examples?|demos?|playground|sandbox|msw)\/|\.(?:stories|story|mock|mocks|fixture|fixtures|seed)\.[cm]?[jt]sx?$|(?:^|\/)(?:[\w]+[-_.])?seed(?:s|er|ers)?(?:\.bak)?\.[cm]?[jt]sx?$/;
 
 /** Test files: `*.test.ts`, `*.spec.js`, anything under `tests/`, `__tests__/`, `e2e/`. */
 export function isTestFile(filename: string): boolean {
@@ -23,5 +23,8 @@ export function isTestFile(filename: string): boolean {
  */
 export function isNonProductionFile(filename: string): boolean {
   const normalized = normalize(filename);
-  return TEST_FILE_PATTERN.test(normalized) || NON_PRODUCTION_PATTERN.test(normalized);
+  return TEST_FILE_PATTERN.test(normalized) || NON_PRODUCTION_PATTERN.test(normalized) || MOCK_MODULE_NAME.test(filename);
 }
+
+/** `mockData.ts`, `mock-data.js`, `mocks.ts`, `MockApi.ts` — not `mockingbird.ts`. Case-sensitive. */
+const MOCK_MODULE_NAME = /(?:^|[\\/])[Mm]ocks?(?:[A-Z_-][\w-]*)?\.[cm]?[jt]sx?$/;

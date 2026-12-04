@@ -32,6 +32,17 @@ All notable changes to this project will be documented in this file.
 ### Fixed — the Claude Code hook
 - When the edited file cannot be parsed, the hook tells the agent it could not be checked (non-blocking) instead of returning nothing, which looked like a clean result.
 
+### Fixed — false positives found by scanning real AI-generated projects
+Scanning 18 AI-generated apps (1,408 files) went from 549 findings to 348. The findings that were removed were wrong; real issues are still reported.
+- **`no-async-without-await`** no longer reports async functions that return a call's promise (`async function getUser(id) { return api.get(id); }`) by default, which is how AI tools usually write API wrappers. Set `ignorePassThroughWrappers: false` to report them. `next.config.*` files are skipped.
+- **`no-undeclared-import`** accepts `@expo/vector-icons` when `expo` is a dependency (Expo bundles it).
+- **`require-auth-middleware`** recognizes more auth middleware names (`authenticateToken`, `verifyJWT`, `requireRole('admin')`, `restrictTo`, `adminOnly`, `withAuth`, `authGuard`, `middleware.authenticateToken`, …) by word, so `getAuthors` and `validateBody` are still not auth. Router files that are public by name (`routes/health.js`, `routes/auth.routes.ts`, `routes/webhooks.js`) are not reported; routes on `app` itself still are.
+- **`no-hardcoded-secret`** no longer reports messages (`errors.password = 'Password is required'`), storage keys and route names that spell the key (`AUTH_TOKEN: 'auth_token'`, `ForgotPassword: 'forgot-password'`), or short fixtures in test files (`password: 'password123'`). Values with a provider key format (`sk-`, `AKIA`, `ghp_`, `AIza`, JWTs) and values of 20+ characters are still reported in test files. Seed-script passwords are still reported.
+- **`no-unsanitized-html`** allows `JSON.stringify` of data written entirely as literals in the file (static JSON-LD objects, local consts, `process.env.X`). Data from props, imports, fetched content or a const that is later mutated is still reported.
+- **`no-floating-promise`** no longer reports a bare `Promise.allSettled([...])`, which never rejects. A `.then(cb)` after it is still reported, since `cb` can throw.
+- **`no-await-in-loop`** skipped test files only on POSIX paths (`/tests/`), so on Windows test setup files were reported. It now uses the shared test/seed/mock detection, which also skips seed scripts and mocks. `allowPatterns` also matches Windows paths now.
+- Seed scripts named `seeder.js`, `sample-seeder.js` or `seed.bak.js`, and mock modules such as `mockData.ts` or `mock-data.js`, count as non-production for every rule that skips mocks and seeds (`no-insecure-random`, `no-silent-fallback`, …).
+
 ### Added — @effect/vitest
 - `no-assertionless-test`, `no-tautological-assertion` and check integrity recognize `it.effect`, `it.scoped`, `it.live`, `it.scopedLive`, `it.prop` and `it.effect.prop` (with `.skip`, `.only`, `.each`, `.skipIf`, …), `layer(...)("name", …)` suites, `assert` from `@effect/vitest` and the functions of `@effect/vitest/utils`. Before, an `it.effect` test with no assertion was not reported, `it.effect.skip` passed integrity, and rewriting `it(...)` as `it.effect(...)` was reported as a deleted test.
 

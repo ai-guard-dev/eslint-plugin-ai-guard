@@ -177,13 +177,11 @@ describe('MCP configs', () => {
         github: {
           command: 'docker',
           args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server'],
-          // eslint-disable-next-line ai-guard/no-hardcoded-secret -- fixture: the scanner under test must classify this value
           env: { GITHUB_PERSONAL_ACCESS_TOKEN: '<YOUR_TOKEN>' },
         },
         // Supabase: @latest and a placeholder access token flag
         supabase: { command: 'npx', args: ['-y', '@supabase/mcp-server-supabase@latest', '--access-token', '<personal-access-token>'] },
         // Brave: placeholder API key
-        // eslint-disable-next-line ai-guard/no-hardcoded-secret -- fixture: the scanner under test must classify this value
         brave: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-brave-search'], env: { BRAVE_API_KEY: 'YOUR_API_KEY_HERE' } },
         playwright: { command: 'npx', args: ['@playwright/mcp@latest'] },
         sentry: { command: 'npx', args: ['-y', 'mcp-remote', 'https://mcp.sentry.dev/mcp'] },

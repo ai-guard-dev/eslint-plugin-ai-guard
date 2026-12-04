@@ -234,3 +234,36 @@ tsRuleTester.run('no-undeclared-import (TypeScript)', noUndeclaredImport, {
     },
   ],
 });
+
+// Expo: the `expo` package ships @expo/vector-icons and Expo's docs tell apps
+// to import it without declaring it. Other React Native packages still need
+// to be declared (Expo does not bundle reanimated or linear-gradient).
+dir('expo-app/.git');
+write('expo-app/package.json', JSON.stringify({ name: 'expo-app', dependencies: { expo: '~51.0.0', react: '*', 'react-native': '*' } }));
+write('expo-app/node_modules/@expo/vector-icons/package.json', '{"name":"@expo/vector-icons"}');
+write('expo-app/node_modules/react-native-reanimated/package.json', '{"name":"react-native-reanimated"}');
+const expoFile = path.join(root, 'expo-app/src/App.tsx');
+dir('rn-app/.git');
+write('rn-app/package.json', JSON.stringify({ name: 'rn-app', dependencies: { react: '*', 'react-native': '*' } }));
+write('rn-app/node_modules/@expo/vector-icons/package.json', '{"name":"@expo/vector-icons"}');
+const rnFile = path.join(root, 'rn-app/src/App.tsx');
+
+tsRuleTester.run('no-undeclared-import (Expo bundled packages)', noUndeclaredImport, {
+  valid: [
+    { code: 'import { Ionicons } from "@expo/vector-icons";', filename: expoFile },
+    { code: 'import MaterialIcons from "@expo/vector-icons/MaterialIcons";', filename: expoFile },
+  ],
+  invalid: [
+    {
+      code: 'import Animated from "react-native-reanimated";',
+      filename: expoFile,
+      errors: [{ messageId: 'phantomDependency', data: { name: 'react-native-reanimated' } }],
+    },
+    {
+      // Without expo declared, @expo/vector-icons is an ordinary phantom dependency
+      code: 'import { Ionicons } from "@expo/vector-icons";',
+      filename: rnFile,
+      errors: [{ messageId: 'phantomDependency', data: { name: '@expo/vector-icons' } }],
+    },
+  ],
+});

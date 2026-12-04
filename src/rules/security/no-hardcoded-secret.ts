@@ -1,5 +1,6 @@
 import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
+import { isTestFile } from '../../utils/file-context';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) => `https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/docs/rules/${name}.md`
@@ -92,6 +93,8 @@ export const noHardcodedSecret = createRule({
   },
   defaultOptions: [],
   create(context) {
+    const inTestFile = isTestFile(context.physicalFilename || context.filename);
+
     /**
      * @param quoted the name is a string key (`{ 'api-key': … }`, `o['api-key']`):
      *   such keys are often rule IDs, paths or labels, so the value must also
@@ -115,6 +118,12 @@ export const noHardcodedSecret = createRule({
       // `apiKey = 'OPENAI_API_KEY'` names the environment variable
       if (isEnvVarName(value)) return;
       if (quoted && (/[\s/]/.test(name) || !looksLikeCredential(value))) return;
+      // 'Password is required' — a message, not a credential
+      if (isProse(value)) return;
+      // AUTH_TOKEN: 'auth_token', ForgotPassword: 'forgot-password' — a storage key or route
+      if (spellsOwnName(name, value)) return;
+      // Test fixtures ('password123'); generated-looking keys are still reported
+      if (inTestFile && !KNOWN_KEY_PREFIX.test(value) && (value.length < 20 || /\s/.test(value))) return;
 
       const envName = toEnvVarName(name);
       context.report({
@@ -176,6 +185,27 @@ function keyName(key: TSESTree.Node, computed: boolean): { name: string; quoted:
 /** No whitespace, and a digit or enough length to be a generated value. */
 function looksLikeCredential(value: string): boolean {
   return !/\s/.test(value) && (/\d/.test(value) || value.length >= 20);
+}
+
+/** Provider key formats: OpenAI/Stripe `sk-`/`sk_`, AWS `AKIA`, GitHub `ghp_`, Slack `xoxb-`, Google `AIza`, JWTs. */
+const KNOWN_KEY_PREFIX = /^(?:sk|pk|rk)[-_]|^AKIA[0-9A-Z]|^gh[pousr]_|^github_pat_|^xox[abposr]-|^AIza|^eyJ[\w-]+\./;
+
+/** Two or more words separated by whitespace: a message or label. */
+function isProse(value: string): boolean {
+  return /[a-z]{2,}[,.!?]?\s+[a-z]{2,}/i.test(value.trim());
+}
+
+/**
+ * The value is the key's own name as a slug or path, with no digits: one
+ * path segment equals the name — `'auth_token'`, `'@app/auth_token'`,
+ * `'forgot-password'`, `'reset-password/:token'`. A separator is required so a
+ * plain-word password (`'adminpassword'`) is still reported.
+ */
+function spellsOwnName(name: string, value: string): boolean {
+  if (/\d/.test(value) || !/^[A-Za-z_\-./:@]+$/.test(value) || !/[_\-./:@]/.test(value)) return false;
+  const squash = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, '');
+  const key = squash(name);
+  return key.length >= 4 && value.split(/[./:@]+/).some((segment) => squash(segment) === key);
 }
 
 function getStringValue(node: TSESTree.Expression): string | null {

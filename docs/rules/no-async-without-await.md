@@ -57,4 +57,13 @@ Remove the `async` keyword. If the function is expected to become async in the f
 
 ## Configuration
 
-This rule has no options.
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `ignorePassThroughWrappers` | `true` | Skip async functions that return a call's promise (`async function getUser(id) { return api.get(id); }`). Set `false` to report them (`asyncPassThrough`). |
+| `ignoreHandlerFunctions` | `true` | Skip functions named `handle*` or `on*` in `.tsx`/`.jsx` files. |
+| `allowedFunctionNames` | `[]` | More function names to skip, on top of HTTP method names. |
+| `frameworkFiles` | `[]` | More file globs where async without await is allowed. `next.config.*` and framework route files are built in. |
+
+```js
+'ai-guard/no-async-without-await': ['warn', { ignorePassThroughWrappers: false }]
+```

@@ -1,6 +1,7 @@
 import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree, TSESLint } from '@typescript-eslint/utils';
 import path from 'path';
+import { isNonProductionFile } from '../../utils/file-context';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) => `https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/docs/rules/${name}.md`
@@ -565,14 +566,11 @@ export const noAwaitInLoop = createRule({
     // File-level suppression: test files and simulation/demo files use sequential await intentionally
     const filename = context.filename ?? context.getFilename?.() ?? '';
     const fileBasename = path.basename(filename).toLowerCase();
-    const filePath = filename.toLowerCase();
+    // Forward slashes, so the directory checks also match Windows paths
+    const filePath = filename.replace(/\\/g, '/').toLowerCase();
 
-    const isTestFile =
-      fileBasename.includes('.test.') ||
-      fileBasename.includes('.spec.') ||
-      filePath.includes('/__tests__/') ||
-      filePath.includes('/test/') ||
-      filePath.includes('/tests/');
+    // Tests, seed scripts, mocks, fixtures, examples
+    const isTestFile = isNonProductionFile(filename);
 
     const isSimulationFile =
       SIMULATION_NAME_REGEX.test(fileBasename) ||
@@ -590,7 +588,7 @@ export const noAwaitInLoop = createRule({
     const { allowPatterns = [] } = options as { allowPatterns?: string[] };
     for (const pattern of allowPatterns) {
       // Simple pattern: if file path contains the non-glob part
-      const cleaned = pattern.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\//g, path.sep);
+      const cleaned = pattern.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\\/g, '/');
       if (cleaned && filePath.includes(cleaned.toLowerCase())) {
         return {};
       }

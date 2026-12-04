@@ -12,6 +12,12 @@ The literal is checked however it is bound: `const`/`let` declarations, assignme
 
 Names that describe a secret rather than hold one are skipped: the last word is a label, placeholder, text, message, hint, title, error, header, field, name, route, path, URL, endpoint, env, regex and similar (`passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`). So are values that are environment variable names (`apiKey = 'OPENAI_API_KEY'`). This matters because the rule autofixes to `process.env.*`: `eslint --fix` must never turn UI text into an undefined environment lookup.
 
+Values that are not credentials are skipped too:
+
+- Messages: two or more words (`errors.password = 'Password is required'`).
+- Storage keys and route names that spell the key, with no digits (`AUTH_TOKEN: 'auth_token'`, `'@app/auth_token'`, `ForgotPassword: 'forgot-password'`). A plain word such as `password = 'adminpassword'` is still reported.
+- Short fixtures in test files (`*.test.*`, `*.spec.*`, `tests/`, `__tests__/`): values under 20 characters, unless they have a provider key format (`sk-`, `sk_`, `AKIA`, `ghp_`, `xoxb-`, `AIza`, a JWT). Seed scripts are not test files: a seeded admin password is reported.
+
 ## Why it matters
 
 AI tools frequently generate example code with placeholder credentials that look like this:

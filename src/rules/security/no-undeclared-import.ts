@@ -157,8 +157,17 @@ function buildProjectContext(fileDir: string): ProjectContext | null {
     if (parent === dir) break;
     dir = parent;
   }
+  // Packages a declared framework ships for apps to import directly, per its
+  // own docs: `expo` includes @expo/vector-icons.
+  for (const [framework, bundled] of FRAMEWORK_BUNDLED) {
+    if (declared.has(framework)) for (const name of bundled) declared.add(name);
+  }
   return packageDirs.length > 0 ? { declared, packageDirs, aliases } : null;
 }
+
+const FRAMEWORK_BUNDLED: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['expo', ['@expo/vector-icons']],
+];
 
 // ─── Specifier analysis ──────────────────────────────────────────────────────
 

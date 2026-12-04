@@ -22,6 +22,8 @@ Flags Express and Fastify route definitions (`router.get`, `app.post`, `fastify.
 
 Default names: `authenticate`, `requireAuth`, `isAuthenticated`, `verifyToken`, `protect`, `authorized`, `authorize`, `isAdmin`, `ensureAuthenticated`, `ensureLoggedIn`, `auth`, `authMiddleware`, `requireLogin`, `checkAuth`, `validateToken`, `passport.authenticate`, `jwt`, `requireSession`, plus anything in `authMiddlewareNames`.
 
+Other names are recognized by their words (split on camelCase, `_` and `-`): an auth word (`auth`, `authenticate`, `authorize`, `jwt`, `protect`, …), or a guard verb (`verify`, `check`, `require`, `ensure`, `is`, `has`) with a subject (`token`, `session`, `user`, `admin`, `role`, `permission`, …) such as `verifyToken`, `requireRole`, `checkPermission`, `ensureAdmin`. Names containing `optional`, `maybe`, `soft` or `try` are not auth. This applies to identifiers, calls and members (`middleware.authenticateToken`). Words are whole, so `getAuthors` and `authorName` are not auth, and `validateBody`, `rateLimit`, `cors()` and `upload.single()` are not either.
+
 **Router-level auth** registered *before* a route covers it:
 
 - `router.use(protect)` — every later route on `router`
@@ -33,6 +35,8 @@ Auth is tracked per receiver name, so `adminRouter.use(auth)` does not cover `pu
 **Public routes** are skipped by their first path segment, after removing an `/api`, `/api/vN` or `/vN` prefix and a file extension. Matching is segment-exact: `/auth/login`, `/api/v1/health` and `/favicon.ico` are public; `/authors/:id`, `/publications` and `/devices/:id` are not.
 
 Public segments: health and probes (`health`, `healthz`, `healthcheck`, `health-check`, `ping`, `status`, `metrics`, `ready`, `readyz`, `readiness`, `live`, `livez`, `liveness`), auth flows (`auth`, `oauth`, `login`, `logout`, `signin`, `sign-in`, `signout`, `sign-out`, `register`, `signup`, `sign-up`, `forgot`, `forgot-password`, `reset`, `reset-password`, `password-reset`, `verify`, `verify-email`, `callback`), `webhook(s)`, static files (`public`, `assets`, `static`, `favicon`, `robots`, `sitemap`, `.well-known`), docs (`docs`, `api-docs`, `swagger`, `openapi`) and `graphql`, plus `/`, `*` and `/*`.
+
+**Public router files**: routes on a router (not on `app`, `server` or `fastify`) in a file whose name is a public segment are skipped, because Express routers are mounted under their file name: `routes/health.js`, `routes/auth.routes.ts`, `routes/webhooks.controller.js`. `routes/customers.js` and `routes/authors.js` are still checked.
 
 `/debug`, `/diagnostics`, `/internal` and `/dev` routes are **not** treated as public: an unauthenticated debug or internal endpoint in a production router is exactly what this rule should surface. Files that are internal tooling (dev servers, scripts, migrations, seeds, Electron main/preload) are skipped at the file level instead.
 

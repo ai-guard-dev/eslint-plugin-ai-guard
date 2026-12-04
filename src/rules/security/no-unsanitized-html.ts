@@ -270,6 +270,65 @@ class HtmlEvaluator {
     return UNSAFE;
   }
 
+  /**
+   * Data built only from literals in this file: literals, objects, arrays,
+   * templates of such values, local consts holding them, and `process.env.X`
+   * (deploy-time configuration). Props, imports, calls and fetched data are not.
+   */
+  private isLiteralData(node: TSESTree.Node | undefined, depth: number): boolean {
+    if (!node || depth > MAX_DEPTH) return false;
+    switch (node.type) {
+      case AST_NODE_TYPES.Literal:
+        return true;
+      case AST_NODE_TYPES.UnaryExpression:
+        return this.isLiteralData(node.argument, depth + 1);
+      case AST_NODE_TYPES.BinaryExpression:
+      case AST_NODE_TYPES.LogicalExpression:
+        return node.left.type !== AST_NODE_TYPES.PrivateIdentifier &&
+          this.isLiteralData(node.left, depth + 1) && this.isLiteralData(node.right, depth + 1);
+      case AST_NODE_TYPES.TemplateLiteral:
+        return node.expressions.every((e) => this.isLiteralData(e, depth + 1));
+      case AST_NODE_TYPES.ArrayExpression:
+        return node.elements.every((e) => e !== null && e.type !== AST_NODE_TYPES.SpreadElement && this.isLiteralData(e, depth + 1));
+      case AST_NODE_TYPES.ObjectExpression:
+        return node.properties.every(
+          (p) =>
+            p.type === AST_NODE_TYPES.Property &&
+            !p.computed &&
+            p.kind === 'init' &&
+            this.isLiteralData(p.value, depth + 1),
+        );
+      case AST_NODE_TYPES.MemberExpression:
+        return /^process\.env\.\w+$/.test(memberChain(node) ?? '');
+      case AST_NODE_TYPES.Identifier: {
+        if (node.name === 'undefined') return true;
+        const variable = ASTUtils.findVariable(this.sourceCode.getScope(node), node);
+        const def = variable?.defs[0];
+        if (!variable || variable.defs.length !== 1 || def?.type !== 'Variable') return false;
+        const declarator = def.node as TSESTree.VariableDeclarator;
+        if ((declarator.parent as TSESTree.VariableDeclaration).kind !== 'const') return false;
+        if (declarator.id.type !== AST_NODE_TYPES.Identifier || !declarator.init) return false;
+        if (this.visiting.has(declarator.init)) return false;
+        // schema.name = input; schema.items.push(x) — mutated after declaration
+        const mutated = variable.references.some((ref) => {
+          const parent = ref.identifier.parent;
+          return parent?.type === AST_NODE_TYPES.MemberExpression && parent.object === ref.identifier &&
+            (parent.parent?.type === AST_NODE_TYPES.AssignmentExpression && parent.parent.left === parent ||
+              parent.parent?.type === AST_NODE_TYPES.MemberExpression);
+        });
+        if (mutated) return false;
+        this.visiting.add(declarator.init);
+        try {
+          return this.isLiteralData(declarator.init, depth + 1);
+        } finally {
+          this.visiting.delete(declarator.init);
+        }
+      }
+      default:
+        return false;
+    }
+  }
+
   private evaluateCall(node: TSESTree.CallExpression, depth: number): Verdict {
     const callee = node.callee;
     const name = calleeName(callee);
@@ -280,7 +339,10 @@ class HtmlEvaluator {
     if (name && TRANSLATION_FUNCTIONS.has(name)) return SAFE;
     if (name && ESCAPING_RENDERERS.has(name)) return SAFE;
     // JSON.stringify leaves `<` alone, so `</script>` in the data closes the tag
-    if (chain === 'JSON.stringify') return { safe: false, json: true };
+    // — unless the data is all literals written in this file (static JSON-LD).
+    if (chain === 'JSON.stringify') {
+      return this.isLiteralData(node.arguments[0], depth) ? SAFE : { safe: false, json: true };
+    }
     if (name && NON_MARKUP_METHODS.has(name) && callee.type === AST_NODE_TYPES.MemberExpression) return SAFE;
     if (callee.type === AST_NODE_TYPES.Identifier && NON_MARKUP_FUNCTIONS.has(callee.name)) return SAFE;
     if (objectName === 'Math') return SAFE;

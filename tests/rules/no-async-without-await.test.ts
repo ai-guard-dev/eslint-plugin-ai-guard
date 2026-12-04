@@ -167,10 +167,12 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
     // Pass-through wrappers — produce asyncPassThrough (informational), not asyncWithoutAwait
     {
       code: `async function wrap() { return fetchData(); }`,
+      options: [{ ignorePassThroughWrappers: false }],
       errors: [{ messageId: 'asyncPassThrough' }],
     },
     {
       code: `const wrap = async () => fetchData();`,
+      options: [{ ignorePassThroughWrappers: false }],
       errors: [{ messageId: 'asyncPassThrough' }],
     },
     {
@@ -196,6 +198,7 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
         };
       `,
       // Pass-through wrapper — produces asyncPassThrough, not asyncWithoutAwait
+      options: [{ ignorePassThroughWrappers: false }],
       errors: [{ messageId: 'asyncPassThrough' }],
     },
     {
@@ -230,6 +233,7 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
         }
       `,
       // Single return of call expression = pass-through
+      options: [{ ignorePassThroughWrappers: false }],
       errors: [{ messageId: 'asyncPassThrough' }],
     },
     {
@@ -241,8 +245,9 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
           return b();
         }
       `,
-      output: null,
-      errors: [{ messageId: 'asyncWithoutAwait' }],
+      // Returns a call on every path: only reported when wrappers are not ignored
+      options: [{ ignorePassThroughWrappers: false }],
+      errors: [{ messageId: 'asyncPassThrough' }],
     },
     {
       code: `
@@ -296,6 +301,7 @@ ruleTester.run('no-async-without-await (H1: safe suggestions)', noAsyncWithoutAw
     {
       code: `async function f() { return doWork(); }`,
       output: null,
+      options: [{ ignorePassThroughWrappers: false }],
       errors: [{ messageId: 'asyncPassThrough' }], // pass-through wrapper
     },
     // 3. Expression-body async arrow with literal -- no suggestion
@@ -318,8 +324,9 @@ ruleTester.run('no-async-without-await (H1: safe suggestions)', noAsyncWithoutAw
           return b();
         }
       `,
-      output: null,
-      errors: [{ messageId: 'asyncWithoutAwait' }],
+      // Returns a call on every path: only reported when wrappers are not ignored
+      options: [{ ignorePassThroughWrappers: false }],
+      errors: [{ messageId: 'asyncPassThrough' }],
     },
   ],
 });

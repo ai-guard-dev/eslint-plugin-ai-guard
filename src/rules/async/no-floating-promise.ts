@@ -392,6 +392,18 @@ function promiseKind(expr: TSESTree.Node, context: Ctx): PromiseKind {
     return isPromiseLikeByTypeInfo(node, context) ? 'promise' : 'unknown';
   }
 
+  // Promise.allSettled([...]) never rejects. A .then(cb) after it is still a
+  // promise (cb can throw), as after .catch(h).
+  if (
+    callee.type === AST_NODE_TYPES.MemberExpression &&
+    callee.object.type === AST_NODE_TYPES.Identifier &&
+    callee.object.name === 'Promise' &&
+    callee.property.type === AST_NODE_TYPES.Identifier &&
+    callee.property.name === 'allSettled'
+  ) {
+    return 'handled';
+  }
+
   const local = isLocallyAsyncCallee(node, context);
   const info = local.isAsync ? local : thisMethodAsyncInfo(node);
   if (info.isAsync) return info.hasInternalErrorHandling ? 'self-handled' : 'promise';

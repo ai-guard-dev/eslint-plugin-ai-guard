@@ -92,7 +92,7 @@ ruleTester.run('require-auth-middleware', requireAuthMiddleware, {
     },
     // 4. Custom middleware not in options
     {
-      code: `router.post('/secret', customAuthCheck, handler);`,
+      code: `router.post('/secret', customCheck, handler);`,
       errors: [{ messageId: 'missingAuth' }],
     },
     // 5. express.Router chain without auth

@@ -24,6 +24,14 @@ describe('file-context', () => {
     'examples/basic.js',
     'src/api.mock.ts',
     'fixtures/data.js',
+    'src/utils/mockData.ts',
+    'src/mock-data.js',
+    'src/mocks.ts',
+    'src/mock_api.ts',
+    'backend/src/utils/seeder.js',
+    'backend/sample-seeder.js',
+    'backend/utils/seeder.bak.js',
+    'C:\\repo\\server\\seed.ts',
   ])('%s is non-production but not a test', (file) => {
     expect(isTestFile(file)).toBe(false);
     expect(isNonProductionFile(file)).toBe(true);
@@ -36,6 +44,10 @@ describe('file-context', () => {
     'app/latest/page.tsx',
     'src/seeder-utils/x.ts',
     'src/specification.ts',
+    'src/mockingbird.ts',
+    'src/hammock.ts',
+    'src/linseed.ts',
+    'src/seedling.ts',
   ])('%s is production code', (file) => {
     expect(isTestFile(file)).toBe(false);
     expect(isNonProductionFile(file)).toBe(false);

@@ -23,6 +23,8 @@ const FRAMEWORK_FILE_PATTERNS = [
   // Next.js Pages Router conventions
   /[/\\]_app\.(tsx|jsx)$/,
   /[/\\]_document\.(tsx|jsx)$/,
+  // next.config.* — async rewrites()/headers()/redirects() hooks
+  /[/\\]next\.config\.(js|mjs|cjs|ts|mts)$/,
 ];
 
 // HTTP method export names — always valid async in route files
@@ -99,24 +101,42 @@ function isPassThroughWrapper(
     | TSESTree.ArrowFunctionExpression,
 ): boolean {
   if (node.body.type !== AST_NODE_TYPES.BlockStatement) {
-    // Arrow with expression body: async () => foo() — pass-through
-    const body = node.body;
-    if (
-      body.type === AST_NODE_TYPES.CallExpression ||
-      body.type === AST_NODE_TYPES.MemberExpression
-    ) {
-      return true;
-    }
+    // Arrow with expression body: async () => foo()
+    return returnsCall(node.body);
+  }
+  // Any return of a call: `async` keeps the result a promise on every path
+  // and turns synchronous throws into rejections.
+  return hasReturnOfCall(node.body);
+}
+
+function returnsCall(expr: TSESTree.Node): boolean {
+  if (expr.type === AST_NODE_TYPES.CallExpression || expr.type === AST_NODE_TYPES.NewExpression) return true;
+  if (expr.type === AST_NODE_TYPES.ChainExpression) return returnsCall(expr.expression);
+  if (expr.type === AST_NODE_TYPES.TSAsExpression || expr.type === AST_NODE_TYPES.TSNonNullExpression) return returnsCall(expr.expression);
+  if (expr.type === AST_NODE_TYPES.ConditionalExpression) return returnsCall(expr.consequent) || returnsCall(expr.alternate);
+  if (expr.type === AST_NODE_TYPES.LogicalExpression) return returnsCall(expr.left) || returnsCall(expr.right);
+  return false;
+}
+
+/** A `return <call>` in this function's own body (not in nested functions). */
+function hasReturnOfCall(node: TSESTree.Node): boolean {
+  if (node.type === AST_NODE_TYPES.ReturnStatement) return !!node.argument && returnsCall(node.argument);
+  if (
+    node.type === AST_NODE_TYPES.FunctionDeclaration ||
+    node.type === AST_NODE_TYPES.FunctionExpression ||
+    node.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+    node.type === AST_NODE_TYPES.ClassBody
+  ) {
     return false;
   }
-
-  if (node.body.body.length !== 1) return false;
-  const only = node.body.body[0];
-  if (only.type !== AST_NODE_TYPES.ReturnStatement) return false;
-  if (!only.argument) return false;
-
-  // Return of a call expression — likely pass-through
-  return only.argument.type === AST_NODE_TYPES.CallExpression;
+  for (const [key, value] of Object.entries(node as unknown as Record<string, unknown>)) {
+    if (key === 'parent') continue;
+    const children: unknown[] = Array.isArray(value) ? value : [value];
+    for (const child of children) {
+      if (child && typeof child === 'object' && 'type' in child && hasReturnOfCall(child as TSESTree.Node)) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -266,7 +286,7 @@ export const noAsyncWithoutAwait = createRule<[RuleOptions], 'asyncWithoutAwait'
           },
           ignorePassThroughWrappers: {
             type: 'boolean',
-            description: 'Downgrade (not suppress) pass-through wrappers. Default: true.',
+            description: 'Skip async functions that return a call (pass-through wrappers); false reports them as asyncPassThrough. Default: true.',
           },
           ignoreHandlerFunctions: {
             type: 'boolean',
@@ -421,13 +441,12 @@ export const noAsyncWithoutAwait = createRule<[RuleOptions], 'asyncWithoutAwait'
         return;
       }
 
-      // 6. Pass-through wrapper — downgrade severity to informational, not a full error
-      if (ignorePassThroughWrappers && isPassThroughWrapper(node)) {
-        context.report({
-          node,
-          messageId: 'asyncPassThrough',
-          // No autofix for pass-through — it's intentional
-        });
+      // 6. Returns a call (usually a promise): async is idiomatic here.
+      //    Not reported by default: ESLint has no per-message severity, so a
+      //    "downgraded" report still counted as a full warning. With the
+      //    option set to false, the asyncPassThrough message is reported.
+      if (isPassThroughWrapper(node)) {
+        if (!ignorePassThroughWrappers) context.report({ node, messageId: 'asyncPassThrough' });
         return;
       }
 
