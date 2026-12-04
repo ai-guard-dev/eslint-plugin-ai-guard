@@ -134,7 +134,7 @@ When using `--json`, output is written to stdout:
 |---|---|
 | `0` | Success — no errors (warnings may exist unless `--max-warnings` is set) |
 | `1` | Errors found, or `--max-warnings` exceeded |
-| `2` | Scan did not run — the file passed to `--path` matched a built-in ignore pattern, so nothing was analyzed (`"scanRan": false` in `--json`). Directory scans never exit `2` for ignored files; those are skipped silently |
+| `2` | Scan did not run — the file passed to `--path` matched a built-in ignore pattern, so nothing was analyzed (`"scanRan": false` in `--json`). Directory scans never exit `2` for ignored files; those are skipped silently. Also: a file could not be parsed, so it was not checked (listed under Parser Errors, `parserErrors` in `--json`). Without `@typescript-eslint/parser`, TypeScript files usually fail to parse. `--fail-on none` exits `0` |
 
 ## Presets
 

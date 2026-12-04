@@ -318,7 +318,11 @@ export function registerRunCommand(program: Command): void {
         return;
       }
 
-      if (result.totalIssues === 0) {
+      const unchecked = uncheckedFilesLine(result);
+      if (unchecked) {
+        log.print(`  ${chalk.red('✖')}  ${chalk.bold.red(unchecked)}  ${chalk.gray('— see Parser Errors below')}`);
+        log.blank();
+      } else if (result.totalIssues === 0) {
         log.print(
           `  ${chalk.green('✔')}  ${chalk.bold.green('No AI issues found')}  ${chalk.gray(`— ${result.filesScanned} file${result.filesScanned !== 1 ? 's' : ''} scanned, all clean`)}`,
         );
@@ -477,7 +481,7 @@ export function registerRunCommand(program: Command): void {
       if (result.parserErrors.length > 0) {
         log.ecosystemSection('Parser Errors');
         log.print(
-          chalk.dim(`  These files could not be parsed — not ai-guard findings.`),
+          chalk.dim(`  These files could not be parsed, so AI Guard did not check them. The scan exits 2 until they parse (or use --fail-on none).`),
         );
         log.blank();
 
@@ -518,7 +522,7 @@ export function registerRunCommand(program: Command): void {
       }
       log.blank();
 
-      process.exit(getRunExitCode(result, opts.maxWarnings));
+      process.exit(resolveExitCode(result, opts.failOn ?? 'errors', opts.maxWarnings));
     });
 }
 
@@ -685,10 +689,26 @@ export function renderSuppressedIssues(result: RunResult): void {
   log.blank();
 }
 
+/**
+ * Files that could not be parsed were not checked, so the scan cannot vouch for
+ * them: exit 2 (as when the scan did not run) rather than 0. Findings in the
+ * files that were checked are listed either way.
+ */
+function withParseFailures(result: RunResult, code: number): number {
+  return result.parserErrors.length > 0 ? Math.max(code, SCAN_NOT_RUN_EXIT_CODE) : code;
+}
+
 export function getRunExitCode(result: RunResult, maxWarnings?: number): number {
-  if (result.totalErrors > 0) return 1;
-  if (maxWarnings !== undefined && result.totalWarnings > maxWarnings) return 1;
-  return 0;
+  if (result.totalErrors > 0) return withParseFailures(result, 1);
+  if (maxWarnings !== undefined && result.totalWarnings > maxWarnings) return withParseFailures(result, 1);
+  return withParseFailures(result, 0);
+}
+
+/** One line for terminal output when some files were not checked, or null. */
+export function uncheckedFilesLine(result: RunResult): string | null {
+  const n = new Set(result.parserErrors.map((e) => e.filePath)).size;
+  if (n === 0) return null;
+  return `${n} file${n !== 1 ? 's' : ''} could not be parsed and ${n !== 1 ? 'were' : 'was'} not checked`;
 }
 
 export function formatIssueCount(errors: number, warnings: number): string {
@@ -714,10 +734,13 @@ export function resolveExitCode(
   failOn: string,
   maxWarnings?: number,
 ): number {
-  if (maxWarnings !== undefined && result.totalWarnings > maxWarnings) return 1;
+  if (maxWarnings !== undefined && result.totalWarnings > maxWarnings) return withParseFailures(result, 1);
+  if (failOn === 'none') return 0;
+  return withParseFailures(result, findingsExitCode(result, failOn, maxWarnings));
+}
 
+function findingsExitCode(result: RunResult, failOn: string, maxWarnings?: number): number {
   switch (failOn) {
-    case 'none':   return 0;
     case 'errors': return result.totalErrors > 0 ? 1 : 0;
     case 'high': {
       const high = result.files.flatMap((f) => f.issues)

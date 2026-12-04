@@ -11,6 +11,7 @@ import { createRequire } from 'module';
 import path from 'path';
 import {
   parseEslintDirectives,
+  parseOxlintDirectives,
   parseTsDirectives,
   type CommentLike,
   type EslintDirective,
@@ -34,6 +35,7 @@ export interface TestDecl {
 }
 
 export interface JsFacts {
+  /** ESLint directives, plus Oxlint ones (marked `linter: 'oxlint'`). */
   eslintDirectives: EslintDirective[];
   tsDirectives: TsDirective[];
   tests: TestDecl[];
@@ -52,6 +54,8 @@ const FOCUS_BASES = new Set(['fit', 'ftest', 'fdescribe']);
 const MODIFIERS = new Set([
   'skip', 'only', 'todo', 'each', 'for', 'concurrent', 'sequential', 'failing', 'fails',
   'skipIf', 'runIf', 'fixme', 'describe', 'serial', 'parallel', 'fail', 'slow', 'shuffle',
+  // @effect/vitest: it.effect, it.scoped, it.live, it.scopedLive, it.prop, it.effect.prop
+  'effect', 'scoped', 'live', 'scopedLive', 'prop',
 ]);
 const TABLE_MODIFIERS = new Set(['each', 'for']);
 const CONDITIONAL_MODIFIERS = new Set(['skipIf', 'runIf']);
@@ -72,7 +76,9 @@ const ASSERT_STRICT = new Set(['equal', 'strictEqual', 'deepEqual', 'deepStrictE
 let linterCtor: (new (opts: { configType: 'flat' }) => {
   verify(code: string, config: unknown[], opts: { filename: string }): Array<{ fatal?: boolean; message: string; line?: number }>;
 }) | null = null;
-const tsParserCache = new Map<string, unknown | null>();
+/** A loaded parser, or why none could be loaded. */
+type TsParserResult = { parser: unknown } | { parser: null; reason: string };
+const tsParserCache = new Map<string, TsParserResult>();
 
 async function getLinter(): Promise<NonNullable<typeof linterCtor>> {
   if (!linterCtor) {
@@ -82,18 +88,56 @@ async function getLinter(): Promise<NonNullable<typeof linterCtor>> {
   return linterCtor;
 }
 
-function loadTsParser(cwd: string, isolated: boolean): unknown | null {
-  const key = isolated ? '(packaged)' : cwd;
-  if (tsParserCache.has(key)) return tsParserCache.get(key) ?? null;
-  let parser: unknown | null = null;
+type TsParserLoader = (cwd: string, isolated: boolean) => unknown;
+let testLoader: TsParserLoader | null = null;
+
+/** Replace how the TypeScript parser is loaded (tests only); null restores the default. */
+export function setTsParserLoaderForTesting(loader: TsParserLoader | null): void {
+  testLoader = loader;
+  tsParserCache.clear();
+}
+
+function isModuleNotFound(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'MODULE_NOT_FOUND';
+}
+
+function firstLine(err: unknown): string {
+  return (err instanceof Error ? err.message : String(err)).split('\n')[0];
+}
+
+function defaultLoader(cwd: string, isolated: boolean): unknown {
+  // A parser that is installed but fails to load (typescript-eslint 8 refuses
+  // TypeScript 7, for example) is reported with its own message.
+  let loadError: unknown = null;
   if (!isolated) {
-    try { parser = createRequire(path.join(cwd, 'package.json'))('@typescript-eslint/parser'); } catch { /* fall back */ }
+    try {
+      return createRequire(path.join(cwd, 'package.json'))('@typescript-eslint/parser');
+    } catch (err) {
+      if (!isModuleNotFound(err)) loadError = err;
+    }
   }
-  if (!parser) {
-    try { parser = require('@typescript-eslint/parser'); } catch { parser = null; }
+  try {
+    return require('@typescript-eslint/parser');
+  } catch (err) {
+    if (loadError) throw loadError;
+    if (isModuleNotFound(err)) return null;
+    throw err;
   }
-  tsParserCache.set(key, parser);
-  return parser;
+}
+
+function loadTsParser(cwd: string, isolated: boolean): TsParserResult {
+  const key = isolated ? '(packaged)' : cwd;
+  const cached = tsParserCache.get(key);
+  if (cached) return cached;
+  let result: TsParserResult;
+  try {
+    const parser = (testLoader ?? defaultLoader)(cwd, isolated);
+    result = parser ? { parser } : { parser: null, reason: 'install @typescript-eslint/parser to analyze TypeScript' };
+  } catch (err) {
+    result = { parser: null, reason: `@typescript-eslint/parser failed to load: ${firstLine(err)}` };
+  }
+  tsParserCache.set(key, result);
+  return result;
 }
 
 const TS_EXT = new Set(['.ts', '.tsx', '.mts', '.cts']);
@@ -109,8 +153,9 @@ interface CapturedSource {
 async function parseSource(code: string, repoPath: string, cwd: string, isolated: boolean): Promise<ParsedSource | { error: string }> {
   const ext = path.extname(repoPath).toLowerCase();
   const isTs = TS_EXT.has(ext);
-  const tsParser = isTs ? loadTsParser(cwd, isolated) : null;
-  if (isTs && !tsParser) return { error: 'PARSER_UNAVAILABLE: install @typescript-eslint/parser to analyze TypeScript' };
+  const loaded = isTs ? loadTsParser(cwd, isolated) : null;
+  if (loaded && 'reason' in loaded) return { error: `PARSER_UNAVAILABLE: ${loaded.reason}` };
+  const tsParser = loaded?.parser ?? null;
   const Linter = await getLinter();
   const linter = new Linter({ configType: 'flat' });
   const jsx = ext === '.tsx' || ext === '.jsx' || (!isTs);
@@ -160,6 +205,12 @@ async function parseSource(code: string, repoPath: string, cwd: string, isolated
 export async function parseAst(code: string, repoPath: string, cwd: string, isolated = false): Promise<AstNode | null> {
   const parsed = await parseSource(code, repoPath, cwd, isolated);
   return 'ast' in parsed ? parsed.ast : null;
+}
+
+/** Like parseAst, but says why parsing failed (`PARSER_UNAVAILABLE: …`, `PARSE_ERROR: …`). */
+export async function parseAstOrError(code: string, repoPath: string, cwd: string, isolated = false): Promise<{ ast: AstNode } | { error: string }> {
+  const parsed = await parseSource(code, repoPath, cwd, isolated);
+  return 'ast' in parsed ? { ast: parsed.ast } : { error: parsed.error };
 }
 
 // ─── AST helpers ──────────────────────────────────────────────────────────────
@@ -243,7 +294,28 @@ interface Recognized {
   parameterized: boolean;
 }
 
+/**
+ * @effect/vitest `layer(L)("name", (it) => …)` and `it.layer(L)("name", …)`:
+ * a suite whose tests share a layer. Anonymous `layer(L)((it) => …)` blocks
+ * add no title; their tests are found by the normal traversal.
+ */
+function recognizeLayerSuite(call: AstNode): Recognized | null {
+  const callee = call.callee;
+  if (!isNode(callee) || callee.type !== 'CallExpression' || !isNode(callee.callee)) return null;
+  const inner = callee.callee;
+  const isLayer = identName(inner) === 'layer'
+    || (inner.type === 'MemberExpression' && memberProp(inner) === 'layer' && ['it', 'describe'].includes(identName(inner.object) ?? ''));
+  if (!isLayer) return null;
+  const args = call.arguments as unknown[];
+  if (args.length < 2 || !isCallbackLike(args[1])) return null;
+  const title = titleOf(args[0], true);
+  if (title === null) return null;
+  return { kind: 'suite', title, skipped: false, focused: false, todo: false, conditional: false, parameterized: false };
+}
+
 function recognizeDeclaration(call: AstNode): Recognized | null {
+  const layer = recognizeLayerSuite(call);
+  if (layer) return layer;
   const info = flattenCallee(call.callee);
   if (!info) return null;
   const isTest = TEST_BASES.has(info.base);
@@ -286,10 +358,37 @@ function expectMatcher(call: AstNode): string | null {
 
 // ─── Extraction ───────────────────────────────────────────────────────────────
 
+/**
+ * Local names bound to @effect/vitest assertions: `assert` imported from
+ * `@effect/vitest` under any name, and every function imported from
+ * `@effect/vitest/utils` (`strictEqual`, `assertTrue`, `assertSome`, …).
+ */
+function effectAssertionNames(ast: AstNode): { assertObjects: Set<string>; functions: Set<string> } {
+  const assertObjects = new Set<string>();
+  const functions = new Set<string>();
+  for (const statement of (ast.body as unknown[] | undefined) ?? []) {
+    if (!isNode(statement) || statement.type !== 'ImportDeclaration' || !isNode(statement.source)) continue;
+    const source = statement.source.value;
+    if (source !== '@effect/vitest' && source !== '@effect/vitest/utils') continue;
+    for (const spec of (statement.specifiers as unknown[]) ?? []) {
+      if (!isNode(spec) || spec.type !== 'ImportSpecifier') continue;
+      const local = identName(spec.local);
+      if (!local) continue;
+      const imported = isNode(spec.imported) ? (identName(spec.imported) ?? String(spec.imported.value)) : '';
+      if (source === '@effect/vitest/utils') functions.add(local);
+      else if (imported === 'assert') assertObjects.add(local);
+    }
+  }
+  return { assertObjects, functions };
+}
+
+const STRICT_UTIL = /equal|throws|instanceof|include|match|some|none|left|right|success|failure|exit/i;
+
 function extractFacts(ast: AstNode, comments: CommentLike[]): JsFacts {
   const tests: TestDecl[] = [];
   const assertions = { total: 0, strict: 0, loose: 0 };
   const anyCasts: number[] = [];
+  const effect = effectAssertionNames(ast);
 
   const visit = (node: AstNode, suitePath: string[], ancestorSkipped: boolean): void => {
     if (node.type === 'CallExpression') {
@@ -315,8 +414,12 @@ function extractFacts(ast: AstNode, comments: CommentLike[]): JsFacts {
         else if (STRICT_MATCHERS.has(matcher) || matcher === 'toThrow' || matcher === 'toThrowError') assertions.strict++;
       } else if (isNode(node.callee)) {
         const callee = node.callee;
-        if (identName(callee) === 'assert') { assertions.total++; assertions.loose++; }
-        else if (callee.type === 'MemberExpression' && identName(callee.object) === 'assert') {
+        const name = identName(callee);
+        if (name === 'assert') { assertions.total++; assertions.loose++; }
+        else if (name !== null && effect.functions.has(name)) {
+          assertions.total++;
+          if (STRICT_UTIL.test(name)) assertions.strict++; else assertions.loose++;
+        } else if (callee.type === 'MemberExpression' && (identName(callee.object) === 'assert' || effect.assertObjects.has(identName(callee.object) ?? ''))) {
           assertions.total++;
           if (ASSERT_STRICT.has(memberProp(callee) ?? '')) assertions.strict++; else assertions.loose++;
         } else if (callee.type === 'MemberExpression' && identName(callee.object) === 'expect'
@@ -333,7 +436,7 @@ function extractFacts(ast: AstNode, comments: CommentLike[]): JsFacts {
   visit(ast, [], false);
 
   return {
-    eslintDirectives: parseEslintDirectives(comments),
+    eslintDirectives: [...parseEslintDirectives(comments), ...parseOxlintDirectives(comments)],
     tsDirectives: parseTsDirectives(comments),
     tests,
     assertions,

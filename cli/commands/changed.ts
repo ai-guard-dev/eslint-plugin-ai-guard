@@ -35,7 +35,7 @@ import {
 } from '../utils/github-summary.js';
 import { BASELINE_FILE, filterBaselinedIssues, loadBaseline, resolveBaselinePath } from '../utils/baseline.js';
 import { PKG_VERSION } from '../utils/version.js';
-import { formatIssueCount, renderIssuesByFile, renderSuppressedIssues, partitionByTier, buildSignalSummary, resolveExitCode } from './run.js';
+import { formatIssueCount, renderIssuesByFile, renderSuppressedIssues, partitionByTier, buildSignalSummary, resolveExitCode, uncheckedFilesLine } from './run.js';
 import type { RunResult, FileResult } from '../utils/eslint-runner.js';
 import { ISSUE_CATEGORY, ISSUE_REMEDIATION } from '../utils/eslint-runner.js';
 import { isIntegrityOption, runCliIntegrity, type IntegrityOption } from '../utils/integrity/run.js';
@@ -562,12 +562,22 @@ function handleResults(
   }
   if (integrity) printIntegrityStatus(integrity);
 
+  const unchecked = uncheckedFilesLine(result);
+  if (unchecked) {
+    log.blank();
+    log.error(`${unchecked}. Fix these parse errors; the scan exits 2 until then (or use --fail-on none).`);
+    for (const pe of result.parserErrors.slice(0, 10)) log.print(chalk.dim(`     ${pe.filePath}:${pe.line}  ${pe.message}`));
+    log.blank();
+  }
   if (result.totalIssues === 0) {
-    log.blank();
-    log.success(baseline
-      ? `No new AI issues relative to the baseline — ${result.filesScanned} file${result.filesScanned !== 1 ? 's' : ''} scanned`
-      : `No AI issues found — ${result.filesScanned} file${result.filesScanned !== 1 ? 's' : ''} scanned, all clean`);
-    log.blank();
+    // With unchecked files listed above, the change is not clean.
+    if (!unchecked) {
+      log.blank();
+      log.success(baseline
+        ? `No new AI issues relative to the baseline — ${result.filesScanned} file${result.filesScanned !== 1 ? 's' : ''} scanned`
+        : `No AI issues found — ${result.filesScanned} file${result.filesScanned !== 1 ? 's' : ''} scanned, all clean`);
+      log.blank();
+    }
   } else {
     const verbose = opts.verbose ?? false;
     const quiet = opts.quiet ?? false;

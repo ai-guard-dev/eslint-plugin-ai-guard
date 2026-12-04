@@ -4,7 +4,7 @@
  * findings array, so they cannot disagree.
  */
 
-import { INTEGRITY_RULES, type IntegrityEnvelope, type IntegrityFinding, type IntegrityReport } from './types.js';
+import { INTEGRITY_RULES, incompleteErrors, type IntegrityEnvelope, type IntegrityFinding, type IntegrityReport } from './types.js';
 
 export function baseLabel(report: IntegrityReport): string {
   const commit = report.base.commit ? ` (${report.base.commit.slice(0, 12)})` : '';
@@ -38,6 +38,8 @@ export function integrityJson(envelope: IntegrityEnvelope): Record<string, unkno
     highCount: high,
     advisoryCount: advisory,
     blocking: envelope.mode === 'enforce' && high > 0,
+    /** False when changed files could not be analyzed (see `errors[].incomplete`). */
+    complete: incompleteErrors(envelope.report).length === 0,
     accepted: envelope.report.accepted,
     findings: envelope.report.findings,
     errors: envelope.report.errors,
@@ -55,9 +57,11 @@ export function integrityTextLines(envelope: IntegrityEnvelope): string[] {
   }
   const r = envelope.report;
   const { high, advisory } = counts(r);
+  const unchecked = uncheckedFiles(r);
   lines.push(`Compared ${baseLabel(r)} · ${r.filesAnalyzed} relevant file(s) · mode: ${envelope.mode}`);
+  if (unchecked.length > 0) lines.push(uncheckedSentence(unchecked, envelope.mode));
   if (r.findings.length === 0) {
-    lines.push('No weakened checks found.');
+    if (unchecked.length === 0) lines.push('No weakened checks found.');
   } else {
     lines.push(`${high} high-confidence, ${advisory} advisory finding(s)${envelope.mode === 'enforce' && high > 0 ? ' — high-confidence findings fail this check' : ''}`);
     for (const f of r.findings) {
@@ -69,6 +73,16 @@ export function integrityTextLines(envelope: IntegrityEnvelope): string[] {
   if (r.accepted > 0) lines.push(`${r.accepted} finding(s) accepted in the baseline file are not shown.`);
   for (const e of r.errors) lines.push(`  note: ${e.file ? `${e.file}: ` : ''}${e.message}`);
   return lines;
+}
+
+/** Changed files left unchecked by a parser problem, one entry per file. */
+function uncheckedFiles(report: IntegrityReport): string[] {
+  return [...new Set(incompleteErrors(report).map((e) => e.file ?? '(unknown file)'))];
+}
+
+function uncheckedSentence(files: string[], mode: IntegrityEnvelope['mode']): string {
+  const consequence = mode === 'enforce' ? ', so this check fails (exit 2)' : '';
+  return `${files.length} file(s) could not be analyzed and were not checked${consequence}. See the notes below.`;
 }
 
 // ─── Markdown (GitHub step summary) ───────────────────────────────────────────
@@ -88,8 +102,14 @@ export function integrityMarkdown(envelope: IntegrityEnvelope): string {
   lines.push(`> Compared \`${md(baseLabel(r))}\` · mode **${envelope.mode}**`);
   if (r.accepted > 0) lines.push(`> ${r.accepted} accepted finding(s) not shown`);
   lines.push('');
+  const unchecked = uncheckedFiles(r);
+  if (unchecked.length > 0) {
+    lines.push(`> ⚠️ ${md(uncheckedSentence(unchecked, envelope.mode).replace(' See the notes below.', ''))}`, '');
+    for (const e of incompleteErrors(r).slice(0, 20)) lines.push(`- \`${md(e.file ?? '')}\`: ${md(e.message)}`);
+    lines.push('');
+  }
   if (r.findings.length === 0) {
-    lines.push('✅ No weakened checks found.', '');
+    if (unchecked.length === 0) lines.push('✅ No weakened checks found.', '');
     return lines.join('\n');
   }
   lines.push(`**${high} high-confidence**, ${advisory} advisory${envelope.mode === 'enforce' && high > 0 ? ' — high-confidence findings fail this check' : ''}`, '');

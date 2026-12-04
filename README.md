@@ -351,7 +351,7 @@ npx eslint-plugin-ai-guard <command> [options]   # not installed (first run, one
 | `preset` | Interactively select and switch active preset in config | (Interactive prompt with automatic config patch & backup) |
 | `ignore` | Add standard ignore paths (`.next`, `dist`, `build`) to config | (Patches flat config or legacy ignores safely) |
 
-**`run` exit codes:** `0` no errors · `1` errors found (or `--max-warnings` exceeded) · `2` scan did not run — the file passed to `--path` matches a built-in ignore pattern (`node_modules/`, `dist/`, `build/`, `generated/`, `vendor/`, …), so nothing was analyzed. Directory scans skip ignored files silently and never exit `2`.
+**`run` exit codes:** `0` no errors · `1` errors found (or `--max-warnings` exceeded) · `2` scan did not run — the file passed to `--path` matches a built-in ignore pattern (`node_modules/`, `dist/`, `build/`, `generated/`, `vendor/`, …), so nothing was analyzed, or a file could not be parsed and was not checked (install `@typescript-eslint/parser` for TypeScript; `--fail-on none` exits `0`). Directory scans skip ignored files silently.
 
 ### CLI Usage Examples
 

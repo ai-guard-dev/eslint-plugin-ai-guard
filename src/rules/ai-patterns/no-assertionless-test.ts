@@ -63,6 +63,32 @@ function usesDoneAsAssertion(callback: FunctionNode): boolean {
   });
 }
 
+/**
+ * A property test (`it.prop`, `it.effect.prop`) fails when its predicate returns
+ * false, so a predicate that returns a value asserts through it: an expression
+ * body, or a `return <value>` in the callback itself.
+ */
+function returnsValue(callback: FunctionNode): boolean {
+  if (callback.body.type !== AST_NODE_TYPES.BlockStatement) {
+    return !(callback.body.type === AST_NODE_TYPES.UnaryExpression && callback.body.operator === 'void');
+  }
+  return someDescendant(callback.body, (n) => {
+    if (n.type !== AST_NODE_TYPES.ReturnStatement || !n.argument) return false;
+    let current: TSESTree.Node | undefined = n.parent;
+    while (current && current !== callback) {
+      if (
+        current.type === AST_NODE_TYPES.FunctionExpression ||
+        current.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+        current.type === AST_NODE_TYPES.FunctionDeclaration
+      ) {
+        return false;
+      }
+      current = current.parent;
+    }
+    return true;
+  });
+}
+
 function calleeName(node: TSESTree.CallExpression): string | null {
   if (node.callee.type === AST_NODE_TYPES.Identifier) return node.callee.name;
   if (
@@ -154,6 +180,7 @@ export const noAssertionlessTest = createRule<[], 'noAssertions'>({
         for (const test of tests) {
           if (!test.callback || test.modifiers.has('todo') || test.modifiers.has('skip')) continue;
           if (SMOKE_TEST_TITLE.test(test.title)) continue;
+          if (test.property && returnsValue(test.callback)) continue;
           const ctx: AssertionContext = { bindings, testContextNames: paramNames(test.callback) };
           if (containsAssertion(test.callback.body, ctx) || usesDoneAsAssertion(test.callback)) continue;
           context.report({ node: test.node, messageId: 'noAssertions', data: { title: test.title.slice(0, 60) } });

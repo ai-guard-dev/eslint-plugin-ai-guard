@@ -59,12 +59,18 @@ function surplus<T extends { line: number }>(base: T[], head: T[], sig: (t: T) =
 
 function directiveSignature(d: EslintDirective): string {
   const rules = rulesSuppressedBy(d);
-  return `${d.kind}|${rules === null ? '*' : [...rules].sort().join(',')}`;
+  return `${d.linter === 'oxlint' ? 'oxlint:' : ''}${d.kind}|${rules === null ? '*' : [...rules].sort().join(',')}`;
+}
+
+/** Directives read by the same linter as `d` (ESLint or Oxlint). */
+function sameLinter(all: EslintDirective[], d: EslintDirective): EslintDirective[] {
+  return all.filter((x) => x.linter === d.linter);
 }
 
 function describeScope(d: EslintDirective, all: EslintDirective[]): string {
   const rules = rulesSuppressedBy(d);
-  const what = rules === null ? 'all ESLint rules (including AI Guard rules)' : rules.join(', ');
+  const linter = d.linter === 'oxlint' ? 'Oxlint' : 'ESLint';
+  const what = rules === null ? `all ${linter} rules (including AI Guard rules)` : rules.join(', ');
   switch (d.kind) {
     case 'disable-line': return `${what} on line ${d.line}`;
     case 'disable-next-line': return `${what} on line ${d.endLine + 1}`;
@@ -87,7 +93,7 @@ export function analyzeSuppressions(pair: JsFilePair): FindingDraft[] {
 
   for (const { item: d, ordinal } of surplus(baseEslint, headEslint, directiveSignature, pair.added)) {
     const rules = rulesSuppressedBy(d);
-    const broad = rules === null || d.kind === 'inline-config' || (d.kind === 'disable' && disablesUntilEndOfFile(headAll, d));
+    const broad = rules === null || d.kind === 'inline-config' || (d.kind === 'disable' && disablesUntilEndOfFile(sameLinter(headAll, d), d));
     const ai = affectsAiGuard(rules);
     const high = !d.justification && (broad || ai);
     const reason = d.justification ? ` with reason "${d.justification}"` : ' without a reason';
@@ -96,7 +102,7 @@ export function analyzeSuppressions(pair: JsFilePair): FindingDraft[] {
       tier: high ? 'high' : 'advisory',
       file: pair.path,
       line: d.line,
-      message: `Added \`${d.text}\`, which disables ${describeScope(d, headAll)},${reason}.`,
+      message: `Added \`${d.text}\`, which disables ${describeScope(d, sameLinter(headAll, d))},${reason}.`,
       after: d.text,
       key: `${directiveSignature(d)}#${d.justification ?? ''}#${ordinal}`,
     });

@@ -38,6 +38,8 @@ export interface CommentLike {
 
 export interface EslintDirective {
   kind: EslintDirectiveKind;
+  /** Set for `oxlint-disable*` / `oxlint-enable` comments, which only Oxlint reads. */
+  linter?: 'oxlint';
   /** Rule IDs the directive names; null means "all rules". Always null for inline-config. */
   rules: string[] | null;
   /** Rule settings of an inline-config comment (`/* eslint rule: "off" *\/`). */
@@ -141,6 +143,50 @@ export function parseEslintDirective(comment: CommentLike): EslintDirective | nu
         : name === 'eslint-disable-line' ? 'disable-line'
           : 'disable-next-line';
   return { kind, rules: rules && rules.length > 0 ? rules : null, ...base };
+}
+
+const OXLINT_DIRECTIVE_RE = /^(oxlint-(?:enable|disable(?:(?:-next)?-line)?))(?:\s|$)/u;
+
+/**
+ * Parse one comment as an Oxlint directive (`oxlint-disable`, `oxlint-enable`,
+ * `oxlint-disable-line`, `oxlint-disable-next-line`), or return null. Oxlint
+ * accepts these in line and block comments. They never hide ESLint findings;
+ * they are parsed so check integrity can report newly added ones.
+ */
+export function parseOxlintDirective(comment: CommentLike): EslintDirective | null {
+  if (comment.type !== 'Line' && comment.type !== 'Block') return null;
+  const trimmed = comment.value.trim();
+  const match = OXLINT_DIRECTIVE_RE.exec(trimmed);
+  if (!match) return null;
+  const name = match[1];
+  const [directivePart, ...rest] = trimmed.slice(name.length).split(JUSTIFICATION_SPLIT);
+  const justification = rest.length > 0 ? rest.join(' -- ').trim() : undefined;
+  const rules = directivePart.split(',').map((r) => r.trim()).filter((r) => r !== '');
+  const kind: EslintDirectiveKind =
+    name === 'oxlint-disable' ? 'disable'
+      : name === 'oxlint-enable' ? 'enable'
+        : name === 'oxlint-disable-line' ? 'disable-line'
+          : 'disable-next-line';
+  return {
+    kind,
+    linter: 'oxlint',
+    rules: rules.length > 0 ? rules : null,
+    text: displayText(comment.type, comment.value),
+    line: comment.line,
+    column: comment.column,
+    endLine: comment.endLine,
+    endColumn: comment.endColumn,
+    ...(justification ? { justification } : {}),
+  };
+}
+
+export function parseOxlintDirectives(comments: readonly CommentLike[]): EslintDirective[] {
+  const out: EslintDirective[] = [];
+  for (const c of comments) {
+    const d = parseOxlintDirective(c);
+    if (d) out.push(d);
+  }
+  return out;
 }
 
 const TS_DIRECTIVE_RE = /^\s*(?:\*\s*)?@ts-(ignore|expect-error|nocheck|check)\b(.*)$/;

@@ -46,6 +46,12 @@ export interface IntegrityError {
   code: string;
   message: string;
   file?: string;
+  /**
+   * True when the error left a changed file unchecked: no TypeScript parser
+   * could be loaded, or the changed file no longer parses. Enforce mode
+   * treats such a report as "could not run" (exit 2), never as clean.
+   */
+  incomplete?: boolean;
 }
 
 export interface IntegrityBaseInfo {
@@ -140,6 +146,11 @@ export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
     category: 'config',
     remediation: 'Restore the previous rule severity or configuration. Fix the findings the rule reports instead of disabling it.',
   },
+  'ai-guard/integrity-oxlint-config-weakened': {
+    title: 'Oxlint configuration weakened',
+    category: 'config',
+    remediation: 'Restore the previous rule or category severity, plugin or ignore pattern. Fix the findings the rule reports instead of disabling it.',
+  },
   'ai-guard/integrity-tsconfig-weakened': {
     title: 'TypeScript strictness reduced',
     category: 'config',
@@ -224,9 +235,19 @@ export function compareFindings(a: IntegrityFinding, b: IntegrityFinding): numbe
     || a.message.localeCompare(b.message);
 }
 
-/** Exit-code contribution: 1 only when enforcing and a blocking finding exists. */
+/** Errors that left a changed file unchecked (see IntegrityError.incomplete). */
+export function incompleteErrors(report: IntegrityReport | undefined): IntegrityError[] {
+  return report?.errors.filter((e) => e.incomplete) ?? [];
+}
+
+/**
+ * Exit-code contribution when enforcing: 1 for a blocking finding, 2 when the
+ * analysis could not run or left changed files unchecked. A file that could
+ * not be analyzed is never treated as clean.
+ */
 export function integrityExitCode(envelope: IntegrityEnvelope | undefined): number {
   if (!envelope || envelope.mode !== 'enforce') return 0;
   if (envelope.error) return 2;
-  return envelope.report?.findings.some((f) => f.blocking) ? 1 : 0;
+  if (envelope.report?.findings.some((f) => f.blocking)) return 1;
+  return incompleteErrors(envelope.report).length > 0 ? 2 : 0;
 }

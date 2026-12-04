@@ -41,6 +41,9 @@ it('creates a user', async () => {
 | Helpers | `expectValid()`, `assertOk()`, `verifyX()`, `ensureX()`, and any local function that asserts |
 | Manual checks | `throw` inside the test |
 | Callback completion | `app.on('x', done)`, `server.close(done)`, or `done()` inside a nested callback. A synchronous `done()` at the end does not count |
+| @effect/vitest | `assert` from `@effect/vitest` (under any name), the functions of `@effect/vitest/utils` (`strictEqual`, `assertTrue`, …), and a property test (`it.prop`, `it.effect.prop`) whose predicate returns a value |
+
+`@effect/vitest` tests are checked like any other: `it.effect`, `it.scoped`, `it.live`, `it.scopedLive` and `it.prop`, with `.skip`, `.only`, `.each` and the other modifiers, including tests inside `layer(...)` blocks. `it.flakyTest(effect)` wraps an Effect inside a test and is not a test itself.
 
 ## What it does not flag
 

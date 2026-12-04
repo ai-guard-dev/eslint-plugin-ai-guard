@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed — checks never pass on files they could not read
+- **`ai-guard integrity --enforce` exits 2 when changed files were not checked.** Before, a TypeScript test file with no working `@typescript-eslint/parser` (not installed, or next to TypeScript 7, which typescript-eslint 8 refuses to load) was skipped with a one-line note, and a skipped or deleted test in it passed with exit 0. The same applied to a changed file left with a syntax error. Now the output says how many files could not be analyzed and why, JSON output has `"complete": false`, and enforce mode exits 2. Report mode still exits 0. A base file that did not parse before the change is not an error.
+- **`ai-guard run` and `ai-guard changed` exit 2 when a file could not be parsed**, and no longer print "No AI issues found" for it. `--fail-on none` keeps them report-only.
+- `ai-guard run`'s terminal output now follows `--fail-on`, as its JSON and SARIF output already did.
+- The parser's own load error (for example "typescript-eslint does not support TS 7.0") is shown instead of "install @typescript-eslint/parser".
+
+### Added — @effect/vitest
+- `no-assertionless-test`, `no-tautological-assertion` and check integrity recognize `it.effect`, `it.scoped`, `it.live`, `it.scopedLive`, `it.prop` and `it.effect.prop` (with `.skip`, `.only`, `.each`, `.skipIf`, …), `layer(...)("name", …)` suites, `assert` from `@effect/vitest` and the functions of `@effect/vitest/utils`. Before, an `it.effect` test with no assertion was not reported, `it.effect.skip` passed integrity, and rewriting `it(...)` as `it.effect(...)` was reported as a deleted test.
+
+### Added — Oxlint in check integrity
+- New `ai-guard/integrity-oxlint-config-weakened` for `.oxlintrc.json`, `.oxlintrc.jsonc` and `oxlint.config.*`: lowered rules (including `deny`/`allow`) and categories, AI Guard removed from `jsPlugins`, new `ignorePatterns`, removed plugins.
+- `oxlint-disable`, `oxlint-disable-line` and `oxlint-disable-next-line` comments are reported like `eslint-disable` ones.
+
+### Fixed
+- `no-invisible-unicode` no longer reports balanced bidi isolates (U+2066–U+2069) in strings, templates and JSX text that contain right-to-left letters, as translation strings use them for placeholders. Overrides, embeddings, unclosed isolates and isolates in comments or Latin-only text are still reported.
+- TypeScript users importing the plugin as an ES module get its ES module declarations (`dist/index.d.mts`), so a default import is typed as the plugin object instead of a CommonJS module namespace.
+
 ## [1.4.8] — 2026-12-01
 
 No breaking changes: existing `.eslintrc` and flat configs keep working. Five new rules are on at `warn` in `recommended`, so projects linting with `--max-warnings 0` may see new findings; see "Upgrading" below.

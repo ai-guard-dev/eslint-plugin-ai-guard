@@ -95,6 +95,34 @@ function isInTaggedTemplate(node: TSESTree.Node | null): boolean {
   return false;
 }
 
+const ISOLATE_OPEN = new Set([0x2066, 0x2067, 0x2068]);
+const ISOLATE_CLOSE = 0x2069;
+const RTL_LETTER = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}\p{Script=Samaritan}\p{Script=Mandaic}]/u;
+
+/** Every isolate is closed, and none is closed before it is opened. */
+function isolatesBalanced(text: string): boolean {
+  let depth = 0;
+  for (const char of text) {
+    const cp = char.codePointAt(0) as number;
+    if (ISOLATE_OPEN.has(cp)) depth++;
+    else if (cp === ISOLATE_CLOSE && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
+/**
+ * Translation strings in right-to-left languages wrap placeholders in bidi
+ * isolates so names and numbers display in the right order. A run made only of
+ * isolates, inside a string, template or JSX text that contains right-to-left
+ * letters and closes every isolate it opens, is ordinary text. Overrides and
+ * embeddings are always reported, as are isolates in comments and code.
+ */
+function isRtlTextIsolate(codePoints: number[], location: Location, tokenText: string): boolean {
+  if (location !== 'string' && location !== 'template' && location !== 'jsx') return false;
+  if (!codePoints.every((cp) => ISOLATE_OPEN.has(cp) || cp === ISOLATE_CLOSE)) return false;
+  return RTL_LETTER.test(tokenText) && isolatesBalanced(tokenText);
+}
+
 type MessageIds = 'bidiControl' | 'invisibleCharacter' | 'hiddenText';
 
 export const noInvisibleUnicode = createRule<[], MessageIds>({
@@ -130,6 +158,10 @@ export const noInvisibleUnicode = createRule<[], MessageIds>({
 
         for (const run of runs) {
           const { location, node } = locate(sourceCode, spans, run.start);
+          if (run.kind === 'bidi') {
+            const span = findSpan(spans, run.start);
+            if (span && isRtlTextIsolate(run.codePoints, location, text.slice(span.start, span.end))) continue;
+          }
           const loc = {
             start: sourceCode.getLocFromIndex(run.start),
             end: sourceCode.getLocFromIndex(run.end),

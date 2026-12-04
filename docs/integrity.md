@@ -71,7 +71,9 @@ Enforcement is opt-in, so existing workflows are unchanged:
 | GitHub Action | `integrity: report` | `integrity: enforce` |
 | Claude Code | PostToolUse feedback | Stop hook blocks once per finding set (see [Claude Code](integrations/claude-code.md)) |
 
-Exit codes: `0` no blocking finding (or report mode), `1` a high-confidence finding in enforce mode, `2` the analysis could not run (no Git repository, unknown base, shallow clone without a merge base, invalid baseline file). Check integrity never treats "could not run" as clean.
+Exit codes: `0` no blocking finding (or report mode), `1` a high-confidence finding in enforce mode, `2` the analysis could not run (no Git repository, unknown base, shallow clone without a merge base, invalid baseline file) or left changed files unchecked. Check integrity never treats "could not run" as clean.
+
+A changed file is unchecked when it cannot be parsed: a TypeScript file with no working `@typescript-eslint/parser` (not installed, or installed next to TypeScript 7, which typescript-eslint 8 does not load), or a file the change left with a syntax error. The output lists each file and the reason, JSON output sets `"complete": false` and marks those errors `"incomplete": true`, and enforce mode exits `2`. A base file that did not parse before the change is not an error.
 
 ---
 
@@ -83,13 +85,13 @@ Rule IDs are stable and appear in JSON, SARIF (`ruleId`), annotations and the st
 
 | Rule | High when | Advisory when |
 |---|---|---|
-| `ai-guard/integrity-lint-suppression` | A new `eslint-disable*` directive or inline `/* eslint rule: "off" */` with **no `-- reason`** that disables all rules, covers the rest of the file, or targets an `ai-guard/*` rule | Targeted directives for other rules, or any directive with a reason |
+| `ai-guard/integrity-lint-suppression` | A new `eslint-disable*` or `oxlint-disable*` directive, or inline `/* eslint rule: "off" */`, with **no `-- reason`** that disables all rules, covers the rest of the file, or targets an `ai-guard/*` rule | Targeted directives for other rules, or any directive with a reason |
 | `ai-guard/integrity-ts-suppression` | New `@ts-nocheck`; new `@ts-ignore` without a description | `@ts-expect-error`; `@ts-ignore` with a description; removed `// @ts-check` |
 | `ai-guard/integrity-unsafe-type-escape` | — | More `as any` / `<any>` casts in a file |
 
 Directives are compared as a multiset per file (kind and rules), so moving or reformatting an existing directive is not reported. Broadening one (for example `eslint-disable-next-line no-console` → `eslint-disable-next-line`) is reported.
 
-### Tests (Jest, Vitest, Mocha, Playwright syntax)
+### Tests (Jest, Vitest, @effect/vitest, Mocha, Playwright syntax)
 
 | Rule | High when | Advisory when |
 |---|---|---|
@@ -97,6 +99,8 @@ Directives are compared as a multiset per file (kind and rules), so moving or re
 | `ai-guard/integrity-test-focused` | New `.only`, `fit`, `fdescribe` (other tests in the file stop running) | — |
 | `ai-guard/integrity-test-file-deleted` | A test file with active tests is deleted, its tests are not found elsewhere in the change, and the change runs fewer tests overall | The same, when total test count did not drop |
 | `ai-guard/integrity-test-count-reduced` | Active tests in a file drop, the removed titles are not found elsewhere in the change, and the change runs fewer tests overall | Consolidation into `.each`/parameterized tests; per-file analysis (Claude PostToolUse) |
+
+`@effect/vitest` tests (`it.effect`, `it.scoped`, `it.live`, `it.scopedLive`, `it.prop`, with their modifiers) count as tests, a named `layer(L)("name", …)` block is a suite, and the functions of `@effect/vitest/utils` count as assertions. Rewriting `it(...)` as `it.effect(...)` keeps the test.
 
 Tests are recognized from the AST, never by text search, so tests inside comments and strings don't count. Nested `describe` blocks give each test a path (`cart > totals`) used for matching. Tests moved to another file, or renamed with `git mv`, are matched by path and not reported. A test only counts as "moved" if it is new in its destination file, so tests that already existed elsewhere cannot hide a deletion.
 
@@ -113,6 +117,7 @@ Tests are recognized from the AST, never by text search, so tests inside comment
 | Rule | Files | High when |
 |---|---|---|
 | `ai-guard/integrity-eslint-config-weakened` | `eslint.config.*`, `.eslintrc*`, `package.json#eslintConfig`, `.eslintignore` | A rule's strongest severity drops (`error` → `warn`/`off`); AI Guard removed from the config; an `ai-guard/*` rule turned `off` in a config that uses AI Guard. *Advisory:* a rule turned off in an added block, a rule no longer configured, new ignore patterns |
+| `ai-guard/integrity-oxlint-config-weakened` | `.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.*` | A rule's strongest severity drops (`error`/`deny` → `warn`/`off`/`allow`), including in `overrides`; a category (`correctness`, …) lowered; AI Guard removed from `jsPlugins`; an `ai-guard/*` rule turned `off`. *Advisory:* a rule turned off in an added override, a rule or category no longer configured, other `jsPlugins` removed, new `ignorePatterns` |
 | `ai-guard/integrity-tsconfig-weakened` | `tsconfig*.json`, `jsconfig.json` (comments and trailing commas allowed) | `strict` or a strict-family option, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `checkJs`, `noEmitOnError` goes from true to false (or unset with no `extends`). *Advisory:* the value now comes from `extends`, `skipLibCheck` turned on, new `exclude` entries |
 | `ai-guard/integrity-coverage-weakened` | `jest.config.*`, `package.json#jest`, `vitest.config.*`, `vite.config.*`, `.nycrc*`, `.c8rc*`, `package.json#nyc`/`#c8` | A threshold (`lines`, `branches`, `functions`, `statements`) is lowered or removed; `check-coverage` turned off. *Advisory:* `collectCoverage`/`coverage.enabled` off, a config file with thresholds deleted |
 | `ai-guard/integrity-test-config-weakened` | Same files | *Advisory only:* `passWithNoTests` turned on; new `testPathIgnorePatterns` / `test.exclude` entries |

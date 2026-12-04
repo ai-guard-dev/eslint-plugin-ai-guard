@@ -9,7 +9,7 @@
  */
 
 import path from 'path';
-import { analyzeJs, isTestPath, JS_TS_EXTENSIONS, parseAst, type JsFacts } from './js-facts.js';
+import { analyzeJs, isTestPath, JS_TS_EXTENSIONS, parseAstOrError, type JsFacts } from './js-facts.js';
 import { analyzeSuppressions, analyzeTests, type JsFilePair } from './analyze-js.js';
 import {
   analyzeAcceptances,
@@ -17,6 +17,7 @@ import {
   analyzeEslintConfig,
   analyzeHuskyHook,
   analyzeIgnoreFile,
+  analyzeOxlintConfig,
   analyzePackageJson,
   analyzeSnapshot,
   analyzeTsconfig,
@@ -78,7 +79,7 @@ export interface AnalyzeOptions {
 export const DEFAULT_MAX_FILES = 1000;
 
 /** Text every suppression directive or `any` cast contains (see analyzeSuppressions). */
-const SUPPRESSION_TEXT = /eslint-disable|eslint-enable|\/\*\s*eslint\s|@ts-(?:ignore|expect-error|nocheck|check)|\bas\s+any\b|<any>/;
+const SUPPRESSION_TEXT = /(?:es|ox)lint-(?:disable|enable)|\/\*\s*eslint\s|@ts-(?:ignore|expect-error|nocheck|check)|\bas\s+any\b|<any>/;
 
 interface Loaded {
   entry: ChangedEntry;
@@ -190,7 +191,11 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
       if (text === null) return null;
       const outcome = await analyzeJs(text, f.entry.path, cwd, isolated);
       if (outcome.ok) return outcome.facts;
-      errors.push({ code: outcome.error.split(':')[0], message: `${side}: ${outcome.error}`, file: f.entry.path });
+      const code = outcome.error.split(':')[0];
+      // Without a parser nothing in the file was compared; a head that no longer
+      // parses cannot be compared either. A base that did not parse is pre-existing.
+      const incomplete = code === 'PARSER_UNAVAILABLE' || (code === 'PARSE_ERROR' && side === 'head');
+      errors.push({ code, message: `${side}: ${outcome.error}`, file: f.entry.path, ...(incomplete ? { incomplete } : {}) });
       return null;
     };
     const baseFacts = await facts(f.baseText, 'base');
@@ -222,26 +227,47 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
     const parseFailed = (side: string, err: unknown): void => {
       errors.push({ code: 'CONFIG_PARSE_ERROR', message: `${side}: ${err instanceof Error ? err.message.split('\n')[0] : String(err)}`, file });
     };
+    /** Entries of a JS/TS config, or null; a missing parser leaves the file unchecked. */
+    const configEntries = async (text: string | null, side: 'base' | 'head'): Promise<PathEntry[] | null> => {
+      if (text === null) return null;
+      const parsed = await parseAstOrError(text, file, cwd, isolated);
+      if ('ast' in parsed) return entriesFromAst(parsed.ast);
+      const code = parsed.error.split(':')[0];
+      const incomplete = code === 'PARSER_UNAVAILABLE' || side === 'head';
+      errors.push({ code, message: `${side}: ${parsed.error}`, file, ...(incomplete ? { incomplete } : {}) });
+      return null;
+    };
+    const dataEntries = (text: string | null, side: 'base' | 'head'): PathEntry[] | null => {
+      if (text === null) return null;
+      try {
+        try { return entriesFromValue(parseJsonc(text)); } catch { return entriesFromValue(parseYaml(text)); }
+      } catch (e) {
+        parseFailed(side, e);
+        return null;
+      }
+    };
     try {
       switch (kind) {
         case 'eslint-js': {
           if (f.baseText === null) break;
-          const baseAst = await parseAst(f.baseText, file, cwd, isolated);
-          const headAst = f.headText === null ? null : await parseAst(f.headText, file, cwd, isolated);
-          drafts.push(...analyzeEslintConfig(file, baseAst ? entriesFromAst(baseAst) : null,
-            headAst ? entriesFromAst(headAst) : null, f.baseText, f.headText));
+          drafts.push(...analyzeEslintConfig(file, await configEntries(f.baseText, 'base'),
+            await configEntries(f.headText, 'head'), f.baseText, f.headText));
           break;
         }
         case 'eslint-data': {
           if (f.baseText === null) break;
-          const parse = (t: string): PathEntry[] => {
-            try { return entriesFromValue(parseJsonc(t)); } catch { return entriesFromValue(parseYaml(t)); }
-          };
-          let baseEntries: PathEntry[] | null = null;
-          let headEntries: PathEntry[] | null = null;
-          try { baseEntries = parse(f.baseText); } catch (e) { parseFailed('base', e); }
-          try { headEntries = f.headText === null ? null : parse(f.headText); } catch (e) { parseFailed('head', e); }
-          drafts.push(...analyzeEslintConfig(file, baseEntries, headEntries, f.baseText, f.headText));
+          drafts.push(...analyzeEslintConfig(file, dataEntries(f.baseText, 'base'), dataEntries(f.headText, 'head'), f.baseText, f.headText));
+          break;
+        }
+        case 'oxlint-js': {
+          if (f.baseText === null) break;
+          drafts.push(...analyzeOxlintConfig(file, await configEntries(f.baseText, 'base'),
+            await configEntries(f.headText, 'head'), f.baseText, f.headText));
+          break;
+        }
+        case 'oxlint-data': {
+          if (f.baseText === null) break;
+          drafts.push(...analyzeOxlintConfig(file, dataEntries(f.baseText, 'base'), dataEntries(f.headText, 'head'), f.baseText, f.headText));
           break;
         }
         case 'eslintignore':
@@ -258,10 +284,8 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
         case 'jest-js':
         case 'vitest-js': {
           if (f.baseText === null) break;
-          const baseAst = await parseAst(f.baseText, file, cwd, isolated);
-          const headAst = f.headText === null ? null : await parseAst(f.headText, file, cwd, isolated);
-          drafts.push(...analyzeCoverageAndTestConfig(file, baseAst ? entriesFromAst(baseAst) : null,
-            headAst ? entriesFromAst(headAst) : null, { rootIsCoverageTool: false, fileDeleted: f.headText === null }));
+          drafts.push(...analyzeCoverageAndTestConfig(file, await configEntries(f.baseText, 'base'),
+            await configEntries(f.headText, 'head'), { rootIsCoverageTool: false, fileDeleted: f.headText === null }));
           break;
         }
         case 'jest-json':

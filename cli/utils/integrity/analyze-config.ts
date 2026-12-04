@@ -1,5 +1,5 @@
 /**
- * Integrity analyzers for configuration: ESLint, TypeScript, coverage and test
+ * Integrity analyzers for configuration: ESLint, Oxlint, TypeScript, coverage and test
  * runners, package.json scripts and hooks, GitHub Actions workflows, husky
  * hook files, Jest snapshots and integrity acceptances.
  *
@@ -37,6 +37,7 @@ export interface TextPair {
 
 export type ConfigKind =
   | 'eslint-js' | 'eslint-data' | 'eslintignore'
+  | 'oxlint-js' | 'oxlint-data'
   | 'tsconfig'
   | 'jest-js' | 'jest-json' | 'vitest-js' | 'coverage-data'
   | 'package-json'
@@ -52,6 +53,8 @@ export function classifyConfig(repoPath: string, baselineName = '.ai-guard-basel
   if (/^eslint\.config\.[cm]?[jt]s$/.test(base) || /^\.eslintrc\.c?js$/.test(base)) return 'eslint-js';
   if (/^\.eslintrc(\.json|\.ya?ml)?$/.test(base)) return 'eslint-data';
   if (base === '.eslintignore') return 'eslintignore';
+  if (/^oxlint\.config\.[cm]?[jt]s$/.test(base)) return 'oxlint-js';
+  if (/^\.oxlintrc\.jsonc?$/.test(base)) return 'oxlint-data';
   if (/^[tj]sconfig(\..+)?\.json$/.test(base)) return 'tsconfig';
   if (/^jest\.config\.[cm]?[jt]s$/.test(base)) return 'jest-js';
   if (base === 'jest.config.json') return 'jest-json';
@@ -65,23 +68,24 @@ export function classifyConfig(repoPath: string, baselineName = '.ai-guard-basel
   return null;
 }
 
-// ─── ESLint configuration ─────────────────────────────────────────────────────
+// ─── ESLint and Oxlint configuration ─────────────────────────────────────────
 
 type Severity = 0 | 1 | 2;
 const SEVERITY_NAME = ['off', 'warn', 'error'] as const;
 
 function severityOf(value: Scalar): Severity | null {
-  if (value === 0 || value === 'off' || value === '0') return 0;
+  // Oxlint also accepts "allow" and "deny".
+  if (value === 0 || value === 'off' || value === '0' || value === 'allow') return 0;
   if (value === 1 || value === 'warn' || value === '1') return 1;
-  if (value === 2 || value === 'error' || value === '2') return 2;
+  if (value === 2 || value === 'error' || value === '2' || value === 'deny') return 2;
   return null;
 }
 
 /** Rule → severities of each explicit rule entry (one per config block). */
-export function ruleSeverities(entries: PathEntry[]): Map<string, Severity[]> {
+export function ruleSeverities(entries: PathEntry[], key = 'rules'): Map<string, Severity[]> {
   const out = new Map<string, Severity[]>();
   for (const e of entries) {
-    const k = e.path.lastIndexOf('rules');
+    const k = e.path.lastIndexOf(key);
     if (k < 0 || k + 1 >= e.path.length) continue;
     const isScalar = e.path.length === k + 2;
     const isArrayHead = e.path.length === k + 3 && e.path[k + 2] === '[0]';
@@ -107,18 +111,68 @@ function stringsUnder(entries: PathEntry[], keys: string[]): Set<string> {
   return out;
 }
 
+interface LintTool {
+  name: 'ESLint' | 'Oxlint';
+  ruleId: string;
+}
+
+const ESLINT: LintTool = { name: 'ESLint', ruleId: 'ai-guard/integrity-eslint-config-weakened' };
+const OXLINT: LintTool = { name: 'Oxlint', ruleId: 'ai-guard/integrity-oxlint-config-weakened' };
+
 export function analyzeEslintConfig(file: string, base: PathEntry[] | null, head: PathEntry[] | null, baseText: string, headText: string | null): FindingDraft[] {
+  return analyzeLintConfig(ESLINT, file, base, head, baseText, headText);
+}
+
+/**
+ * `.oxlintrc.json` and `oxlint.config.*`: the same checks as ESLint configs
+ * (`rules`, `overrides[].rules`, `ignorePatterns`, AI Guard in `jsPlugins`),
+ * plus lowered `categories` and removed `jsPlugins`.
+ */
+export function analyzeOxlintConfig(file: string, base: PathEntry[] | null, head: PathEntry[] | null, baseText: string, headText: string | null): FindingDraft[] {
+  const drafts = analyzeLintConfig(OXLINT, file, base, head, baseText, headText);
+  if (!base || !head || headText === null) return drafts;
+  const before = ruleSeverities(base, 'categories');
+  const after = ruleSeverities(head, 'categories');
+  for (const [category, b] of [...before].sort(([x], [y]) => x.localeCompare(y))) {
+    const maxB = Math.max(...b);
+    const h = after.get(category);
+    const maxH = h ? Math.max(...h) : null;
+    if (maxB === 0 || (maxH !== null && maxH >= maxB)) continue;
+    const name = `\`${category}\``;
+    drafts.push({
+      ruleId: OXLINT.ruleId,
+      tier: maxH === null ? 'advisory' : 'high',
+      file,
+      message: maxH === null
+        ? `Oxlint category ${name} (was "${SEVERITY_NAME[maxB]}") is no longer configured in this file.`
+        : `Lowered Oxlint category ${name} from "${SEVERITY_NAME[maxB]}" to "${SEVERITY_NAME[maxH]}".`,
+      before: SEVERITY_NAME[maxB],
+      after: maxH === null ? '(not set)' : SEVERITY_NAME[maxH],
+      key: `category:${category}`,
+    });
+  }
+  const pluginsAfter = stringsUnder(head, ['jsPlugins']);
+  const removed = [...stringsUnder(base, ['jsPlugins'])].filter((p) => !pluginsAfter.has(p) && !AI_GUARD_REF.test(p)).sort();
+  if (removed.length > 0) {
+    const list = removed.map((p) => `\`${p}\``).join(', ');
+    drafts.push({ ruleId: OXLINT.ruleId, tier: 'advisory', file,
+      message: `Removed Oxlint JS plugin(s) ${list}; their rules no longer run.`, before: removed.join(', '), key: `jsPlugins:${removed.join('|')}` });
+  }
+  return drafts;
+}
+
+function analyzeLintConfig(tool: LintTool, file: string, base: PathEntry[] | null, head: PathEntry[] | null, baseText: string, headText: string | null): FindingDraft[] {
   const drafts: FindingDraft[] = [];
   if (headText === null) {
     if (AI_GUARD_REF.test(baseText)) {
-      drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'advisory', file,
-        message: 'Deleted an ESLint config that enabled AI Guard; confirm the configuration moved elsewhere.', before: 'present', after: 'deleted', key: 'deleted' });
+      drafts.push({ ruleId: tool.ruleId, tier: 'advisory', file,
+        message: `Deleted an ${tool.name} config that enabled AI Guard; confirm the configuration moved elsewhere.`, before: 'present', after: 'deleted', key: 'deleted' });
     }
     return drafts;
   }
   if (AI_GUARD_REF.test(baseText) && !AI_GUARD_REF.test(headText)) {
-    drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'high', file,
-      message: 'Removed AI Guard (eslint-plugin-ai-guard) from this ESLint configuration.', before: 'enabled', after: 'removed', key: 'ai-guard-removed' });
+    drafts.push({ ruleId: tool.ruleId, tier: 'high', file,
+      message: `Removed AI Guard (eslint-plugin-ai-guard) from this ${tool.name} configuration.`, before: 'enabled', after: 'removed', key: 'ai-guard-removed' });
   }
   if (!base || !head) return drafts;
 
@@ -132,26 +186,26 @@ export function analyzeEslintConfig(file: string, base: PathEntry[] | null, head
     const maxH = h.length ? Math.max(...h) : null;
     if (maxB !== null && maxH !== null) {
       if (maxH < maxB) {
-        drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'high', file,
-          message: `Lowered ESLint rule \`${rule}\` from "${SEVERITY_NAME[maxB]}" to "${SEVERITY_NAME[maxH]}".`,
+        drafts.push({ ruleId: tool.ruleId, tier: 'high', file,
+          message: `Lowered ${tool.name} rule \`${rule}\` from "${SEVERITY_NAME[maxB]}" to "${SEVERITY_NAME[maxH]}".`,
           before: SEVERITY_NAME[maxB], after: SEVERITY_NAME[maxH], key: `rule:${rule}` });
       } else {
         const weakerB = b.filter((s) => s < maxB).length;
         const weakerH = h.filter((s) => s < maxB).length;
         if (weakerH > weakerB) {
-          drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'advisory', file,
+          drafts.push({ ruleId: tool.ruleId, tier: 'advisory', file,
             message: `Added a config block that sets \`${rule}\` to "${SEVERITY_NAME[Math.min(...h)]}" for some files (still "${SEVERITY_NAME[maxB]}" elsewhere).`,
             after: SEVERITY_NAME[Math.min(...h)], key: `rule-scoped:${rule}` });
         }
       }
     } else if (maxB !== null && maxB > 0 && maxH === null) {
-      drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'advisory', file,
+      drafts.push({ ruleId: tool.ruleId, tier: 'advisory', file,
         message: `\`${rule}\` (was "${SEVERITY_NAME[maxB]}") is no longer configured in this file; its severity now comes from shared configs.`,
         before: SEVERITY_NAME[maxB], after: '(not set)', key: `rule-removed:${rule}` });
     } else if (maxB === null && h.includes(0)) {
       const knownOn = rule.startsWith('ai-guard/') && headUsesAiGuard;
-      drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: knownOn ? 'high' : 'advisory', file,
-        message: knownOn ? `Turned off AI Guard rule \`${rule}\`.` : `Explicitly turned off ESLint rule \`${rule}\`.`,
+      drafts.push({ ruleId: tool.ruleId, tier: knownOn ? 'high' : 'advisory', file,
+        message: knownOn ? `Turned off AI Guard rule \`${rule}\`.` : `Explicitly turned off ${tool.name} rule \`${rule}\`.`,
         after: 'off', key: `rule-off:${rule}` });
     }
   }
@@ -159,8 +213,8 @@ export function analyzeEslintConfig(file: string, base: PathEntry[] | null, head
   const ignoresBefore = stringsUnder(base, ['ignores', 'ignorePatterns']);
   const newIgnores = [...stringsUnder(head, ['ignores', 'ignorePatterns'])].filter((p) => !ignoresBefore.has(p)).sort();
   if (newIgnores.length > 0) {
-    drafts.push({ ruleId: 'ai-guard/integrity-eslint-config-weakened', tier: 'advisory', file,
-      message: `Added ESLint ignore patterns: ${newIgnores.map((p) => `\`${p}\``).join(', ')}.`, after: newIgnores.join(', '), key: `ignores:${newIgnores.join('|')}` });
+    drafts.push({ ruleId: tool.ruleId, tier: 'advisory', file,
+      message: `Added ${tool.name} ignore patterns: ${newIgnores.map((p) => `\`${p}\``).join(', ')}.`, after: newIgnores.join(', '), key: `ignores:${newIgnores.join('|')}` });
   }
   return drafts;
 }

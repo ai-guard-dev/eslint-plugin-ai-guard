@@ -19,7 +19,7 @@ Peer dependencies:
 | Package | When it is needed |
 |---|---|
 | `eslint` (`>=8`) | Always a peer. Most current package managers install peers on their own; if yours doesn't, list `eslint` too. |
-| `@typescript-eslint/parser` (`>=6`) | Optional. Needed to lint TypeScript with ESLint and for `ai-guard integrity` to read TypeScript files. Match its major to the `@typescript-eslint/utils` major that AI Guard depends on. |
+| `@typescript-eslint/parser` (`>=6`) | Optional, but needed to lint TypeScript with ESLint or the `ai-guard` CLI and for `ai-guard integrity` to read TypeScript files. Without it, `ai-guard run` and `ai-guard integrity --enforce` exit `2` on TypeScript files instead of passing. Oxlint lints TypeScript without it. Match its major to the `@typescript-eslint/utils` major that AI Guard depends on. typescript-eslint 8 does not load next to TypeScript 7; keep TypeScript 6 installed for it until typescript-eslint supports 7. |
 
 AI Guard needs Node.js 20 or later.
 

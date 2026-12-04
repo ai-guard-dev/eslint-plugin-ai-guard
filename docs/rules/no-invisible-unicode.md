@@ -58,6 +58,7 @@ const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';  // raw emoji ZWJ sequ
 - A single ideographic variation selector after a CJK character
 - A byte-order mark at the start of the file
 - Left-to-right / right-to-left marks (U+200E, U+200F), which are ordinary RTL punctuation
+- Bidi isolates (U+2066–U+2069) in a string, template or JSX text that contains right-to-left letters (Hebrew, Arabic, …) and closes every isolate it opens: translation strings use them to display names and numbers in the right order. Overrides and embeddings, isolates that are never closed, and isolates in comments, code or Latin-only text are still reported.
 - Escape sequences such as `\u202E`
 
 ## Autofix

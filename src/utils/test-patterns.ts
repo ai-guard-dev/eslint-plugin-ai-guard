@@ -4,7 +4,7 @@
  * Shared by the test-integrity rules (no-assertionless-test,
  * no-tautological-assertion) and the diff-based test-integrity analyzer, so a
  * "test" and an "assertion" mean the same thing everywhere. Covers Jest,
- * Vitest, Mocha, Jasmine, node:test, AVA/tap, Chai, should.js, Sinon,
+ * Vitest, @effect/vitest, Mocha, Jasmine, node:test, AVA/tap, Chai, should.js, Sinon,
  * Testing Library and Cypress conventions.
  */
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
@@ -22,6 +22,8 @@ export interface TestCall {
   title: string;
   modifiers: Set<TestModifier>;
   callback: TestCallback | null;
+  /** Property-based test (`it.prop`, `it.effect.prop`): its predicate's return value asserts. */
+  property: boolean;
 }
 
 const TEST_NAMES = new Set(['it', 'test', 'specify']);
@@ -52,6 +54,12 @@ const CHAIN_PROPS: Record<string, TestModifier | null> = {
   for: null,
   skipIf: null,
   runIf: null,
+  // @effect/vitest: it.effect, it.scoped, it.live, it.scopedLive, it.prop, it.effect.prop
+  effect: null,
+  scoped: null,
+  live: null,
+  scopedLive: null,
+  prop: null,
 };
 
 /** Calls that produce a test function: test.each(table), test.skipIf(cond). */
@@ -161,7 +169,7 @@ export function getTestCall(node: TSESTree.CallExpression): TestCall | null {
     // it('title') with no body is a pending test in Mocha/Jasmine
     modifiers.add('todo');
   }
-  return { kind, node, title: getTitleText(titleArg), modifiers, callback };
+  return { kind, node, title: getTitleText(titleArg), modifiers, callback, property: resolved.props.includes('prop') };
 }
 
 // ─── Assertions ─────────────────────────────────────────────────────────────
@@ -169,10 +177,10 @@ export function getTestCall(node: TSESTree.CallExpression): TestCall | null {
 /** Modules whose exports are assertion functions. */
 const ASSERTION_MODULES = new Set([
   'assert', 'node:assert', 'assert/strict', 'node:assert/strict', 'chai', 'power-assert', 'should',
-  'expect', 'expect.js', 'unexpected',
+  'expect', 'expect.js', 'unexpected', '@effect/vitest/utils',
 ]);
 /** Test-runner modules that export `expect` / `assert` alongside other helpers. */
-const RUNNER_MODULES = new Set(['vitest', '@jest/globals', 'bun:test', '@playwright/test', 'node:test', 'uvu/assert', 'tap']);
+const RUNNER_MODULES = new Set(['vitest', '@effect/vitest', '@jest/globals', 'bun:test', '@playwright/test', 'node:test', 'uvu/assert', 'tap']);
 const RUNNER_ASSERTION_EXPORTS = new Set(['expect', 'assert', 'should']);
 
 /** AVA / tap / node:test context methods that do not assert anything. */
