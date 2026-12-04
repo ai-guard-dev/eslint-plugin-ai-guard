@@ -24,7 +24,12 @@ const samplesArg = process.argv.indexOf('--samples');
 const SAMPLES = samplesArg !== -1 ? Number(process.argv[samplesArg + 1]) : 40;
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-guard-clones-check-'));
-const bundle = path.join(work, 'clones.cjs');
+// The bundle loads espree and typescript-estree relative to its own path, so
+// it must live inside this project; in the temp folder no parser resolved and
+// every file was skipped (0 files indexed).
+const bundleDir = path.join(root, 'node_modules', '.cache', 'ai-guard-clones-check');
+fs.mkdirSync(bundleDir, { recursive: true });
+const bundle = path.join(bundleDir, 'clones.cjs');
 require('esbuild').buildSync({
   entryPoints: [path.join(root, 'cli/utils/clones/run.ts')],
   bundle: true, platform: 'node', format: 'cjs', outfile: bundle, logLevel: 'silent',

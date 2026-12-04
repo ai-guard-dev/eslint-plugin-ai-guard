@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.9] — 2026-12-04
+
 ### Fixed — checks never pass on files they could not read
 - **`ai-guard integrity --enforce` exits 2 when changed files were not checked.** Before, a TypeScript test file with no working `@typescript-eslint/parser` (not installed, or next to TypeScript 7, which typescript-eslint 8 refuses to load) was skipped with a one-line note, and a skipped or deleted test in it passed with exit 0. The same applied to a changed file left with a syntax error. Now the output says how many files could not be analyzed and why, JSON output has `"complete": false`, and enforce mode exits 2. Report mode still exits 0. A base file that did not parse before the change is not an error.
 - **`ai-guard run` and `ai-guard changed` exit 2 when a file could not be parsed**, and no longer print "No AI issues found" for it. `--fail-on none` keeps them report-only.
