@@ -10,6 +10,28 @@ All notable changes to this project will be documented in this file.
 - `ai-guard run`'s terminal output now follows `--fail-on`, as its JSON and SARIF output already did.
 - The parser's own load error (for example "typescript-eslint does not support TS 7.0") is shown instead of "install @typescript-eslint/parser".
 
+### Fixed — `changed` no longer scans the wrong files or nothing
+- **An unresolvable `--base` exits 2.** A mistyped branch, or a shallow clone without the base branch, used to fall back to `HEAD~1` and scan only the last commit, or report "nothing to scan" and exit 0 without writing SARIF. GitHub's merge-commit checkout without base history still works (the merge commit's first parent is the base).
+- **Running from a subdirectory works.** Git prints paths relative to the repository root; they were resolved against the current directory, so in a monorepo package every changed file looked missing and the scan passed with 0 files. Files under the current directory are scanned, and `--path` is relative to it.
+- **File names Git quotes are kept.** Non-ASCII names (`café.ts`) and other names Git escapes were dropped by the extension filter.
+- A failing Git command is an error (exit 2), never an empty change set.
+
+### Fixed — GitHub output from a subdirectory
+- SARIF artifact URIs and `::error file=` annotations are relative to the repository root, so a scan run with `working-directory: packages/app` points Code Scanning and PR annotations at `packages/app/src/x.ts` instead of a nonexistent `src/x.ts`. Annotations from `duplicates`, `scan-agent-config` and `verify-deps` no longer carry absolute runner paths.
+- Annotation messages and properties are escaped as GitHub requires (`%`, CR, LF, and `,`/`:` in properties).
+
+### Fixed — the CLI never runs the scanned project's code
+- `run`, `changed` and the hook lint with the rules this CLI ships. Before, when `eslint-plugin-ai-guard` was not resolvable from the project (for example `npx` in a library without the plugin installed), the CLI imported the project's own `dist/index.js` or `src/index.ts` as the plugin — executing it — and then failed with "Could not load eslint-plugin-ai-guard". An older local copy of the plugin also made ESLint crash on rules it did not have.
+
+### Fixed — rules
+- **`no-await-in-loop` no longer autofixes.** `eslint --fix` (for example in lint-staged) rewrote loops into `Promise.all(items.map(...))`, which runs iterations in parallel and throws a TypeError when `items` is a `Set`, `Map` or generator. The rewrite is now an editor suggestion using `Array.from(items, …)`, which works for any iterable.
+- **`no-hardcoded-secret` false positives that `--fix` turned into bugs.** Names that describe a secret (`passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`) and values that are environment variable names are no longer reported; the autofix had replaced them with an undefined `process.env.*` lookup. The rule now also checks class fields, default parameter values, plain reassignments and quoted object keys.
+- **`no-floating-promise`**: a callback parameter called inside an async function (`async function run(onProgress) { onProgress(); }`) is no longer reported as an async call. `.then(onFulfilled)` and `.finally(fn)` no longer count as handling a rejection (`save().then(done)` is reported; non-promise `.then` chains such as Cypress are not). Also covers `this.save()` on an async method of the same class, optional calls (`save?.()`), and `a && save()`, `c ? save() : x`, `log(), save()`.
+- **`no-empty-catch`** reports empty promise rejection handlers: `.catch(() => {})`, `.catch(function () {})` and `.then(f, () => {})`, with the same comment rules as catch blocks.
+
+### Fixed — the Claude Code hook
+- When the edited file cannot be parsed, the hook tells the agent it could not be checked (non-blocking) instead of returning nothing, which looked like a clean result.
+
 ### Added — @effect/vitest
 - `no-assertionless-test`, `no-tautological-assertion` and check integrity recognize `it.effect`, `it.scoped`, `it.live`, `it.scopedLive`, `it.prop` and `it.effect.prop` (with `.skip`, `.only`, `.each`, `.skipIf`, …), `layer(...)("name", …)` suites, `assert` from `@effect/vitest` and the functions of `@effect/vitest/utils`. Before, an `it.effect` test with no assertion was not reported, `it.effect.skip` passed integrity, and rewriting `it(...)` as `it.effect(...)` was reported as a deleted test.
 

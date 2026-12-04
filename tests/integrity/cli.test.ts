@@ -161,13 +161,15 @@ describe('ai-guard changed --integrity', () => {
     expect(sarif.runs[0].properties).toMatchObject({ integrityMode: 'report', integrityFindingsCount: 1 });
   }, 60000);
 
-  it('enforce exits 2 when integrity cannot run (unknown PR base)', () => {
+  it('exits 2 when the PR base is unknown: neither lint nor integrity can run', () => {
+    // changed cannot tell which files changed, so it stops before scanning in
+    // every integrity mode rather than reporting a result for some other range.
     const r = weakened();
-    const out = runCli(r, ['changed', '--json', '--base', 'no-such-branch', '--integrity', 'enforce', '--fail-on', 'none']);
-    expect(out.status).toBe(2);
-    expect(JSON.parse(out.stdout).integrity.error.code).toBe('BASE_NOT_FOUND');
-    // Report mode warns but keeps the lint exit code.
-    expect(runCli(r, ['changed', '--json', '--base', 'no-such-branch', '--integrity', 'report', '--fail-on', 'none']).status).toBe(0);
+    for (const mode of ['enforce', 'report']) {
+      const out = runCli(r, ['changed', '--json', '--base', 'no-such-branch', '--integrity', mode, '--fail-on', 'none']);
+      expect(out.status, mode).toBe(2);
+      expect(out.stderr).toMatch(/no-such-branch/);
+    }
   }, 60000);
 
   it('rejects unknown modes', () => {

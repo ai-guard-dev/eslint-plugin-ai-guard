@@ -88,6 +88,9 @@ export function printGitDebug(result: ChangedFilesResult): void {
   if (d.droppedByWorkingDir > 0) {
     process.stderr.write(`    ${ARROW} Dropped (dir):      ${chalk.dim(d.droppedByWorkingDir)}\n`);
   }
+  if (d.droppedOutsideCwd > 0) {
+    process.stderr.write(`    ${ARROW} Dropped (outside):  ${chalk.dim(d.droppedOutsideCwd)}\n`);
+  }
   if (d.droppedMissing > 0) {
     process.stderr.write(`    ${ARROW} Dropped (missing):  ${chalk.dim(d.droppedMissing)}\n`);
   }

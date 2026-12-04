@@ -42,6 +42,7 @@ import { isIntegrityOption, runCliIntegrity, type IntegrityOption } from '../uti
 import { integrityExitCode, type IntegrityEnvelope } from '../utils/integrity/types.js';
 import { integrityJson, integrityTextLines } from '../utils/integrity/report.js';
 import { analyzeTestIntegrity, type TestIntegrityReport } from '../utils/test-integrity.js';
+import { repoRootFor, withRepoRelativePaths } from '../utils/repo-paths.js';
 
 // ─── Register ─────────────────────────────────────────────────────────────────
 
@@ -224,6 +225,20 @@ export function registerChangedCommand(program: Command): void {
         debug: opts.debugGit,
       });
 
+      // Git could not produce the requested file list (unresolvable base,
+      // failed git command). Exit 2 = scan did not run; "nothing changed"
+      // would pass a PR nobody scanned, and no SARIF would be written.
+      if (changedResult.error) {
+        spinner?.stop();
+        if (opts.debugGit) {
+          const { printGitDebug } = await import('../utils/debug.js');
+          printGitDebug(changedResult);
+        }
+        log.error(changedResult.error);
+        process.exit(2);
+        return;
+      }
+
       // ── Test integrity (independent of which JS/TS files changed) ────────────
       let integrity: TestIntegrityReport | null = null;
       if (opts.testIntegrity) {
@@ -403,9 +418,10 @@ function handleResults(
   // ── SARIF mode ─────────────────────────────────────────────────────────────
   if (opts.sarif) {
     // Resolve repo root — in GitHub Actions GITHUB_WORKSPACE is the checkout root.
-    const repoRoot = process.env.GITHUB_WORKSPACE ?? undefined;
+    // URIs are repository-relative even when the scan runs in a subdirectory.
+    const repoRoot = repoRootFor();
     // Code Scanning cannot anchor alerts to files that no longer exist (deleted test files).
-    const sarifResult = { ...result, files: result.files.filter((f) => fs.existsSync(path.resolve(f.filePath))) };
+    const sarifResult = withRepoRelativePaths({ ...result, files: result.files.filter((f) => fs.existsSync(path.resolve(f.filePath))) });
     const sarifLog = buildSarifLog(sarifResult, undefined, repoRoot);
     const sarifJson = sarifToJson(sarifLog);
 

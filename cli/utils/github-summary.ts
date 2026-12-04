@@ -11,7 +11,8 @@ import fs from 'fs';
 import type { RunResult } from './eslint-runner.js';
 import { CONFIDENCE_TIER, RULE_CATEGORY } from './logger.js';
 import type { ConfidenceTier } from './logger.js';
-import { counts as integrityCounts, emitIntegrityAnnotations, integrityMarkdown } from './integrity/report.js';
+import { counts as integrityCounts, emitIntegrityAnnotations, escapeData, escapeProperty, integrityMarkdown } from './integrity/report.js';
+import { toRepoRelative } from './repo-paths.js';
 
 // ─── Environment availability ─────────────────────────────────────────────────
 
@@ -119,18 +120,17 @@ export function emitGitHubAnnotations(
       if (tier === 'informational') continue;
 
       const level = issue.severity === 2 ? 'error' : 'warning';
-      const filePath = file.filePath.replace(/\\/g, '/');
+      // GitHub resolves `file=` against the repository root, not the scan directory.
+      const filePath = toRepoRelative(file.filePath);
       const shortRule = issue.ruleId.replace('ai-guard/', '');
 
-      const parts = [`file=${filePath}`, `line=${issue.line}`];
+      const parts = [`file=${escapeProperty(filePath)}`, `line=${issue.line}`];
       if (issue.endLine) parts.push(`endLine=${issue.endLine}`);
       if (issue.column > 0) parts.push(`col=${issue.column}`);
       if (issue.endColumn) parts.push(`endColumn=${issue.endColumn}`);
-      parts.push(`title=ai-guard/${shortRule}`);
+      parts.push(`title=${escapeProperty(`ai-guard/${shortRule}`)}`);
 
-      // Message is escaped — GitHub strips markdown in annotations
-      const msg = issue.message.replace(/\n/g, ' ');
-      stream.write(`::${level} ${parts.join(',')}::${msg}\n`);
+      stream.write(`::${level} ${parts.join(',')}::${escapeData(issue.message)}\n`);
     }
   }
 

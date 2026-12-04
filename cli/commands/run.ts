@@ -7,6 +7,7 @@ import { log, RULE_CATEGORY, CATEGORY_ICONS, CATEGORY_ORDER, CONFIDENCE_TIER, ty
 import { buildSarifLog, sarifToJson, buildSarifDebugInfo } from '../utils/sarif.js';
 import { emitGitHubAnnotations, writeGitHubSummary, writeGitHubOutputs } from '../utils/github-summary.js';
 import { isGitHubActions } from '../utils/git-diff.js';
+import { repoRootFor, withRepoRelativePaths } from '../utils/repo-paths.js';
 import type { RunResult } from '../utils/eslint-runner.js';
 
 export function registerRunCommand(program: Command): void {
@@ -152,8 +153,9 @@ export function registerRunCommand(program: Command): void {
         // Resolve repo root: in GitHub Actions GITHUB_WORKSPACE is the checkout root.
         // Passing this lets normalizeSarifPath strip runner-absolute paths to clean
         // repository-relative URIs that GitHub Code Scanning can resolve.
-        const repoRoot = process.env.GITHUB_WORKSPACE ?? undefined;
-        const sarifLog = buildSarifLog(result, undefined, repoRoot);
+        // URIs are repository-relative even when the scan runs in a subdirectory.
+        const repoRoot = repoRootFor();
+        const sarifLog = buildSarifLog(withRepoRelativePaths(result), undefined, repoRoot);
         const sarifJson = sarifToJson(sarifLog);
 
         // --debug-sarif: print SARIF metadata and tag trace to stderr

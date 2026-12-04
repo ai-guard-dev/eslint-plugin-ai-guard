@@ -470,10 +470,7 @@ function getLoopBodyStatements(loopNode: LoopNode): TSESTree.Statement[] {
 }
 
 function getForOfParamName(loopNode: TSESTree.ForOfStatement): string | null {
-  if (loopNode.left.type === AST_NODE_TYPES.Identifier) {
-    return loopNode.left.name;
-  }
-
+  // `for (x of items)` assigns an outer variable; a rewrite would drop that.
   if (loopNode.left.type === AST_NODE_TYPES.VariableDeclaration) {
     if (loopNode.left.declarations.length !== 1) return null;
     const id = loopNode.left.declarations[0].id;
@@ -525,7 +522,9 @@ function buildSafeAutofix(
   const iterableText = sourceCode.getText(loopNode.right);
   const awaitedCallText = sourceCode.getText(onlyStatement.expression.argument);
 
-  return `await Promise.all(${iterableText}.map(async (${paramName}) => await ${awaitedCallText}));`;
+  // Array.from accepts any iterable (Set, Map, generator, NodeList) and keeps
+  // the iterable a single argument, so `a || b` needs no extra parentheses.
+  return `await Promise.all(Array.from(${iterableText}, async (${paramName}) => await ${awaitedCallText}));`;
 }
 
 export const noAwaitInLoop = createRule({
@@ -534,9 +533,9 @@ export const noAwaitInLoop = createRule({
     type: 'suggestion',
     docs: {
       description:
-        'Disallow independent `await` usage inside loops, while allowing intentional retry/fallback/sequential workflows. AI tools frequently generate accidental sequential awaits where Promise.all would be safer and faster. Includes a safe autofix for simple independent loops.',
+        'Disallow independent `await` usage inside loops, while allowing intentional retry/fallback/sequential workflows. AI tools frequently generate accidental sequential awaits where Promise.all would be safer and faster. Offers a Promise.all suggestion for simple independent loops (never an automatic fix: parallelizing changes ordering and concurrency).',
     },
-    fixable: 'code',
+    hasSuggestions: true,
     schema: [
       {
         type: 'object',
@@ -553,6 +552,8 @@ export const noAwaitInLoop = createRule({
     messages: {
       awaitInLoop:
         'Sequential `await` inside a {{loopType}} — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.',
+      useParallel:
+        'Run the iterations in parallel with Promise.all (changes ordering and concurrency).',
     },
   },
   defaultOptions: [{}],
@@ -667,10 +668,13 @@ export const noAwaitInLoop = createRule({
           node,
           messageId: 'awaitInLoop',
           data: { loopType: loopName },
-          fix:
+          suggest:
             fixText === null
-              ? undefined
-              : (fixer) => fixer.replaceText(enclosingLoop as unknown as TSESTree.Node, fixText),
+              ? []
+              : [{
+                messageId: 'useParallel',
+                fix: (fixer) => fixer.replaceText(enclosingLoop as unknown as TSESTree.Node, fixText),
+              }],
         });
 
         reportedLoops.add(enclosingLoop);

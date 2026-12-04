@@ -8,6 +8,16 @@
 
 Flags async function calls that are not `await`ed and have no `.catch()` handler attached — known as "floating promises." The call is made, but its result (including any rejection) is silently discarded.
 
+What counts as handled:
+
+- `await`, `return`, assignment, or `void` (an explicit fire-and-forget)
+- `.catch(handler)` or `.then(onFulfilled, onRejected)` as the last call in the chain
+- `.finally(fn)` after one of those, because `.finally` passes its receiver's outcome through
+
+A `.then(onFulfilled)` or `.finally(fn)` alone does not handle a rejection, so `save().then(done)` is reported. It is only reported when the chain starts at a known promise (a local `async` function or method, `fetch`, `Promise.*`, or a promise type from type information), so non-promise `.then` APIs such as Cypress chains are not flagged.
+
+The rule also covers `this.save()` calling an async method of the same class, optional calls (`save?.()`), and calls whose value a statement discards: `ready && save()`, `ok ? save() : retry()`, `log(), save()`.
+
 ## Why it matters
 
 When an async function rejects and nothing is listening, Node.js silently ignores it. There is no error in the console, no stack trace, no crash — the failure simply disappears.

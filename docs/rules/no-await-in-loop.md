@@ -64,9 +64,9 @@ const settled = await Promise.allSettled(
 );
 ```
 
-## Safe autofix
+## Editor suggestion (no automatic fix)
 
-For simple independent loops, the rule can autofix to a `Promise.all(...map(...))` pattern.
+For simple independent loops, editors offer a suggestion that rewrites the loop with `Promise.all`. It is never applied by `eslint --fix`: running iterations in parallel changes their order and how many run at once (connection pools, rate limits, migrations), so a person has to decide.
 
 ```typescript
 // Before
@@ -74,11 +74,11 @@ for (const item of items) {
   await processItem(item);
 }
 
-// After
-await Promise.all(items.map(async (item) => await processItem(item)));
+// Suggested
+await Promise.all(Array.from(items, async (item) => await processItem(item)));
 ```
 
-Autofix is intentionally limited to high-confidence shapes. Complex loops are reported without autofix.
+`Array.from` works for any iterable (arrays, `Set`, `Map`, generators, `NodeList`). Complex loops are reported without a suggestion.
 
 ## How to fix
 

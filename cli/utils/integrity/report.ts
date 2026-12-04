@@ -124,11 +124,13 @@ export function integrityMarkdown(envelope: IntegrityEnvelope): string {
 
 // ─── GitHub annotations ───────────────────────────────────────────────────────
 
-function escapeData(s: string): string {
+/** Workflow-command message escaping (GitHub Actions toolkit `escapeData`). */
+export function escapeData(s: string): string {
   return s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 }
 
-function escapeProperty(s: string): string {
+/** Workflow-command property escaping (GitHub Actions toolkit `escapeProperty`). */
+export function escapeProperty(s: string): string {
   return escapeData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
 }
 

@@ -76,6 +76,8 @@ export interface GitDiffDebugInfo {
   droppedMissing: number;
   /** Files dropped by working-directory filter */
   droppedByWorkingDir: number;
+  /** Files dropped because they are outside the directory the scan runs in */
+  droppedOutsideCwd: number;
 }
 
 export interface ChangedFilesResult {
@@ -88,6 +90,12 @@ export interface ChangedFilesResult {
   debugInfo: GitDiffDebugInfo;
   /** Human-readable reason when files.length === 0 and mode !== 'fallback' */
   zeroFilesReason?: string;
+  /**
+   * Set when Git could not produce the requested file list (unresolvable base,
+   * failed git command). The scan must not run: treating this as "no changes"
+   * would pass a PR that was never checked.
+   */
+  error?: string;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -156,19 +164,40 @@ const IGNORE_PREFIXES = [
 
 // ─── Low-level git runner ─────────────────────────────────────────────────────
 
-function runGit(args: readonly string[], cwd: string): string | null {
+function runGitRaw(args: readonly string[], cwd: string): string | null {
   try {
     return childProcess.execFileSync('git', args, {
       cwd,
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
       timeout: 15000,
+      maxBuffer: 64 * 1024 * 1024,
       shell: false,
-    }).trim();
+    });
   } catch {
     return null;
   }
 }
+
+function runGit(args: readonly string[], cwd: string): string | null {
+  const out = runGitRaw(args, cwd);
+  return out === null ? null : out.trim();
+}
+
+/** Runs a NUL-delimited file-list command (`-z`). Null when Git failed. */
+function runGitList(args: readonly string[], cwd: string): string[] | null {
+  const out = runGitRaw(args, cwd);
+  return out === null ? null : out.split('\0').filter(Boolean);
+}
+
+/**
+ * Name-list commands. `-z` stops Git quoting non-ASCII or unusual paths
+ * ("src/caf\303\251.ts"), and `--no-relative` keeps diff paths relative to the
+ * repository root even when the user set `diff.relative`. `ls-files` gets
+ * `--full-name` for the same reason.
+ */
+const DIFF_NAMES = ['diff', '--name-only', '-z', '--no-relative', '--diff-filter=ACMRT'] as const;
+const UNTRACKED_NAMES = ['ls-files', '--others', '--exclude-standard', '--full-name', '-z'] as const;
 
 function isGitAvailable(cwd: string): boolean {
   return runGit(['rev-parse', '--is-inside-work-tree'], cwd) === 'true';
@@ -181,6 +210,14 @@ function isShallowClone(cwd: string): boolean {
 function isDetachedHead(cwd: string): boolean {
   const result = runGit(['symbolic-ref', '--quiet', 'HEAD'], cwd);
   return result === null;
+}
+
+function realpath(p: string): string {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return path.resolve(p);
+  }
 }
 
 // ─── Ref normalization ────────────────────────────────────────────────────────
@@ -197,21 +234,23 @@ function normalizeBranchName(ref: string): string {
 // ─── PR diff strategies ───────────────────────────────────────────────────────
 
 interface DiffResult {
-  output: string;
+  files: string[];
   strategy: string;
   mergeBase?: string;
 }
 
 /**
- * Try multiple strategies to get the PR diff.
- * Returns on first success. Never throws.
+ * Get the PR diff. Returns null when the base cannot be resolved — the caller
+ * reports an error rather than scanning some other range.
  *
  * Strategy order:
- *  1. merge-base with origin/branch (most accurate for GitHub Actions)
- *  2. merge-base with local branch ref (works locally)
- *  3. Direct diff with origin/branch (fallback for detached HEAD)
- *  4. Direct diff with local branch (further fallback)
- *  5. HEAD~1 (last-commit fallback — shallow clones, initial PRs)
+ *  1. merge-base with origin/branch (GitHub Actions)
+ *  2. merge-base with the local branch (local runs)
+ *  3. HEAD is a merge commit (GitHub's refs/pull/N/merge checkout): its first
+ *     parent is the base tip, so `diff HEAD^1` is exactly the PR's changes.
+ *
+ * There is deliberately no "HEAD~1 on a linear history" fallback: with a typo
+ * in --base or a missing fetch it scanned only the last commit and passed.
  */
 function tryPrDiff(
   branch: string,
@@ -220,66 +259,29 @@ function tryPrDiff(
 ): DiffResult | null {
   const rawBranch = normalizeBranchName(branch);
 
-  // Strategy 1: merge-base with origin/branch
-  {
-    const strategy = `merge-base HEAD origin/${rawBranch}`;
+  for (const ref of [`origin/${rawBranch}`, rawBranch]) {
+    const strategy = `merge-base HEAD ${ref}`;
     debugInfo.strategiesAttempted.push(strategy);
-    const mergeBase = runGit(['merge-base', 'HEAD', `origin/${rawBranch}`], cwd);
-    if (mergeBase) {
-      debugInfo.mergeBase = mergeBase;
-      const out = runGit(['diff', '--name-only', '--diff-filter=ACMRT', mergeBase], cwd);
-      if (out !== null) {
-        debugInfo.strategySucceeded = strategy;
-        return { output: out, strategy, mergeBase };
-      }
-    }
-  }
-
-  // Strategy 2: merge-base with local branch
-  {
-    const strategy = `merge-base HEAD ${rawBranch}`;
-    debugInfo.strategiesAttempted.push(strategy);
-    const mergeBase = runGit(['merge-base', 'HEAD', rawBranch], cwd);
-    if (mergeBase) {
-      if (!debugInfo.mergeBase) debugInfo.mergeBase = mergeBase;
-      const out = runGit(['diff', '--name-only', '--diff-filter=ACMRT', mergeBase], cwd);
-      if (out !== null) {
-        debugInfo.strategySucceeded = strategy;
-        return { output: out, strategy, mergeBase };
-      }
-    }
-  }
-
-  // Strategy 3: direct diff with origin/branch
-  {
-    const strategy = `diff origin/${rawBranch}...HEAD`;
-    debugInfo.strategiesAttempted.push(strategy);
-    const out = runGit(['diff', '--name-only', '--diff-filter=ACMRT', `origin/${rawBranch}...HEAD`], cwd);
-    if (out !== null) {
+    const commit = runGit(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], cwd);
+    if (!commit) continue;
+    const mergeBase = runGit(['merge-base', 'HEAD', commit], cwd);
+    if (!mergeBase) continue;
+    if (!debugInfo.mergeBase) debugInfo.mergeBase = mergeBase;
+    const files = runGitList([...DIFF_NAMES, mergeBase, '--'], cwd);
+    if (files !== null) {
       debugInfo.strategySucceeded = strategy;
-      return { output: out, strategy };
+      return { files, strategy, mergeBase };
     }
   }
 
-  // Strategy 4: direct diff with local branch
   {
-    const strategy = `diff ${rawBranch}...HEAD`;
+    const strategy = 'diff HEAD^1 (merge commit first parent)';
     debugInfo.strategiesAttempted.push(strategy);
-    const out = runGit(['diff', '--name-only', '--diff-filter=ACMRT', `${rawBranch}...HEAD`], cwd);
-    if (out !== null) {
+    const isMerge = runGit(['rev-parse', '--verify', '--quiet', 'HEAD^2'], cwd) !== null;
+    const files = isMerge ? runGitList([...DIFF_NAMES, 'HEAD^1', '--'], cwd) : null;
+    if (files !== null) {
       debugInfo.strategySucceeded = strategy;
-      return { output: out, strategy };
-    }
-  }
-
-  // Strategy 5: HEAD~1 (last commit only — shallow clone safety net)
-  {
-    const strategy = 'diff HEAD~1 (shallow fallback)';
-    debugInfo.strategiesAttempted.push(strategy);
-    const out = runGit(['diff', '--name-only', '--diff-filter=ACMRT', 'HEAD~1'], cwd);
-    if (out !== null) {
-      debugInfo.strategySucceeded = strategy;
-      return { output: out, strategy };
+      return { files, strategy };
     }
   }
 
@@ -289,27 +291,45 @@ function tryPrDiff(
 
 // ─── File filtering ───────────────────────────────────────────────────────────
 
+/**
+ * @param rawFiles paths relative to the repository root, as Git prints them
+ * @param root     repository root
+ * @param cwd      directory the scan runs in; files outside it are dropped
+ */
 function filterFiles(
   rawFiles: string[],
   extensions: string[],
   workingDirectory: string | undefined,
+  root: string,
   cwd: string,
   debugInfo: GitDiffDebugInfo,
 ): string[] {
   const kept: string[] = [];
   const seen = new Set<string>();
+  const realRoot = realpath(root);
+  const realCwd = realpath(cwd);
+  const wdNorm = workingDirectory
+    ? path.relative(realCwd, path.resolve(realCwd, workingDirectory)).replace(/\\/g, '/')
+    : '';
 
-  for (const rel of rawFiles) {
-    // Normalize to POSIX separators for consistent matching
-    const normalized = rel.replace(/\\/g, '/').trim();
-    if (!normalized) continue;
+  for (const rawName of rawFiles) {
+    const name = rawName.replace(/\\/g, '/');
+    if (!name) continue;
 
     // Extension filter
-    const ext = path.extname(normalized).toLowerCase();
+    const ext = path.extname(name).toLowerCase();
     if (!extensions.includes(ext)) {
       debugInfo.droppedByExtension++;
       continue;
     }
+
+    // Only files under the directory the scan runs in
+    const fromCwd = path.relative(realCwd, path.resolve(realRoot, name));
+    if (fromCwd === '' || fromCwd === '..' || fromCwd.startsWith('..' + path.sep) || path.isAbsolute(fromCwd)) {
+      debugInfo.droppedOutsideCwd++;
+      continue;
+    }
+    const normalized = fromCwd.replace(/\\/g, '/');
 
     // Ignore prefix filter
     if (IGNORE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
@@ -317,16 +337,15 @@ function filterFiles(
       continue;
     }
 
-    // Working directory filter (monorepo subdirectory scoping)
-    if (workingDirectory) {
-      const wdNorm = workingDirectory.replace(/\\/g, '/').replace(/\/$/, '');
+    // Working directory filter (monorepo subdirectory scoping), relative to cwd
+    if (wdNorm && wdNorm !== '.') {
       if (!normalized.startsWith(wdNorm + '/') && normalized !== wdNorm) {
         debugInfo.droppedByWorkingDir++;
         continue;
       }
     }
 
-    const abs = path.resolve(cwd, normalized);
+    const abs = path.resolve(cwd, fromCwd);
     if (!fs.existsSync(abs)) {
       debugInfo.droppedMissing++;
       continue;
@@ -341,20 +360,15 @@ function filterFiles(
   return kept;
 }
 
-function parseFileList(output: string): string[] {
-  return output
-    .split('\n')
-    .map((f) => f.trim())
-    .filter(Boolean);
-}
-
 // ─── Core detection ───────────────────────────────────────────────────────────
 
 /**
  * Detect changed files for targeted scanning.
  *
- * Returns absolute paths to scannable files. When files is empty:
- * - Check mode: 'fallback' means git was unavailable → caller should do full scan
+ * Returns absolute paths to scannable files under `cwd`. When files is empty:
+ * - Check `error` first: Git could not produce the requested list, and the
+ *   caller must not report a pass
+ * - mode 'fallback' means git was unavailable → caller should do full scan
  * - Check zeroFilesReason for a human-readable explanation
  * - Check debugInfo.strategiesAttempted to see what was tried
  *
@@ -386,6 +400,7 @@ export function getChangedFiles(
     droppedByIgnore: 0,
     droppedMissing: 0,
     droppedByWorkingDir: 0,
+    droppedOutsideCwd: 0,
   };
 
   if (!isGitAvailable(cwd)) {
@@ -414,83 +429,75 @@ export function getChangedFiles(
 
   debugInfo.resolvedBase = resolvedBranch;
 
-  let rawOutput: string | null = null;
-  let mode: ChangedFilesResult['mode'];
-  let usedBase: string | undefined;
+  const mode: ChangedFilesResult['mode'] = staged ? 'staged' : resolvedBranch ? 'pr-diff' : 'uncommitted';
+  const failed = (error: string): ChangedFilesResult => ({
+    files: [], mode, base: resolvedBranch, totalDetected: 0, filteredOut: 0, debugInfo, zeroFilesReason: error, error,
+  });
+
+  const root = runGit(['rev-parse', '--show-toplevel'], cwd);
+  if (!root) return failed('Could not find the Git repository root (git rev-parse --show-toplevel failed).');
+
+  let rawFiles: string[] | null;
   let zeroFilesReason: string | undefined;
 
   if (staged) {
     // ── Staged mode ─────────────────────────────────────────────────────────
-    rawOutput = runGit(['diff', '--name-only', '--cached', '--diff-filter=ACMRT'], cwd);
-    mode = 'staged';
     debugInfo.strategiesAttempted.push('git diff --cached');
-    if (rawOutput !== null) debugInfo.strategySucceeded = 'git diff --cached';
-    if (!rawOutput) {
+    rawFiles = runGitList([...DIFF_NAMES, '--cached', '--'], cwd);
+    if (rawFiles === null) return failed('git diff --cached failed; cannot tell which files are staged.');
+    debugInfo.strategySucceeded = 'git diff --cached';
+    if (rawFiles.length === 0) {
       zeroFilesReason = 'No staged files found. Run `git add <files>` before using --staged.';
     }
   } else if (resolvedBranch) {
     // ── PR diff mode ─────────────────────────────────────────────────────────
-    mode = 'pr-diff';
-    usedBase = resolvedBranch;
-
+    if (resolvedBranch.startsWith('-')) return failed(`Invalid base branch "${resolvedBranch}".`);
     const diffResult = tryPrDiff(resolvedBranch, cwd, debugInfo);
-
-    if (diffResult) {
-      const untracked = shouldIncludeUntracked
-        ? (runGit(['ls-files', '--others', '--exclude-standard'], cwd) ?? '')
-        : '';
-      if (shouldIncludeUntracked && untracked) {
-        debugInfo.strategiesAttempted.push('git ls-files --others --exclude-standard');
-      }
-      const combined = new Set([
-        ...parseFileList(diffResult.output),
-        ...parseFileList(untracked),
-      ]);
-      rawOutput = [...combined].join('\n');
-    } else {
-      // All strategies failed
+    if (!diffResult) {
       const shallow = debugInfo.isShallowClone
-        ? ' Shallow clone detected — try fetch-depth: 0 in your workflow.'
+        ? ' Shallow clone detected — use fetch-depth: 0 in actions/checkout, or fetch the base branch.'
         : '';
-      const detached = debugInfo.isDetachedHead
-        ? ' HEAD is detached — ensure checkout fetches the branch.'
-        : '';
-      zeroFilesReason =
-        `PR diff failed against "${resolvedBranch}". ` +
-        `Tried: ${debugInfo.strategiesAttempted.join(', ')}.${shallow}${detached} ` +
-        `Run with --debug-git for full diagnosis.`;
+      return failed(
+        `Cannot diff against base "${resolvedBranch}": neither origin/${resolvedBranch} nor ${resolvedBranch} ` +
+        `has a merge base with HEAD, and HEAD is not a merge commit.${shallow} ` +
+        `Check the branch name, fetch it (git fetch origin ${resolvedBranch}), or run with --debug-git.`,
+      );
     }
-  } else {
-    // ── Uncommitted changes mode ─────────────────────────────────────────────
-    mode = 'uncommitted';
-    const staged_ = runGit(['diff', '--name-only', '--cached', '--diff-filter=ACMRT'], cwd) ?? '';
-    const unstaged = runGit(['diff', '--name-only', '--diff-filter=ACMRT'], cwd) ?? '';
-    const untracked = shouldIncludeUntracked
-      ? (runGit(['ls-files', '--others', '--exclude-standard'], cwd) ?? '')
-      : '';
-    debugInfo.strategiesAttempted.push('git diff --cached', 'git diff (unstaged)');
+    let untracked: string[] = [];
     if (shouldIncludeUntracked) {
       debugInfo.strategiesAttempted.push('git ls-files --others --exclude-standard');
+      const list = runGitList(UNTRACKED_NAMES, cwd);
+      if (list === null) return failed('git ls-files --others failed; cannot list untracked files.');
+      untracked = list;
     }
-    const combined = new Set([
-      ...parseFileList(staged_),
-      ...parseFileList(unstaged),
-      ...parseFileList(untracked),
-    ]);
-    rawOutput = [...combined].join('\n');
-    if (rawOutput) debugInfo.strategySucceeded = 'uncommitted changes';
-    if (!rawOutput) {
+    rawFiles = [...new Set([...diffResult.files, ...untracked])];
+  } else {
+    // ── Uncommitted changes mode ─────────────────────────────────────────────
+    debugInfo.strategiesAttempted.push('git diff --cached', 'git diff (unstaged)');
+    const stagedFiles = runGitList([...DIFF_NAMES, '--cached', '--'], cwd);
+    const unstaged = runGitList([...DIFF_NAMES, '--'], cwd);
+    if (stagedFiles === null || unstaged === null) return failed('git diff failed; cannot tell which files changed.');
+    let untracked: string[] = [];
+    if (shouldIncludeUntracked) {
+      debugInfo.strategiesAttempted.push('git ls-files --others --exclude-standard');
+      const list = runGitList(UNTRACKED_NAMES, cwd);
+      if (list === null) return failed('git ls-files --others failed; cannot list untracked files.');
+      untracked = list;
+    }
+    rawFiles = [...new Set([...stagedFiles, ...unstaged, ...untracked])];
+    debugInfo.strategySucceeded = 'uncommitted changes';
+    if (rawFiles.length === 0) {
       zeroFilesReason =
         'No uncommitted changes found. ' +
         'Use --pr to scan PR changes, or --staged for staged files.';
     }
   }
 
-  if (!rawOutput) {
+  if (rawFiles.length === 0) {
     return {
       files: [],
       mode,
-      base: usedBase,
+      base: resolvedBranch,
       totalDetected: 0,
       filteredOut: 0,
       debugInfo,
@@ -498,28 +505,29 @@ export function getChangedFiles(
     };
   }
 
-  const rawFiles = parseFileList(rawOutput);
   debugInfo.rawFileCount = rawFiles.length;
 
-  const kept = filterFiles(rawFiles, extensions, workingDirectory, cwd, debugInfo);
+  const kept = filterFiles(rawFiles, extensions, workingDirectory, root, cwd, debugInfo);
   const dropped =
     debugInfo.droppedByExtension +
     debugInfo.droppedByIgnore +
     debugInfo.droppedByWorkingDir +
+    debugInfo.droppedOutsideCwd +
     debugInfo.droppedMissing;
 
-  if (kept.length === 0 && rawFiles.length > 0) {
+  if (kept.length === 0) {
     zeroFilesReason =
       `${rawFiles.length} changed file${rawFiles.length !== 1 ? 's' : ''} detected but all filtered out. ` +
       `Extension filter: ${debugInfo.droppedByExtension}, ` +
       `ignored paths: ${debugInfo.droppedByIgnore}, ` +
+      `outside this directory: ${debugInfo.droppedOutsideCwd}, ` +
       `missing from disk: ${debugInfo.droppedMissing}.`;
   }
 
   return {
     files: kept,
     mode,
-    base: usedBase,
+    base: resolvedBranch,
     totalDetected: rawFiles.length,
     filteredOut: dropped,
     debugInfo,

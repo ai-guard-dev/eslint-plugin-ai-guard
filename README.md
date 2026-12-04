@@ -168,7 +168,7 @@ AI Guard includes **33 deterministic rules** divided into four specialized categ
 | :--- | :---: | :--- | :---: |
 | [`no-floating-promise`](./docs/rules/no-floating-promise.md) | **`error`** | Async function invocations without `await`, `.catch()`, or `return` — leading to silent dropped errors. | No (editor suggestions: `await`, or `void` if intended) |
 | [`no-async-array-callback`](./docs/rules/no-async-array-callback.md) | `warn` | Async callbacks passed to `map()`, `filter()`, `forEach()`, or `reduce()` returning `Promise[]`. | No |
-| [`no-await-in-loop`](./docs/rules/no-await-in-loop.md) | `warn` | Sequential `await` in loops where iterations can be safely executed concurrently with `Promise.all`. | **Yes** (rewrites to `Promise.all`) |
+| [`no-await-in-loop`](./docs/rules/no-await-in-loop.md) | `warn` | Sequential `await` in loops where iterations can be safely executed concurrently with `Promise.all`. | Suggestion (`Promise.all`) |
 | [`no-async-without-await`](./docs/rules/no-async-without-await.md) | `warn` | Functions declared `async` that never execute an `await` expression, adding unnecessary Promise overhead. | No |
 | [`no-redundant-await`](./docs/rules/no-redundant-await.md) | `off`* | Redundant `return await` statements outside of `try...catch` blocks. | No |
 
@@ -618,7 +618,7 @@ async function fetchAllUsers(ids: string[]) {
   return users;
 }
 
-// ✅ GOOD: Concurrently fetched with Promise.all (Autofixable!)
+// ✅ GOOD: Concurrently fetched with Promise.all (editor suggestion)
 async function fetchAllUsers(ids: string[]) {
   return await Promise.all(ids.map((id) => fetchUser(id)));
 }
@@ -666,7 +666,8 @@ npx eslint . --fix
 | Rule | Automatic Fix Behavior |
 | :--- | :--- |
 | `no-hardcoded-secret` | Replaces hardcoded string literal with `process.env.VARIABLE_NAME` |
-| `no-await-in-loop` | Rewrites straightforward sequential loops to `await Promise.all(...)` |
+
+`no-await-in-loop` offers `await Promise.all(...)` as an editor suggestion only: running iterations in parallel changes their order and concurrency, so `--fix` never applies it.
 
 `no-empty-catch` and `no-floating-promise` have no automatic fix on purpose. A fix that inserted a comment or `void` would make the finding disappear without handling the error, and an agent running `--fix` would do exactly that. Editors offer them as suggestions instead (rethrow; `await`, or `void` for an intended fire-and-forget call), which a person applies one at a time.
 

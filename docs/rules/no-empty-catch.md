@@ -8,6 +8,8 @@
 
 Flags `catch` blocks that contain no statements and no explanatory comment. An empty catch block catches an error and immediately discards it, hiding failures from the rest of the application.
 
+Empty promise rejection handlers are the same thing and are flagged too: `promise.catch(() => {})`, `promise.catch(function () {})` and `promise.then(onFulfilled, () => {})`. The same comment rule applies: an explaining comment inside the handler is accepted, a TODO is not. Handlers that return a value (`.catch(() => null)`) are left to `no-silent-fallback`.
+
 ## Why it matters
 
 Empty catch blocks are the most common AI-generated error handling pattern. AI tools frequently generate scaffolding code with `try/catch` structures where the catch body is left empty — either as a placeholder or because the training data included examples where errors were intentionally silenced.

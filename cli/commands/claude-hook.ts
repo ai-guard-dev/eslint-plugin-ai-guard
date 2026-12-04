@@ -336,6 +336,12 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
     if (result.totalIssues > 0) {
       blocking.push(`AI Guard found ${result.totalIssues} issue${result.totalIssues !== 1 ? 's' : ''} in the edited file:\n${formatLintForAgent(result)}`);
     }
+    // A file that does not parse was never checked: say so instead of looking
+    // clean. Advisory, so a parser limitation cannot trap the agent in a loop.
+    const parseError = result.parserErrors[0];
+    if (parseError) {
+      advisory.push(`AI Guard: the edited file could not be checked — parse error at line ${parseError.line}: ${parseError.message}`);
+    }
   }
 
   let session: Session | null = null;

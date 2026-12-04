@@ -100,7 +100,7 @@ npx ai-guard baseline --check
 |---|---|
 | `0` | No errors found (warnings may exist) |
 | `1` | Errors found, or `--max-warnings` exceeded |
-| `2` | Nothing was checked, or some files were not: an explicitly named file matched an ignore pattern, or a file could not be parsed |
+| `2` | Nothing was checked, or some files were not: an explicitly named file matched an ignore pattern, a file could not be parsed, or `changed` could not diff against its base (unknown branch, base not fetched) |
 
 ---
 

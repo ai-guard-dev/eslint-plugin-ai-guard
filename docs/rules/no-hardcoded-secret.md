@@ -8,6 +8,10 @@
 
 Detects string literals assigned to variables with names that suggest they contain secrets: `password`, `secret`, `apiKey`, `token`, `privateKey`, `credential`, `authToken`, and similar patterns.
 
+The literal is checked however it is bound: `const`/`let` declarations, assignments (`apiKey = '…'`, `cfg.apiKey = '…'`, `headers['x-api-key'] = '…'`), object properties (including quoted keys such as `'client_secret'`), class fields (`private apiKey = '…'`) and default values (`function connect(password = '…')`). For quoted keys the value must also look like a credential (no spaces, and a digit or 20+ characters), because string keys are often rule IDs or labels.
+
+Names that describe a secret rather than hold one are skipped: the last word is a label, placeholder, text, message, hint, title, error, header, field, name, route, path, URL, endpoint, env, regex and similar (`passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`). So are values that are environment variable names (`apiKey = 'OPENAI_API_KEY'`). This matters because the rule autofixes to `process.env.*`: `eslint --fix` must never turn UI text into an undefined environment lookup.
+
 ## Why it matters
 
 AI tools frequently generate example code with placeholder credentials that look like this:

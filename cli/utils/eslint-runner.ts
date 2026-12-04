@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { pathToFileURL, fileURLToPath } from 'url';
 import chalk from 'chalk';
 import { log } from './logger.js';
 import { AGENT_RULES } from '../../src/configs/agent.js';
@@ -496,62 +495,6 @@ function classifyEcosystemType(
   return 'foreign-rule';
 }
 
-// ─── Plugin loader ────────────────────────────────────────────────────────────
-
-async function loadPluginModuleFromCwd(cwd: string): Promise<unknown> {
-  const { createRequire } = await import('module');
-  const requireFromCwd = createRequire(path.join(cwd, 'package.json'));
-
-  try {
-    const resolved = requireFromCwd.resolve('eslint-plugin-ai-guard');
-    return import(pathToFileURL(resolved).href);
-  } catch {
-    // Fall through to local dist fallback.
-  }
-
-  const localDistEntry = path.join(cwd, 'dist', 'index.js');
-  if (fs.existsSync(localDistEntry)) {
-    return import(pathToFileURL(localDistEntry).href);
-  }
-
-  const localSrcEntry = path.join(cwd, 'src', 'index.ts');
-  if (fs.existsSync(localSrcEntry)) {
-    try {
-      return import(pathToFileURL(localSrcEntry).href);
-    } catch (err: unknown) {
-      const reason = err instanceof Error ? err.message : String(err);
-      log.debug(`Local src plugin import failed: ${reason}`);
-    }
-  }
-
-  // Fallback: load plugin from our own package (where this module is running from)
-  try {
-    const selfRequire = createRequire(import.meta.url);
-    const selfResolved = selfRequire.resolve('eslint-plugin-ai-guard');
-    return import(pathToFileURL(selfResolved).href);
-  } catch {
-    // Fall through
-  }
-
-  try {
-    const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-    const selfDist = path.join(pkgRoot, 'dist', 'index.js');
-    if (fs.existsSync(selfDist)) {
-      return import(pathToFileURL(selfDist).href);
-    }
-    const selfSrc = path.join(pkgRoot, 'src', 'index.ts');
-    if (fs.existsSync(selfSrc)) {
-      return import(pathToFileURL(selfSrc).href);
-    }
-  } catch {
-    // Fall through
-  }
-
-  throw new Error(
-    'eslint-plugin-ai-guard is not installed. Run: npm install --save-dev eslint-plugin-ai-guard',
-  );
-}
-
 // ─── Inline directive collector ───────────────────────────────────────────────
 //
 // The runner lints with inline configuration disabled, so ESLint itself never
@@ -664,8 +607,11 @@ async function getOrBuildRunner(
       throw new Error('ESLint is not installed. Run: npm install --save-dev eslint');
     }),
 
-    // 2. Load plugin
-    isolated ? import('../../src/rules/index.js').then(({ allRules }) => ({ rules: allRules })) : loadPluginModuleFromCwd(cwd),
+    // 2. Load the rules this CLI ships. Never resolve the plugin from the
+    //    scanned project: a stale local copy lacks rules the presets enable
+    //    (ESLint then crashes), and the old `<cwd>/dist/index.js` fallback
+    //    executed the project's own build output.
+    import('../../src/rules/index.js').then(({ allRules }) => ({ rules: allRules })),
 
     // 3. Load TS parser (optional — errors are caught)
     Promise.resolve().then(() => {

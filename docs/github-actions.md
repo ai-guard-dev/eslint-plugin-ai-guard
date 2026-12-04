@@ -64,6 +64,8 @@ This produces:
 
 Scans only the files changed in the pull request. Fastest — scales to large monorepos.
 
+The diff is taken from the merge base with `origin/<base>` (or the local `<base>` branch). On GitHub's merge-commit checkout without base history, the merge commit's first parent is used. If none of these work — a mistyped `--base`, or a shallow clone without the base branch — `changed` exits with code 2 instead of scanning a different range or reporting "nothing to scan". Run from a package directory (`working-directory: packages/app`), it scans the changed files under that directory, and SARIF URIs and annotations stay relative to the repository root.
+
 ```yaml
 - name: Scan changed files
   run: |
@@ -179,7 +181,7 @@ or with the CLI:
 - run: npx ai-guard changed --pr --integrity enforce --sarif --sarif-output results.sarif
 ```
 
-High-confidence findings fail the job in `enforce` mode (even with `fail-on: none`); advisory findings appear as notices and never fail it. Findings are annotated on the PR, listed in the step summary, uploaded in the same SARIF run (`properties.aiGuardIntegrity`), and counted in the `integrity-high-count` / `integrity-advisory-count` outputs. If the base cannot be resolved (shallow clone), `enforce` exits with code 2 instead of passing.
+High-confidence findings fail the job in `enforce` mode (even with `fail-on: none`); advisory findings appear as notices and never fail it. Findings are annotated on the PR, listed in the step summary, uploaded in the same SARIF run (`properties.aiGuardIntegrity`), and counted in the `integrity-high-count` / `integrity-advisory-count` outputs. If the base cannot be resolved (shallow clone), the scan exits with code 2 instead of passing, in both `enforce` and `report` mode: there is no change set to lint or analyze.
 
 To accept an intended weakening, run `npx ai-guard integrity --base main --accept <fingerprint>` locally (the `#…` value shown for the finding) and commit `.ai-guard-baseline.json`; `--accept` is refused in CI, and the PR that adds the acceptance shows it as an advisory finding.
 

@@ -21,12 +21,13 @@ const valid = [
       }
     `,
   },
-  // 3. Chained with .then()
+  // 3. Chained with .then(onFulfilled, onRejected) — a one-argument .then
+  //    leaves the rejection unhandled (see no-floating-promise-chains.test.ts)
   {
     code: `
       async function asyncFn() {}
       function handler() {}
-      asyncFn().then(handler);
+      asyncFn().then(handler, handler);
     `,
   },
   // 4. Chained with .catch()
@@ -37,12 +38,12 @@ const valid = [
       asyncFn().catch(handler);
     `,
   },
-  // 5. Chained with .finally()
+  // 5. Chained with .finally() then .catch() — .finally alone does not handle a rejection
   {
     code: `
       async function asyncFn() {}
       function handler() {}
-      asyncFn().finally(handler);
+      asyncFn().finally(handler).catch(handler);
     `,
   },
   // 6. Explicit void usage

@@ -71,6 +71,16 @@ describe('PostToolUse', () => {
     expect(out!.reason).toContain('Fix:');
   }, 30000);
 
+  it('tells Claude (without blocking) when the edited file could not be parsed', async () => {
+    // A file AI Guard cannot parse was never checked; silence would read as "clean".
+    repo.write('src/a.js', 'export function broken( {' + String.fromCharCode(10) + '  try { run(); } catch (e) {}' + String.fromCharCode(10));
+    const out = await handleHookInput(post('src/a.js'), opts({ lint: undefined }));
+    expect(out).not.toHaveProperty('decision');
+    const context = (out!.hookSpecificOutput as { additionalContext: string }).additionalContext;
+    expect(context).toContain('could not be checked');
+    expect(context).toMatch(/parse error at line [1-9]/);
+  }, 30000);
+
   it('reports a weakening introduced by the edit in that file', async () => {
     repo.write('src/cart.test.ts', TESTS.replace("it('totals'", "it.skip('totals'"));
     const out = await handleHookInput(post('src/cart.test.ts'), opts());

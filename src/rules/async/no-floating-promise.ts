@@ -37,7 +37,7 @@ interface ParserServicesLike {
 
 interface VariableLike {
   name: string;
-  defs?: Array<{ node?: TSESTree.Node }>;
+  defs?: Array<{ type?: string; node?: TSESTree.Node }>;
 }
 
 interface ScopeLike {
@@ -186,7 +186,10 @@ function isIdentifierBoundToAsyncFunction(
   while (scope) {
     const variable = findVariableInScope(scope, identifier.name);
     if (variable) {
-      const defs = variable.defs ?? [];
+      // Only function and variable definitions can bind an async function. A
+      // parameter's definition node is its enclosing function, so without this
+      // a callback parameter of an async function looked async itself.
+      const defs = (variable.defs ?? []).filter((d) => d.type === 'FunctionName' || d.type === 'Variable');
       for (const def of defs) {
         const info = getAsyncBindingInfo(def.node);
         if (info.isAsync) {
@@ -194,7 +197,7 @@ function isIdentifierBoundToAsyncFunction(
         }
       }
 
-      if (defs.length === 0 && isAsyncFunctionLike(variable as unknown as TSESTree.Node)) {
+      if ((variable.defs ?? []).length === 0 && isAsyncFunctionLike(variable as unknown as TSESTree.Node)) {
         return getAsyncBindingInfo(variable as unknown as TSESTree.Node);
       }
 
@@ -298,34 +301,117 @@ function isPromiseLikeByTypeInfo(
   }
 }
 
+type Ctx = Readonly<Parameters<ReturnType<typeof createRule>['create']>[0]>;
+
 /**
- * Check if the ExpressionStatement is already handled:
- * - Used as argument to .then() or .catch()
- * - Inside an await
- * - Piped to void
- * - Result is assigned
+ * - promise:      a promise whose rejection nothing handles
+ * - handled:      the last link handles rejections (.catch(h), .then(f, r))
+ * - self-handled: a local async function with its own try/catch (accepted
+ *                 fire-and-forget, as for direct calls)
+ * - unknown:      not known to be a promise
  */
-function isExpressionHandled(node: TSESTree.ExpressionStatement): boolean {
-  const expr = node.expression;
+type PromiseKind = 'promise' | 'handled' | 'self-handled' | 'unknown';
 
-  // Check if the expression is a call chained with .then() or .catch()
-  if (expr.type === AST_NODE_TYPES.CallExpression) {
-    if (expr.callee.type === AST_NODE_TYPES.MemberExpression) {
-      const prop = expr.callee.property;
-      if (prop.type === AST_NODE_TYPES.Identifier) {
-        if (prop.name === 'then' || prop.name === 'catch' || prop.name === 'finally') {
-          return true;
-        }
-      }
-    }
+function unwrap(expr: TSESTree.Node): TSESTree.Node {
+  let cur = expr;
+  while (
+    cur.type === AST_NODE_TYPES.ChainExpression ||
+    cur.type === AST_NODE_TYPES.TSNonNullExpression ||
+    cur.type === AST_NODE_TYPES.TSAsExpression ||
+    cur.type === AST_NODE_TYPES.TSSatisfiesExpression
+  ) {
+    cur = cur.expression;
+  }
+  return cur;
+}
+
+/** The class body `this` refers to at `node`, or null (`this` rebinds in a plain function). */
+function enclosingClassBody(node: TSESTree.Node): TSESTree.ClassBody | null {
+  let cur = node.parent;
+  while (cur) {
+    if (cur.type === AST_NODE_TYPES.FunctionDeclaration) return null;
+    if (cur.type === AST_NODE_TYPES.FunctionExpression && cur.parent?.type !== AST_NODE_TYPES.MethodDefinition) return null;
+    if (cur.type === AST_NODE_TYPES.ClassBody) return cur;
+    cur = cur.parent;
+  }
+  return null;
+}
+
+/** `this.save()` / `this.#save()` where `save` is an async member of the enclosing class. */
+function thisMethodAsyncInfo(call: TSESTree.CallExpression): AsyncBindingInfo {
+  const none = { isAsync: false, hasInternalErrorHandling: false };
+  const callee = unwrap(call.callee);
+  if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.computed) return none;
+  if (callee.object.type !== AST_NODE_TYPES.ThisExpression) return none;
+  const prop = callee.property;
+  if (prop.type !== AST_NODE_TYPES.Identifier && prop.type !== AST_NODE_TYPES.PrivateIdentifier) return none;
+  const body = enclosingClassBody(call);
+  if (!body) return none;
+  for (const member of body.body) {
+    if (member.type !== AST_NODE_TYPES.MethodDefinition && member.type !== AST_NODE_TYPES.PropertyDefinition) continue;
+    if (member.computed || member.key.type !== prop.type || member.key.name !== prop.name) continue;
+    if (member.type === AST_NODE_TYPES.MethodDefinition && member.kind !== 'method') continue;
+    const fn = member.value;
+    if (!fn || (fn.type !== AST_NODE_TYPES.FunctionExpression && fn.type !== AST_NODE_TYPES.ArrowFunctionExpression)) return none;
+    return getAsyncBindingInfo(fn);
+  }
+  return none;
+}
+
+function promiseKind(expr: TSESTree.Node, context: Ctx): PromiseKind {
+  const node = unwrap(expr);
+  if (
+    node.type === AST_NODE_TYPES.NewExpression &&
+    node.callee.type === AST_NODE_TYPES.Identifier &&
+    node.callee.name === 'Promise'
+  ) {
+    return 'promise';
+  }
+  if (node.type !== AST_NODE_TYPES.CallExpression) return 'unknown';
+
+  const callee = unwrap(node.callee);
+  if (
+    callee.type === AST_NODE_TYPES.MemberExpression &&
+    !callee.computed &&
+    callee.property.type === AST_NODE_TYPES.Identifier &&
+    ['then', 'catch', 'finally'].includes(callee.property.name)
+  ) {
+    const method = callee.property.name;
+    // A rejection handler makes the chain handled, whatever the receiver is.
+    if (method === 'catch' && node.arguments.length >= 1) return 'handled';
+    if (method === 'then' && node.arguments.length >= 2) return 'handled';
+    // .then(onFulfilled), .catch(): a rejection passes through, and a .then
+    // callback can itself throw — so even after .catch(h) the chain is a
+    // floating promise again. .finally(fn) passes its receiver's outcome
+    // through, so it is exactly as handled as the receiver (typescript-eslint
+    // treats it the same way). Only reported when the chain starts at a known
+    // promise, so non-promise `.then` APIs (Cypress, jQuery) are not flagged.
+    const receiver = promiseKind(callee.object, context);
+    if (method === 'finally' && receiver !== 'unknown') return receiver;
+    if (receiver !== 'unknown') return receiver === 'handled' ? 'promise' : receiver;
+    return isPromiseLikeByTypeInfo(node, context) ? 'promise' : 'unknown';
   }
 
-  // void operator suppresses the warning intentionally
-  if (expr.type === AST_NODE_TYPES.UnaryExpression && expr.operator === 'void') {
-    return true;
-  }
+  const local = isLocallyAsyncCallee(node, context);
+  const info = local.isAsync ? local : thisMethodAsyncInfo(node);
+  if (info.isAsync) return info.hasInternalErrorHandling ? 'self-handled' : 'promise';
+  if (isKnownPromiseFactoryCall(node) || isPromiseLikeByTypeInfo(node, context)) return 'promise';
+  return 'unknown';
+}
 
-  return false;
+/** Expressions whose value a statement discards: `a && b()`, `c ? b() : d()`, `a(), b()`. */
+function discardedExpressions(expr: TSESTree.Node): TSESTree.Node[] {
+  const node = unwrap(expr);
+  if (node.type === AST_NODE_TYPES.LogicalExpression) {
+    return [...discardedExpressions(node.left), ...discardedExpressions(node.right)];
+  }
+  if (node.type === AST_NODE_TYPES.ConditionalExpression) {
+    return [...discardedExpressions(node.consequent), ...discardedExpressions(node.alternate)];
+  }
+  if (node.type === AST_NODE_TYPES.SequenceExpression) {
+    return node.expressions.flatMap(discardedExpressions);
+  }
+  return [expr];
 }
 
 export const noFloatingPromise = createRule({
@@ -349,7 +435,13 @@ export const noFloatingPromise = createRule({
   create(context) {
     /** Suggestions for a floating call: await it where that is valid, or mark it with void. */
     function suggestions(statement: TSESTree.ExpressionStatement): TSESLint.ReportSuggestionArray<'addAwait' | 'markVoid'> {
-      const text = context.sourceCode.getText(statement.expression);
+      const raw = context.sourceCode.getText(statement.expression);
+      // `void a && b()` would only void `a`
+      const simple = [
+        AST_NODE_TYPES.CallExpression, AST_NODE_TYPES.NewExpression, AST_NODE_TYPES.ChainExpression,
+        AST_NODE_TYPES.MemberExpression, AST_NODE_TYPES.Identifier,
+      ] as string[];
+      const text = simple.includes(statement.expression.type) ? raw : `(${raw})`;
       const fn = context.sourceCode.getAncestors(statement).reverse().find((n) =>
         n.type === AST_NODE_TYPES.FunctionDeclaration
         || n.type === AST_NODE_TYPES.FunctionExpression
@@ -362,41 +454,9 @@ export const noFloatingPromise = createRule({
     }
 
     return {
-      // Check ExpressionStatements — standalone call expressions
+      // Check ExpressionStatements — a promise whose value is discarded
       ExpressionStatement(node) {
-        if (
-          node.expression.type === AST_NODE_TYPES.NewExpression &&
-          node.expression.callee.type === AST_NODE_TYPES.Identifier &&
-          node.expression.callee.name === 'Promise'
-        ) {
-          context.report({ node, messageId: 'floatingPromise', suggest: suggestions(node) });
-          return;
-        }
-
-        // We only care about bare CallExpression statements
-        if (node.expression.type !== AST_NODE_TYPES.CallExpression) {
-          return;
-        }
-
-        // If it's already chained with .then()/.catch() or wrapped in void, skip
-        if (isExpressionHandled(node)) {
-          return;
-        }
-
-        const callExpr = node.expression;
-        const localAsyncInfo = isLocallyAsyncCallee(callExpr, context);
-
-        // If a local async helper already contains its own try/catch,
-        // calling it fire-and-forget is often intentional in UI effects.
-        if (localAsyncInfo.isAsync && localAsyncInfo.hasInternalErrorHandling) {
-          return;
-        }
-
-        if (
-          localAsyncInfo.isAsync ||
-          isKnownPromiseFactoryCall(callExpr) ||
-          isPromiseLikeByTypeInfo(callExpr, context)
-        ) {
+        if (discardedExpressions(node.expression).some((e) => promiseKind(e, context) === 'promise')) {
           context.report({ node, messageId: 'floatingPromise', suggest: suggestions(node) });
         }
       },

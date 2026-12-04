@@ -157,12 +157,20 @@ ruleTester.run('no-await-in-loop', noAwaitInLoop, {
           }
         }
       `,
-      output: `
+      // Parallelizing changes ordering and concurrency, so it is offered as a
+      // suggestion; eslint --fix must never rewrite the loop.
+      output: null,
+      errors: [{
+        messageId: 'awaitInLoop',
+        suggestions: [{
+          messageId: 'useParallel',
+          output: `
         async function processAll(items) {
-          await Promise.all(items.map(async (item) => await processItem(item)));
+          await Promise.all(Array.from(items, async (item) => await processItem(item)));
         }
       `,
-      errors: [{ messageId: 'awaitInLoop' }],
+        }],
+      }],
     },
     {
       code: `
@@ -207,12 +215,62 @@ ruleTester.run('no-await-in-loop', noAwaitInLoop, {
           }
         }
       `,
-      output: `
+      output: null,
+      errors: [{
+        messageId: 'awaitInLoop',
+        suggestions: [{
+          messageId: 'useParallel',
+          output: `
         async function loadPages(pages) {
-          await Promise.all(pages.map(async (page) => await fetch(page.url)));
+          await Promise.all(Array.from(pages, async (page) => await fetch(page.url)));
         }
       `,
-      errors: [{ messageId: 'awaitInLoop' }],
+        }],
+      }],
+    },
+    {
+      // A Set has no .map(): the old fix produced ids.map(...), a TypeError.
+      code: `
+        async function notifyAll(ids: Set<string>) {
+          for (const id of ids) {
+            await notify(id);
+          }
+        }
+      `,
+      output: null,
+      errors: [{
+        messageId: 'awaitInLoop',
+        suggestions: [{
+          messageId: 'useParallel',
+          output: `
+        async function notifyAll(ids: Set<string>) {
+          await Promise.all(Array.from(ids, async (id) => await notify(id)));
+        }
+      `,
+        }],
+      }],
+    },
+    {
+      // With a || b, appending .map(...) would bind it to b only.
+      code: `
+        async function run(a, b) {
+          for (const x of a || b) {
+            await send(x);
+          }
+        }
+      `,
+      output: null,
+      errors: [{
+        messageId: 'awaitInLoop',
+        suggestions: [{
+          messageId: 'useParallel',
+          output: `
+        async function run(a, b) {
+          await Promise.all(Array.from(a || b, async (x) => await send(x)));
+        }
+      `,
+        }],
+      }],
     },
   ],
 });

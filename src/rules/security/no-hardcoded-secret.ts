@@ -44,6 +44,37 @@ const FALSE_POSITIVE_VALUES = new Set([
 const NON_SECRET_NAME_SUFFIXES =
   /(?:hash|hashed|digest|checksum|encrypted|encoded|hmac|bcrypt|argon|salted)$/i;
 
+/**
+ * Last word of a name that describes a secret instead of holding one:
+ * `passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`.
+ */
+const DESCRIPTIVE_NAME_WORDS = new Set([
+  'label', 'placeholder', 'text', 'message', 'msg', 'hint', 'prompt', 'title', 'description', 'desc',
+  'error', 'err', 'header', 'field', 'name', 'route', 'path', 'url', 'uri', 'endpoint', 'link', 'href',
+  'env', 'var', 'regex', 'regexp', 'pattern', 'type', 'input', 'selector', 'param', 'query', 'column',
+  'attr', 'attribute', 'policy', 'format', 'mask', 'icon', 'button', 'btn', 'page', 'screen', 'form',
+  'template', 'tooltip', 'caption', 'heading',
+]);
+
+function describesSecret(name: string): boolean {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  const last = words[words.length - 1]?.toLowerCase();
+  return words.length > 1 && last !== undefined && DESCRIPTIVE_NAME_WORDS.has(last);
+}
+
+/** An environment variable name such as OPENAI_API_KEY (needs an underscore). */
+const ENV_VAR_NAME_VALUE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/;
+
+/** Words that make an UPPER_SNAKE value a placeholder credential (YOUR_API_KEY_HERE). */
+const PLACEHOLDER_WORDS = new Set(['YOUR', 'MY', 'HERE', 'REPLACE', 'INSERT', 'CHANGE', 'ENTER', 'PUT', 'ADD', 'FILL', 'XXX', 'XXXX', 'TODO', 'DUMMY', 'FAKE', 'SAMPLE', 'EXAMPLE', 'PLACEHOLDER']);
+
+function isEnvVarName(value: string): boolean {
+  return ENV_VAR_NAME_VALUE.test(value) && !value.split('_').some((w) => PLACEHOLDER_WORDS.has(w) || /^X{3,}$/.test(w));
+}
+
 export const noHardcodedSecret = createRule({
   name: 'no-hardcoded-secret',
   meta: {
@@ -61,106 +92,91 @@ export const noHardcodedSecret = createRule({
   },
   defaultOptions: [],
   create(context) {
+    /**
+     * @param quoted the name is a string key (`{ 'api-key': … }`, `o['api-key']`):
+     *   such keys are often rule IDs, paths or labels, so the value must also
+     *   look like a credential.
+     */
+    function check(name: string, valueNode: TSESTree.Node | null | undefined, quoted = false): void {
+      if (!valueNode) return;
+      if (!SECRET_NAME_PATTERN.test(name)) return;
+      // Skip names that clearly refer to hashes/digests/encrypted values,
+      // or describe a secret (its label, route, header, env var name…)
+      if (NON_SECRET_NAME_SUFFIXES.test(name)) return;
+      if (describesSecret(name)) return;
+
+      // Only flag string literals and template literals with no expressions
+      const value = getStringValue(valueNode as TSESTree.Expression);
+      if (value === null) return;
+
+      // Skip obviously fake/placeholder values
+      if (isFalsePositiveValue(value)) return;
+      if (value.length < 8) return;
+      // `apiKey = 'OPENAI_API_KEY'` names the environment variable
+      if (isEnvVarName(value)) return;
+      if (quoted && (/[\s/]/.test(name) || !looksLikeCredential(value))) return;
+
+      const envName = toEnvVarName(name);
+      context.report({
+        node: valueNode,
+        messageId: 'hardcodedSecret',
+        data: { name, envName },
+        fix: (fixer) => fixer.replaceText(valueNode, getProcessEnvAccessText(envName)),
+      });
+    }
+
     return {
+      // const SECRET = 'literal_value'
       VariableDeclarator(node) {
-        // Only check: const SECRET = 'literal_value'
-        if (!node.init) return;
-        if (!node.id || node.id.type !== AST_NODE_TYPES.Identifier) return;
-
-        const initNode = node.init;
-
-        const varName = node.id.name;
-
-        // Check if variable name suggests a secret
-        if (!SECRET_NAME_PATTERN.test(varName)) return;
-
-        // Only flag string literals and template literals with no expressions
-        const value = getStringValue(initNode);
-        if (value === null) return;
-
-        // Skip obviously fake/placeholder values
-        if (isFalsePositiveValue(value)) return;
-        if (value.length < 8) return;
-
-        // Skip variable names that clearly refer to hashes/digests/encrypted values
-        if (NON_SECRET_NAME_SUFFIXES.test(varName)) return;
-
-        context.report({
-          node: initNode,
-          messageId: 'hardcodedSecret',
-          data: {
-            name: varName,
-            envName: toEnvVarName(varName),
-          },
-          fix: (fixer) =>
-            fixer.replaceText(
-              initNode,
-              getProcessEnvAccessText(toEnvVarName(varName))
-            ),
-        });
+        if (node.id.type !== AST_NODE_TYPES.Identifier) return;
+        check(node.id.name, node.init);
       },
 
-      // Also check: obj.secret = 'literal_value'
+      // obj.secret = 'literal_value', obj['api-key'] = '…', secret = '…'
       AssignmentExpression(node) {
-        if (node.left.type !== AST_NODE_TYPES.MemberExpression) return;
-        if (node.left.property.type !== AST_NODE_TYPES.Identifier) return;
-
-        const propName = node.left.property.name;
-        if (!SECRET_NAME_PATTERN.test(propName)) return;
-
-        const value = getStringValue(node.right);
-        if (value === null) return;
-        if (isFalsePositiveValue(value)) return;
-        if (value.length < 8) return;
-        if (NON_SECRET_NAME_SUFFIXES.test(propName)) return;
-
-        context.report({
-          node: node.right,
-          messageId: 'hardcodedSecret',
-          data: {
-            name: propName,
-            envName: toEnvVarName(propName),
-          },
-          fix: (fixer) =>
-            fixer.replaceText(
-              node.right,
-              getProcessEnvAccessText(toEnvVarName(propName))
-            ),
-        });
+        if (node.operator !== '=') return;
+        if (node.left.type === AST_NODE_TYPES.Identifier) {
+          check(node.left.name, node.right);
+        } else if (node.left.type === AST_NODE_TYPES.MemberExpression) {
+          const key = keyName(node.left.property, node.left.computed);
+          if (key) check(key.name, node.right, key.quoted);
+        }
       },
 
-      // Check property assignments in object literals: { secret: 'value' }
+      // Default values: function f(apiKey = '…'), const { token = '…' } = o
+      AssignmentPattern(node) {
+        if (node.left.type !== AST_NODE_TYPES.Identifier) return;
+        check(node.left.name, node.right);
+      },
+
+      // Object literals: { secret: 'value' }, { 'api_key': 'value' }
       Property(node) {
-        if (node.key.type !== AST_NODE_TYPES.Identifier) return;
         if (isRuleMetaMessagesProperty(node)) return;
+        if (node.parent?.type !== AST_NODE_TYPES.ObjectExpression) return;
+        const key = keyName(node.key, node.computed);
+        if (key) check(key.name, node.value, key.quoted);
+      },
 
-        const propName = node.key.name;
-        if (!SECRET_NAME_PATTERN.test(propName)) return;
-
-        const valueNode = node.value as TSESTree.Expression;
-        const value = getStringValue(valueNode);
-        if (value === null) return;
-        if (isFalsePositiveValue(value)) return;
-        if (value.length < 8) return;
-        if (NON_SECRET_NAME_SUFFIXES.test(propName)) return;
-
-        context.report({
-          node: valueNode,
-          messageId: 'hardcodedSecret',
-          data: {
-            name: propName,
-            envName: toEnvVarName(propName),
-          },
-          fix: (fixer) =>
-            fixer.replaceText(
-              valueNode,
-              getProcessEnvAccessText(toEnvVarName(propName))
-            ),
-        });
+      // Class fields: class C { private apiKey = '…' }
+      PropertyDefinition(node) {
+        const key = keyName(node.key, node.computed);
+        if (key) check(key.name, node.value, key.quoted);
       },
     };
   },
 });
+
+/** Identifier key, or a string-literal key (`{ 'api_key': … }`, `o['api-key']`). */
+function keyName(key: TSESTree.Node, computed: boolean): { name: string; quoted: boolean } | null {
+  if (!computed && key.type === AST_NODE_TYPES.Identifier) return { name: key.name, quoted: false };
+  if (key.type === AST_NODE_TYPES.Literal && typeof key.value === 'string') return { name: key.value, quoted: true };
+  return null;
+}
+
+/** No whitespace, and a digit or enough length to be a generated value. */
+function looksLikeCredential(value: string): boolean {
+  return !/\s/.test(value) && (/\d/.test(value) || value.length >= 20);
+}
 
 function getStringValue(node: TSESTree.Expression): string | null {
   if (node.type === AST_NODE_TYPES.Literal && typeof node.value === 'string') {
