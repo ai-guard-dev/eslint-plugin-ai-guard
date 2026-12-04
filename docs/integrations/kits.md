@@ -102,7 +102,7 @@ Some rules read the project around the file, so they depend on where the linter 
 - `no-undeclared-import` reads every `package.json` up to the repository root.
 - `no-stale-api` and `no-unknown-export` read installed packages in `node_modules` and stay quiet when they can't tell.
 
-The full list, with options and examples, is in the [rules catalog](../rules/).
+The full list, with options and examples, is in the [rules catalog](../rules/README.md).
 
 ## Checking that changes don't weaken checks
 
