@@ -1,6 +1,6 @@
 ---
 name: check-packages
-description: Check npm packages with AI Guard before installing them. Catches names that do not exist (hallucinated packages), typosquats of popular packages, npm security placeholders, install scripts and releases published in the last day. Use before running npm install, pnpm add, yarn add, bun add or npx with a package you have not used in this project, and when asked whether a package is safe.
+description: Check npm or PyPI packages with AI Guard before installing them. Catches names that do not exist (hallucinated packages, or Python import names such as cv2), typosquats of popular packages, npm security placeholders, install scripts, yanked Python releases and releases published in the last day. Use before running npm install, pnpm add, yarn add, bun add, npx, pip install, uv add, uvx, poetry add or pipx with a package you have not used in this project, and when asked whether a package is safe.
 argument-hint: "<package> [package...]"
 ---
 
@@ -8,19 +8,25 @@ argument-hint: "<package> [package...]"
 
 Run this before you add a dependency, so a package name you made up or mistyped is never installed.
 
-Arguments: `$ARGUMENTS` (one or more package names, optionally with versions, such as `zod` or `left-pad@1.3.0`).
+Arguments: `$ARGUMENTS` (one or more package names, optionally with versions, such as `zod` or `left-pad@1.3.0`; for Python, `requests` or `django==5.1.4`).
 
 ## Run the check
 
 From the project root, with Bash (the user's normal permission prompt applies):
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.8 verify-deps <package> [package...] --json
+npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps <package> [package...] --json
+```
+
+For Python packages (pip, uv, Poetry, pipx), add `--pypi`:
+
+```bash
+npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps --pypi <package> [package...] --json
 ```
 
 If the project already has AI Guard installed, `npx ai-guard verify-deps <package> --json` is the same. Never run a bare `npx ai-guard` in a project without it: that name is an unrelated npm package.
 
-The check sends package names to `registry.npmjs.org`. Do not run it on private package names the user has not agreed to send there.
+The check sends package names to `registry.npmjs.org`, or to `pypi.org` with `--pypi`. Do not run it on private package names the user has not agreed to send there. Packages the project installs from a private registry or another Python index are skipped.
 
 ## Read the result
 
@@ -38,8 +44,8 @@ If the command fails (no network, registry error), say the package was not check
 
 ## Checking a whole change
 
-To check every dependency a change adds to `package.json` files:
+To check every dependency a change adds to `package.json`, `requirements*.txt`, `pyproject.toml` or `Pipfile`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.8 verify-deps --json
+npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps --json
 ```

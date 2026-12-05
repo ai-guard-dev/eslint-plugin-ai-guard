@@ -1,5 +1,5 @@
 'use strict';
-// PreToolUse (Bash, PowerShell): checks the npm packages in install commands before they run.
+// PreToolUse (Bash, PowerShell): checks the npm and PyPI packages in install commands before they run.
 // Off unless the plugin option "check_installs" is enabled (or AI_GUARD_CHECK_INSTALLS=1).
 // Every other command returns at once, without starting the AI Guard CLI.
 const fs = require('fs');
@@ -22,7 +22,7 @@ try {
 } catch {
   process.exit(0);
 }
-if (!/\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack)\b/.test(command)) process.exit(0);
+if (!/\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack|pip(?:\d+(?:\.\d+)?)?|uvx?|pipx|poetry|pdm|pipenv|rye)\b/.test(command)) process.exit(0);
 
 const cli = path.join(__dirname, '..', 'node_modules', 'eslint-plugin-ai-guard', 'dist', 'cli', 'hook.js');
 spawnSync(process.execPath, [cli, '--agent', 'claude', '--isolated', '--check-installs', '--bash-guard', 'off'], {

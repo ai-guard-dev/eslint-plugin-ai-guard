@@ -15,7 +15,7 @@ Arguments: `$ARGUMENTS` (passed to `protect`, for example `--agent all` or `--ch
 From the project root, with Bash:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.8 protect --dry-run $ARGUMENTS
+npx --yes eslint-plugin-ai-guard@1.4.10 protect --dry-run $ARGUMENTS
 ```
 
 Show the user the output. It lists:
@@ -32,10 +32,10 @@ Explain that the hooks run AI Guard from the project's own `node_modules`, are c
 If the user confirms, run the same command without `--dry-run`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.8 protect $ARGUMENTS
+npx --yes eslint-plugin-ai-guard@1.4.10 protect $ARGUMENTS
 ```
 
-Running it again changes nothing. Options: `--no-agent-hooks` (no agent hooks), `--no-git-hook` (no pre-commit gate), `--no-install`, `--check-installs` (also check npm packages before agents install them; sends package names to the npm registry).
+Running it again changes nothing. Options: `--no-agent-hooks` (no agent hooks), `--no-git-hook` (no pre-commit gate), `--no-install`, `--check-installs` (also check npm and PyPI packages before agents install them; sends package names to the npm registry or PyPI).
 
 ## 3. Report
 

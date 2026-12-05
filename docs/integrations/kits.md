@@ -7,7 +7,7 @@ This page is for authors of lint kits, shared configs and presets that want to s
 ```json
 {
   "dependencies": {
-    "eslint-plugin-ai-guard": "^1.4.8"
+    "eslint-plugin-ai-guard": "^1.4.10"
   }
 }
 ```

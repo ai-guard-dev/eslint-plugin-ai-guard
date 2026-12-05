@@ -18,7 +18,7 @@ Run it with Bash from the project root. Every command goes through the user's no
 - Otherwise use the pinned package. The TypeScript parser is included so `.ts` files are analyzed:
 
   ```bash
-  npx --yes -p eslint-plugin-ai-guard@1.4.8 -p @typescript-eslint/parser ai-guard <command>
+  npx --yes -p eslint-plugin-ai-guard@1.4.10 -p @typescript-eslint/parser ai-guard <command>
   ```
 
 Never run a bare `npx ai-guard` in a project that does not have AI Guard installed: that name resolves to an unrelated npm package.
