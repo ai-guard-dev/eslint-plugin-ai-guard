@@ -234,7 +234,7 @@ export class RegistryClient {
     }));
   }
 
-  private async request(url: string, retried = false, method: 'GET' | 'HEAD' = 'GET'): Promise<Response> {
+  protected async request(url: string, retried = false, method: 'GET' | 'HEAD' = 'GET'): Promise<Response> {
     let res: Response;
     try {
       res = await this.fetchImpl(url, {
@@ -264,7 +264,7 @@ export class RegistryClient {
     return res;
   }
 
-  private async json<T>(res: Response): Promise<T> {
+  protected async json<T>(res: Response): Promise<T> {
     try {
       return (await res.json()) as T;
     } catch {
@@ -301,7 +301,7 @@ export class RegistryClient {
     } catch { /* the cache is an optimisation */ }
   }
 
-  private cached<T>(key: string, load: () => Promise<{ value: T; ttl: number }>): Promise<T> {
+  protected cached<T>(key: string, load: () => Promise<{ value: T; ttl: number }>): Promise<T> {
     const existing = this.memo.get(key);
     if (existing) return existing as Promise<T>;
     const promise = (async (): Promise<T> => {

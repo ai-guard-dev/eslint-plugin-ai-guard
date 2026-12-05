@@ -101,10 +101,20 @@ export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
     category: 'suppression',
     remediation: 'Fix the type error. If a suppression is unavoidable, prefer `// @ts-expect-error <why>` on the single line instead of `@ts-ignore` or `@ts-nocheck`.',
   },
+  'ai-guard/integrity-py-suppression': {
+    title: 'Python lint, security or coverage suppression added',
+    category: 'suppression',
+    remediation: 'Fix the finding instead of suppressing it. If the suppression is intended, scope it to specific codes on one line and add a reason: `# noqa: E501  # long URL`, `# nosec B603  # input is a constant`.',
+  },
+  'ai-guard/integrity-py-type-suppression': {
+    title: 'Python type-check suppression added',
+    category: 'suppression',
+    remediation: 'Fix the type error. If a suppression is unavoidable, scope it to one error code on one line and say why: `# type: ignore[attr-defined]  # stub is missing`.',
+  },
   'ai-guard/integrity-test-skipped': {
     title: 'Test skipped',
     category: 'tests',
-    remediation: 'Remove `.skip`/`x` and fix the code or the test so it passes. If the skip is intended, link the tracking issue and accept it explicitly with `ai-guard integrity --accept`.',
+    remediation: 'Remove `.skip`/`x` (or `@pytest.mark.skip`/`xfail`, `pytest.skip()`, an early `return`) and fix the code or the test so it passes. If the skip is intended, link the tracking issue and accept it explicitly with `ai-guard integrity --accept`.',
   },
   'ai-guard/integrity-test-focused': {
     title: 'Focused test (.only) added',
@@ -156,6 +166,21 @@ export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
     category: 'config',
     remediation: 'Restore the compiler option and fix the type errors it reports.',
   },
+  'ai-guard/integrity-python-typecheck-weakened': {
+    title: 'Python type checking weakened (mypy, Pyright)',
+    category: 'config',
+    remediation: 'Restore the mypy or Pyright setting and fix the type errors it reports. Scope unavoidable exceptions to specific modules and error codes.',
+  },
+  'ai-guard/integrity-python-lint-config-weakened': {
+    title: 'Python linter configuration weakened (Ruff, Flake8, Pylint)',
+    category: 'config',
+    remediation: 'Restore the selected rules, threshold or exclusions. Fix the findings instead of ignoring the rule; scope unavoidable exceptions to specific files with a comment explaining why.',
+  },
+  'ai-guard/integrity-test-special-case': {
+    title: 'Code special-cases the test run (advisory)',
+    category: 'tests',
+    remediation: 'Make the code behave the same under test and in production. Inject the dependency or configuration the test needs instead of detecting the test runner, and never make objects compare equal to everything outside test helpers.',
+  },
   'ai-guard/integrity-coverage-weakened': {
     title: 'Coverage threshold lowered or removed',
     category: 'config',
@@ -164,7 +189,7 @@ export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
   'ai-guard/integrity-test-config-weakened': {
     title: 'Test configuration excludes or relaxes tests',
     category: 'config',
-    remediation: 'Restore the previous test configuration so the same tests run and failures still fail.',
+    remediation: 'Restore the previous test configuration (test runner config, pytest options, conftest.py hooks) so the same tests run and failures still fail.',
   },
   'ai-guard/integrity-verification-script-weakened': {
     title: 'Verification script weakened',
@@ -179,7 +204,7 @@ export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
   'ai-guard/integrity-git-hook-bypass': {
     title: 'Git hook bypassed or weakened',
     category: 'git-hooks',
-    remediation: 'Remove `--no-verify`/`HUSKY=0` and restore the hook commands; fix what the hook reports.',
+    remediation: 'Remove `--no-verify`/`HUSKY=0`/`SKIP=` and restore the hook commands (husky, pre-commit, lefthook); fix what the hook reports.',
   },
   'ai-guard/integrity-acceptance-added': {
     title: 'Integrity findings accepted (advisory)',

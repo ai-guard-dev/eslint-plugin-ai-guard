@@ -214,7 +214,7 @@ export function registerInitHooksCommand(program: Command): void {
     .description('Install AI Guard hooks for Claude Code, Cursor and Codex: findings after edits, a final check before the agent finishes, and a guard on risky shell commands')
     .option('--agent <list>', `Agents to configure: ${AGENTS.join(', ')}, or all (default: detected from .claude/, .cursor/, .codex/)`)
     .option('--dry-run', 'Show what would change without writing files')
-    .option('--check-installs', 'Also check npm packages before install commands run (uses the npm registry)')
+    .option('--check-installs', 'Also check npm and PyPI packages before install commands run (uses the npm registry and PyPI)')
     .option('--no-stop-hook', 'Skip the session-start snapshot and the finish gate')
     .option('--no-bash-guard', 'Skip the guard on `git commit --no-verify` / `HUSKY=0`')
     .action((opts: { agent?: string; dryRun?: boolean; checkInstalls?: boolean; stopHook?: boolean; bashGuard?: boolean }) => {
@@ -271,7 +271,7 @@ export function registerInitHooksCommand(program: Command): void {
       if (agents.includes('cursor')) {
         log.info('Cursor: findings arrive when the agent finishes (Cursor does not let file-edit hooks talk to the agent).');
       }
-      if (opts.checkInstalls) log.info('Package check on: install commands are checked on the npm registry first.');
+      if (opts.checkInstalls) log.info('Package check on: install commands are checked on npm or PyPI first.');
       if (opts.dryRun) log.print(`  ${chalk.yellow('Dry run: no files written.')}`);
       log.blank();
     });

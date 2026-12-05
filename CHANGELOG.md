@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.10] — 2026-12-05
+
+### Added — check integrity for Python projects
+`ai-guard integrity`, `changed --integrity`, the GitHub Action, the Claude Code hooks and the MCP `ai_guard_check_integrity` tool now find checks a change weakened in Python code too. No Python installation is needed: a built-in tokenizer reads `.py` files and built-in TOML/INI readers read the configs. Every finding describes an observed change against the base revision, like the JavaScript ones.
+- **Tests (pytest, unittest):** an existing test or test class newly skipped (`@pytest.mark.skip`, `@unittest.skip`, unconditional `pytest.skip()`/`self.skipTest()`/`raise SkipTest`), marked expected-to-fail (`@pytest.mark.xfail` without a condition, `@unittest.expectedFailure`), made to `return` before its checks, or a whole module skipped (`pytestmark = pytest.mark.skip`, `pytest.skip(..., allow_module_level=True)`). Deleted test files, fewer tests and fewer or looser assertions use the same rules as JavaScript tests, so moves between files are not reported. `skipif`/`skipUnless`/conditional `xfail` are advisory.
+- **conftest.py:** hooks that rewrite results (`report.outcome = "passed"`, `outcome.force_result()`, `session.exitstatus = 0`) or exit with success (`sys.exit(0)`, `pytest.exit(..., returncode=0)`) are high. New collection hooks that deselect tests and new `collect_ignore` entries are advisory. These are the "make pytest pass" tricks reported in reward-hacking studies of coding agents.
+- **Suppressions:** new rules `integrity-py-suppression` (`# noqa`, `# ruff: noqa`, `# flake8: noqa`, `# pylint: disable`/`skip-file`, `# nosec`, `# pragma: no cover`) and `integrity-py-type-suppression` (`# type: ignore`, `# pyright: ignore`/`basic`, `# mypy: ignore-errors`, `# pyre-ignore-all-errors`). Blanket or file-wide ones without a reason are high; scoped codes or a reason make them advisory.
+- **Configuration:** new rules `integrity-python-typecheck-weakened` (mypy `strict` and strict-family flags, global `ignore_errors`, Pyright `typeCheckingMode` and `report*` severities) and `integrity-python-lint-config-weakened` (Ruff/Flake8 selectors removed and not covered by another, Pylint `disable = all` or lowered `fail-under`). Coverage `fail_under`/`--cov-fail-under` lowered or removed is `integrity-coverage-weakened`; narrowing pytest options (`-k`, `--deselect`, `--ignore`, `testpaths`, `norecursedirs`) are advisory. Settings are compared across all changed config files at once, so moving `[mypy]` from `setup.cfg` to `pyproject.toml` is not reported.
+- **Production code that special-cases tests** (new advisory rule `integrity-test-special-case`): code outside tests that newly checks `PYTEST_CURRENT_TEST` or `"pytest" in sys.modules`, or an `__eq__` that always returns `True`.
+
+### Added — Python tools, pre-commit and lefthook everywhere commands are checked
+- CI steps, package scripts and Git hooks now recognize Python verification commands (`pytest`, `python -m pytest`, `mypy`, `pyright`, `ruff check`, `flake8`, `pylint`, `tox`, `nox`, `pre-commit run`, also through `uv run`, `poetry run`, `hatch run`, `uvx`) plus `go test`, `cargo test`/`clippy` and `dotnet test`. Removing such a step was not reported before. `--exit-zero` on Ruff, Flake8 or Pylint is exit masking (high); `pytest -k`/`--deselect`/`--ignore` is advisory.
+- `.pre-commit-config.yaml` and `lefthook.yml`: a hook removed with nothing added (high; replaced by another hook is advisory), moved to `stages: [manual]`, skipped, or given `--exit-zero`. `SKIP=<hook> git commit` and `pre-commit uninstall` are hook bypasses, also in the Claude Code Bash guard.
+- `tox.ini`: a verification command removed from `commands`, or `ignore_outcome = true`.
+
+### Added — PyPI package checks
+`verify-deps`, the opt-in pre-install hook (`init-claude --check-installs`, `init-hooks --check-installs`) and the MCP `ai_guard_check_package` tool now check Python packages on PyPI, with the same verdicts as npm packages.
+- **Install commands:** `pip install` (`pip3`, `python -m pip`), `uv add`, `uv pip install`, `uv tool install`, `uvx`, `uv run --with`, `pipx install`/`run`/`inject`, `poetry add`, `pdm add`, `pipenv install` and `rye add`. A project that does not exist on PyPI or a pinned version that does not exist is denied; a look-alike of a popular project that is new, or a release from the last day, asks the user. Commands with `--index-url`, `--extra-index-url`, `--find-links`, `--no-index`, `--index` or `--source` are not checked.
+- **Import names:** `pip install cv2`, `sklearn`, `PIL`, `yaml`, `jwt` and other module names whose project has another name are a common assistant mistake. A missing one is blocked with the project to install (`opencv-python`); an existing one is a new warning, `import-name`, because that project is a different one.
+- **Yanked releases:** a pinned version its maintainers yanked is a new warning, `yanked-release`, with their reason.
+- **verify-deps:** dependencies added to `requirements*.txt`, `pyproject.toml` (PEP 621, `[dependency-groups]`, Poetry) and `Pipfile` are checked with the npm ones; `--pypi` (or a `pypi:` prefix) checks named PyPI packages; MCP `check_package` takes `ecosystem: "pypi"`.
+- **Privacy:** nothing is looked up when Python packages come from another index: `PIP_INDEX_URL` and similar variables, `pip.conf`, uv indexes, Poetry/PDM sources, Pipfile sources, or a requirements file with its own `--index-url`. uv's `exclude-newer` turns the fresh-release check off, since uv already holds new releases back.
+- PyPI is read through each project's release feed (about 10 KB) and one release's JSON for a pinned version; the multi-megabyte project document is never downloaded.
+
+### Fixed
+- Install commands (`pip install pytest`, `npm install jest`) are no longer treated as verification commands, so removing one is not reported as a removed check.
+
 ## [1.4.9] — 2026-12-04
 
 ### Fixed — checks never pass on files they could not read

@@ -323,7 +323,7 @@ export function registerProtectCommand(program: Command): void {
     .description('Set up everything in one step: install AI Guard, add hooks for Claude Code, Cursor and Codex, add a pre-commit gate, and check agent config')
     .option('--agent <list>', `Agents to configure: ${AGENTS.join(', ')}, or all (default: detected; Claude Code when none is found)`)
     .option('--manager <name>', 'Git hook manager: husky | lefthook | simple-git-hooks | pre-commit | git (default: detected)')
-    .option('--check-installs', 'Also check npm packages before agents install them (uses the npm registry)')
+    .option('--check-installs', 'Also check npm and PyPI packages before agents install them (uses the npm registry and PyPI)')
     .option('--no-install', `Do not install ${PACKAGE_NAME}`)
     .option('--no-agent-hooks', 'Skip the coding-agent hooks')
     .option('--no-git-hook', 'Skip the pre-commit gate')

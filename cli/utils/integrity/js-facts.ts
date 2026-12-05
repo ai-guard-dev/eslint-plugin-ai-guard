@@ -32,6 +32,10 @@ export interface TestDecl {
   todo: boolean;
   conditional: boolean;
   parameterized: boolean;
+  /** Python: marked as expected to fail (xfail / expectedFailure); it runs, but failures no longer fail the run. */
+  xfail?: boolean;
+  /** Python: the body starts with a bare `return`, so nothing after it runs. */
+  earlyReturn?: boolean;
 }
 
 export interface JsFacts {

@@ -39,10 +39,12 @@ describe('canSkipQuickly', () => {
     expect(canSkipQuickly('codex', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls -la src' } })).toBe(true);
     expect(canSkipQuickly('cursor', { hook_event_name: 'beforeShellExecution', command: 'cat README.md' })).toBe(true);
     expect(canSkipQuickly('claude', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pwd' } })).toBe(true);
+    expect(canSkipQuickly('codex', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'python script.py --pipeline' } })).toBe(true);
   });
 
   it('never skips relevant commands or other events', () => {
-    for (const command of ['npm i lodash', 'git commit --no-verify -m x', 'HUSKY=0 git push', 'npx create-vite', 'bun add zod', 'npx ai-guard integrity --accept all']) {
+    for (const command of ['npm i lodash', 'git commit --no-verify -m x', 'HUSKY=0 git push', 'npx create-vite', 'bun add zod', 'npx ai-guard integrity --accept all',
+      'pip install requests', 'pip3.12 install x', 'python -m pip install x', 'uv add httpx', 'uvx ruff check', 'pipx run cowsay', 'poetry add x', 'pdm add x', 'pipenv install x', 'rye add x', 'pre-commit uninstall']) {
       expect(canSkipQuickly('codex', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } })).toBe(false);
       expect(new RegExp(CURSOR_SHELL_MATCHER, 'i').test(command)).toBe(true);
     }

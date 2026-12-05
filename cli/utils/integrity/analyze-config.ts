@@ -13,6 +13,7 @@ import {
   addedWeakeners,
   describeWeakener,
   isVerificationCommand,
+  parseVerification,
   verificationKey,
   verificationSegments,
 } from './commands.js';
@@ -24,6 +25,7 @@ import {
   type PathEntry,
   type Scalar,
 } from './config-values.js';
+import { classifyPyConfig, isLefthookConfig } from './py-config-parse.js';
 import type { FindingDraft } from './types.js';
 
 export interface TextPair {
@@ -44,7 +46,10 @@ export type ConfigKind =
   | 'workflow'
   | 'husky'
   | 'snapshot'
-  | 'baseline';
+  | 'baseline'
+  | 'py-config'
+  | 'pre-commit'
+  | 'lefthook';
 
 export function classifyConfig(repoPath: string, baselineName = '.ai-guard-baseline.json'): ConfigKind | null {
   const p = repoPath.replace(/\\/g, '/');
@@ -65,6 +70,9 @@ export function classifyConfig(repoPath: string, baselineName = '.ai-guard-basel
   if (/^(.*\/)?\.husky\/[^/_.][^/]*$/.test(p)) return 'husky';
   if (/\/__snapshots__\/[^/]+\.snap$/.test(p) || /^__snapshots__\/[^/]+\.snap$/.test(p)) return 'snapshot';
   if (base === baselineName) return 'baseline';
+  if (classifyPyConfig(p)) return 'py-config';
+  if (/^\.pre-commit-config\.ya?ml$/.test(base)) return 'pre-commit';
+  if (isLefthookConfig(p)) return 'lefthook';
   return null;
 }
 
@@ -396,7 +404,7 @@ function stringRecord(v: unknown): Record<string, string> {
   return out;
 }
 
-function compareCommands(file: string, label: string, keyPrefix: string, before: string, after: string, rule: string): FindingDraft[] {
+export function compareCommands(file: string, label: string, keyPrefix: string, before: string, after: string, rule: string): FindingDraft[] {
   const drafts: FindingDraft[] = [];
   for (const w of addedWeakeners(before, after)) {
     const isHookBypass = w.kind === 'no-verify' || w.kind === 'hooks-disabled';
@@ -411,9 +419,11 @@ function compareCommands(file: string, label: string, keyPrefix: string, before:
   }
   const afterSegs = verificationSegments(after);
   const afterKeys = new Set(afterSegs.map(verificationKey));
+  // Same tool and arguments behind a different runner (`npx vitest` → `pnpm exec vitest`) is unchanged.
+  const afterTails = new Set(afterSegs.map((s) => parseVerification(s).tail));
   const beforeSegs = verificationSegments(before);
   const removed = beforeSegs.filter((s) => !afterKeys.has(verificationKey(s)));
-  const changed = beforeSegs.filter((s) => afterKeys.has(verificationKey(s)) && !afterSegs.includes(s));
+  const changed = beforeSegs.filter((s) => afterKeys.has(verificationKey(s)) && !afterTails.has(parseVerification(s).tail));
   if (removed.length > 0) {
     const nothingLeft = afterSegs.length === 0;
     drafts.push({

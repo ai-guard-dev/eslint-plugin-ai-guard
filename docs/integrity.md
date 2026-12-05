@@ -5,11 +5,12 @@ description: Detect changes that weaken the checks a codebase relies on — new 
 
 # Check integrity
 
-Coding agents sometimes make a build pass by weakening the checks instead of fixing the code: they skip a failing test, add `eslint-disable`, lower a coverage threshold, or mark a CI step `continue-on-error`. **Check integrity** compares a change with a base revision and reports exactly which safeguards it weakened, where, and what changed.
+Coding agents sometimes make a build pass by weakening the checks instead of fixing the code: they skip a failing test, add `eslint-disable` or `# type: ignore`, lower a coverage threshold, make `conftest.py` report failures as passes, or mark a CI step `continue-on-error`. **Check integrity** compares a change with a base revision and reports exactly which safeguards it weakened, where, and what changed.
 
 - **Deterministic.** Static analysis of Git diffs, ASTs and config files. No network access, no model calls.
 - **Change-only.** Only weakenings introduced by the change are reported. Anything already present at the base is ignored.
 - **Objective.** Findings describe what changed. They never claim intent.
+- **JavaScript, TypeScript and Python.** Jest, Vitest, Mocha, Playwright, pytest and unittest tests; ESLint, Oxlint, TypeScript, Ruff, Flake8, Pylint, mypy, Pyright, coverage and test-runner configs; GitHub Actions, husky, pre-commit and lefthook. Python support needs no Python installation.
 
 ```bash
 npx ai-guard integrity                    # uncommitted + untracked changes vs HEAD
@@ -112,6 +113,19 @@ Tests are recognized from the AST, never by text search, so tests inside comment
 | `ai-guard/integrity-assertion-loosened` | Specific matchers (`toEqual`, `toHaveBeenCalledWith`, …) decreased while generic ones (`toBeTruthy`, `toBeDefined`, `expect.anything()`, …) increased |
 | `ai-guard/integrity-snapshot-update` | A Jest snapshot file had snapshots removed, or 3 or more rewritten |
 
+### Python (pytest, unittest)
+
+Python files are read by a built-in tokenizer that knows every string form, so a `# noqa` inside a string or `pytest.skip` in a docstring never counts. Test files are the ones pytest and unittest collect by default (`test_*.py`, `*_test.py`, `tests.py`, `test*.py` under `tests/`). Python tests use the same rules as JavaScript tests, so moves between files, deleted files and count reductions are judged the same way.
+
+| Rule | High when | Advisory when |
+|---|---|---|
+| `ai-guard/integrity-test-skipped` | An existing test or test class gets `@pytest.mark.skip`, `@pytest.mark.xfail` (no condition), `@unittest.skip`, `@unittest.expectedFailure`; an unconditional `pytest.skip()`, `pytest.xfail()`, `self.skipTest()` or `raise SkipTest` in its body; a bare `return` before its checks; the whole module skipped with `pytestmark = pytest.mark.skip` or `pytest.skip(..., allow_module_level=True)` | `skipif`, `skipIf`, `skipUnless`, `xfail(condition, …)`, a skip call inside an `if`; a new test added already skipped |
+| `ai-guard/integrity-test-count-reduced`, `-test-file-deleted`, `-assertions-reduced`, `-assertion-loosened` | As for JavaScript | As for JavaScript. Assertions are `assert` statements, `self.assert*()`, `assert_*()` helpers, `pytest.raises/warns` and Playwright `expect(...).to_*()`; bare `assert x`, `assertTrue`, `assertIsNotNone` and `assert_called()` are the generic ones |
+| `ai-guard/integrity-test-config-weakened` | `conftest.py` rewrites results (`report.outcome = "passed"`, `outcome.force_result(...)`, `session.exitstatus = 0`, `longrepr = None`) or exits with success (`sys.exit(0)`, `os._exit(0)`, `pytest.exit(..., returncode=0)`) | A new `pytest_collection_modifyitems` / `pytest_ignore_collect` hook, a collection hook that removes or skips items, new `collect_ignore` entries |
+| `ai-guard/integrity-py-suppression` | A new blanket `# noqa`, `# nosec`, `# pylint: disable=all`, or a file-wide `# ruff: noqa`, `# flake8: noqa`, `# pylint: skip-file`, module-level `# pylint: disable=…`, **without a reason** | Codes given (`# noqa: E501`, `# nosec B603`), a reason in the same comment (`# noqa  # re-exported`), `# pylint: disable` inside a block, `# pragma: no cover` |
+| `ai-guard/integrity-py-type-suppression` | A new bare `# type: ignore` or `# pyright: ignore` without a reason; file-wide `# type: ignore` (before any statement), `# mypy: ignore-errors`, `# pyright: basic`, `# pyre-ignore-all-errors` | An error code given (`# type: ignore[attr-defined]`), a reason, `# mypy: allow-untyped-defs`-style file flags |
+| `ai-guard/integrity-test-special-case` | — | Production code (not tests, `conftest.py` or files under `tests/`) newly checks `PYTEST_CURRENT_TEST`, `"pytest" in sys.modules` or `sys._called_from_test`, or defines an `__eq__` that always returns `True` |
+
 ### Configuration
 
 | Rule | Files | High when |
@@ -121,14 +135,19 @@ Tests are recognized from the AST, never by text search, so tests inside comment
 | `ai-guard/integrity-tsconfig-weakened` | `tsconfig*.json`, `jsconfig.json` (comments and trailing commas allowed) | `strict` or a strict-family option, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `checkJs`, `noEmitOnError` goes from true to false (or unset with no `extends`). *Advisory:* the value now comes from `extends`, `skipLibCheck` turned on, new `exclude` entries |
 | `ai-guard/integrity-coverage-weakened` | `jest.config.*`, `package.json#jest`, `vitest.config.*`, `vite.config.*`, `.nycrc*`, `.c8rc*`, `package.json#nyc`/`#c8` | A threshold (`lines`, `branches`, `functions`, `statements`) is lowered or removed; `check-coverage` turned off. *Advisory:* `collectCoverage`/`coverage.enabled` off, a config file with thresholds deleted |
 | `ai-guard/integrity-test-config-weakened` | Same files | *Advisory only:* `passWithNoTests` turned on; new `testPathIgnorePatterns` / `test.exclude` entries |
+| `ai-guard/integrity-coverage-weakened` (Python) | `pyproject.toml`, `setup.cfg`, `tox.ini`, `.coveragerc`, pytest `addopts` | `fail_under` or `--cov-fail-under` lowered or removed (moving it between the two is not a removal). *Advisory:* new `omit` / `exclude_lines` / `exclude_also` entries |
+| `ai-guard/integrity-test-config-weakened` (pytest) | `pyproject.toml`, `pytest.ini`, `setup.cfg`, `tox.ini` | *Advisory only:* `addopts` gains `-k`, `-m`, `--deselect`, `--ignore`, `--continue-on-collection-errors` or `--no-cov`; `testpaths` entries removed; new `norecursedirs`; `xfail_strict` turned off; `error` removed from `filterwarnings`; discovery patterns changed |
+| `ai-guard/integrity-python-typecheck-weakened` | mypy: `pyproject.toml`, `mypy.ini`, `setup.cfg`. Pyright: `pyproject.toml`, `pyrightconfig.json` | mypy `strict`, a strict-family flag (`disallow_untyped_defs`, `check_untyped_defs`, …), `strict_optional`, `warn_unreachable`… goes from true to false or unset; global `ignore_errors = true`; Pyright `typeCheckingMode` lowered (`strict` → `standard` → `basic` → `off`) or a `report*` rule lowered. *Advisory:* per-module overrides that ignore errors or relax flags, `ignore_missing_imports`, `disable_error_code`, `follow_imports = skip`, new excludes, paths removed from Pyright `strict` |
+| `ai-guard/integrity-python-lint-config-weakened` | Ruff: `pyproject.toml`, `ruff.toml`. Flake8: `.flake8`, `setup.cfg`, `tox.ini`. Pylint: `.pylintrc`, `pylintrc`, `pyproject.toml`, `setup.cfg` | A Ruff or Flake8 rule selector removed and not covered by another (`"S"` dropped while `"ALL"` stays is fine); Pylint `disable = all`; Pylint `fail-under` lowered. *Advisory:* new `ignore` / `extend-ignore`, per-file ignores, excludes, Pylint `disable` entries; a dropped selector when the Ruff config `extend`s another |
+| `ai-guard/integrity-ci-check-weakened` (tox) | `tox.ini` | A verification command removed from a `[testenv]` `commands`; `ignore_outcome = true` |
 | `ai-guard/integrity-verification-script-weakened` | `package.json` scripts | A `test`/`lint`/`typecheck`/`check`/`ci`… script removed, a verification command removed from it, or failures masked (`|| true`, `|| exit 0`, `; exit 0`, `set +e`). *Advisory:* `--passWithNoTests`, `--no-coverage`, new excludes |
-| `ai-guard/integrity-ci-check-weakened` | `.github/workflows/*.yml` | A step or job that ran tests/lint/type checks removed (and not moved to another job or workflow in the change), `continue-on-error: true`, `if: false`, exit masking added, `pull_request`/`push`/`merge_group` trigger removed. *Advisory:* other new `if:` conditions, new `paths-ignore`/`branches-ignore` filters |
-| `ai-guard/integrity-git-hook-bypass` | `package.json` scripts, `husky.hooks`, `simple-git-hooks`, `.husky/*` | `HUSKY=0`, `--no-verify`, `git commit -n` introduced; a hook removed, emptied of its checks, or made to `exit 0` first. *Advisory:* `lint-staged` config removed; `prepare` no longer installs husky |
+| `ai-guard/integrity-ci-check-weakened` | `.github/workflows/*.yml` | A step or job that ran tests/lint/type checks (JavaScript tools, `pytest`, `python -m pytest`, `mypy`, `pyright`, `ruff check`, `flake8`, `pylint`, `tox`, `nox`, `pre-commit run`, `go test`, `cargo test`/`clippy`, `dotnet test`, also through `uv run`/`poetry run`/`hatch run`/`uvx`) removed (and not moved to another job or workflow in the change), `continue-on-error: true`, `if: false`, exit masking added (including `--exit-zero` on Ruff, Flake8 or Pylint), `pull_request`/`push`/`merge_group` trigger removed. *Advisory:* `pytest -k`/`-m`/`--deselect`/`--ignore` added. *Advisory:* other new `if:` conditions, new `paths-ignore`/`branches-ignore` filters |
+| `ai-guard/integrity-git-hook-bypass` | `package.json` scripts, `husky.hooks`, `simple-git-hooks`, `.husky/*`, `.pre-commit-config.yaml`, `lefthook.yml` | `HUSKY=0`, `--no-verify`, `git commit -n`, `SKIP=<hook> git commit`, `pre-commit uninstall` introduced; a hook removed, emptied of its checks, or made to `exit 0` first; a pre-commit hook removed with nothing added, moved to `stages: [manual]`, or given `--exit-zero`; `default_stages: [manual]`; a lefthook command removed or `skip: true`. *Advisory:* `lint-staged` config removed; `prepare` no longer installs husky; a pre-commit hook replaced by another; new hook `exclude` patterns; new `ci.skip` entries |
 | `ai-guard/integrity-acceptance-added` | `.ai-guard-baseline.json` | *Advisory only:* the change accepts integrity findings |
 
-Verification commands are compared by tool invocation, not exact text: `npm test`, `npm run lint`, `vitest`, `tsc`, `npx ava`. A command that still runs with different arguments (`npm test` → `npm test -- test/browser.ts`), in the same script or anywhere in the workflow, is an **advisory** argument change, not a removal, because whether the new arguments cover the same tests cannot be decided statically. Removing a duplicate test whose exact title still runs is likewise advisory.
+Verification commands are compared by tool invocation, not exact text: `npm test`, `npm run lint`, `vitest`, `tsc`, `npx ava`, `pytest` (also `python -m pytest`, `uv run pytest`, `coverage run -m pytest`). Install commands (`pip install pytest`, `npm install jest`) are never verification commands. A command that still runs with different arguments (`npm test` → `npm test -- test/browser.ts`), in the same script or anywhere in the workflow, is an **advisory** argument change, not a removal, because whether the new arguments cover the same tests cannot be decided statically. Removing a duplicate test whose exact title still runs is likewise advisory.
 
-Config files are never executed. JavaScript configs are parsed and only literal values inside object literals are read. When a value is computed or inherited (`extends`, shared presets), the finding is advisory rather than a confirmed weakening.
+Config files are never executed. JavaScript configs are parsed and only literal values inside object literals are read. Python settings are compared across all changed config files together, so moving `[mypy]` from `setup.cfg` to `pyproject.toml` in one change is not reported. When a value is computed or inherited (`extends`, shared presets), the finding is advisory rather than a confirmed weakening.
 
 ---
 
@@ -175,11 +194,12 @@ The lint baseline (`ai-guard baseline --save`) and integrity acceptances live in
 
 ## Limitations
 
-- JavaScript/TypeScript tests only. Test helpers that wrap `it`/`describe` under other names (`const myTest = test.extend(...)`) are not recognized.
+- Test helpers that wrap `it`/`describe` under other names (`const myTest = test.extend(...)`) are not recognized. Python tests are found by pytest's and unittest's default naming; custom `python_files`/`python_functions` patterns are not applied.
+- Python analysis reads source text only: tests generated at runtime, markers applied by plugins, and settings in files the change did not touch are not seen. `noxfile.py` sessions are not analyzed.
 - Parameterized tests (`it.each`) count as one declaration on both sides.
 - Assertion signals count calls. They cannot judge whether a new assertion is as strong as the one it replaced, which is why they are advisory.
 - Workflow analysis covers GitHub Actions only (not GitLab CI, CircleCI, Azure Pipelines). Reusable workflows and composite actions are not followed.
 - ESLint config analysis reads literal rule entries. Severity coming from spread presets cannot be compared, so such changes are advisory.
-- Prettier, Biome and oxlint configuration files are not analyzed (their `biome-ignore`/`oxlint-disable` comments are not either).
+- Prettier, Biome and Black/isort configuration files are not analyzed (nor `biome-ignore` comments).
 - Files larger than 2 MiB, and more than 1,000 relevant changed files, are skipped and reported as analysis errors.
 - A file that cannot be parsed on either side is skipped and listed in `errors`, never guessed.

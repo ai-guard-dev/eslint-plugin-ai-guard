@@ -116,14 +116,14 @@ The per-edit integrity check covers the edited file: new suppressions, skipped o
 
 Off by default, because it uses the network. Turn it on with `npx ai-guard init-claude --check-installs` (it also updates an existing setup), with the plugin option **Check packages before install**, or with `AI_GUARD_CHECK_INSTALLS=1`.
 
-Before Claude runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pnpm dlx`, `npm create` and similar commands (Bash or PowerShell), AI Guard looks up each package on the npm registry:
+Before Claude runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pnpm dlx`, `npm create` and similar commands (Bash or PowerShell), AI Guard looks up each package on the npm registry. Python installs (`pip install`, `python -m pip install`, `uv add`, `uv pip install`, `uvx`, `pipx`, `poetry add`, `pdm add`, `pipenv install`, `rye add`) are looked up on PyPI, unless the project or the command uses another index:
 
 | Result | What happens |
 |---|---|
-| The package or version doesn't exist, or npm replaced it with a security placeholder | **Denied.** Claude sees why ("does not exist on npm … Did you mean `express`?") and fixes the name. Nothing is installed. |
+| The package or version doesn't exist, or npm replaced it with a security placeholder | **Denied.** Claude sees why ("does not exist on npm … Did you mean `express`?", or "`cv2` does not exist on PyPI … Install `opencv-python` instead") and fixes the name. Nothing is installed. |
 | A look-alike of a popular package, or an install script, on a new or rarely used package | **You are asked** to confirm, and Claude is told why. |
 | The version was published in the last 24 hours (`AI_GUARD_FRESH_HOURS`), and the package manager has no release cooldown that covers it | **You are asked**, with the setting that turns a cooldown on. If you decline, Claude installs the previous version or waits. |
-| A single warning (deprecated, new, rarely used) | The command runs; Claude gets a note. |
+| A single warning (deprecated, new, rarely used, a yanked Python release, a Python import name such as `jwt` instead of `pyjwt`) | The command runs; Claude gets a note. |
 | Clean, private-registry packages, `npx` for a locally installed tool, no network | Nothing; the command runs. |
 
 The checks are the same as [`verify-deps`](../cli/verify-deps.md). The hook gives up after 10 seconds and lets the command run.

@@ -92,7 +92,7 @@ All scan tools accept `preset`: `agent` (default), `recommended`, `strict`, or `
 | `ai_guard_verify_change` | One verdict before calling work done: introduced lint findings, weakened tests, agent-config issues | `{}` or `{"base":"main"}` |
 | `ai_guard_scan_agent_config` | Check CLAUDE.md, AGENTS.md, skills and MCP config before trusting them | `{"path":"."}` |
 | `ai_guard_fix` | Apply deterministic autofixes to one file; returns a diff, and writes only with `apply` | `{"path":"src/api.ts","apply":false}` |
-| `ai_guard_check_package` | Check npm packages before installing them: missing names, look-alikes of popular packages, new or rarely used packages, install scripts, deprecations, releases published in the last day | `{"packages":["lodash","react@18.3.1"]}` |
+| `ai_guard_check_package` | Check npm or PyPI packages before installing them: missing names, look-alikes of popular packages, new or rarely used packages, install scripts, deprecations, yanked Python releases, Python import names, releases published in the last day | `{"packages":["lodash","react@18.3.1"]}`, `{"packages":["requests","cv2"],"ecosystem":"pypi"}` |
 
 ### Inline directives
 
@@ -126,7 +126,7 @@ MCP scans never let `eslint-disable` comments hide findings (the `ignore` inline
 
 `ai_guard_scan_diff` also returns `testIntegrity` (set `testIntegrity: false` to skip it). A focused test makes the diff not clean.
 
-`ai_guard_check_package` is the only tool that uses the network: it looks packages up on `registry.npmjs.org` and `api.npmjs.org` (packages served by a private registry are skipped). Each package gets a `verdict`: `block` means do not install it (`similarTo` names the popular package it imitates), `warning` means mention it, `skipped` and `unchecked` mean it was not checked. `safeToInstall` is true only when every package was checked and none is blocked. See [verify-deps](cli/verify-deps.md) for what each check means.
+`ai_guard_check_package` is the only tool that uses the network: it looks packages up on `registry.npmjs.org` and `api.npmjs.org`, or on `pypi.org` with `"ecosystem": "pypi"` (packages served by a private registry or another Python index are skipped). Each package gets a `verdict`: `block` means do not install it (`similarTo` names the popular package it imitates), `warning` means mention it, `skipped` and `unchecked` mean it was not checked. `safeToInstall` is true only when every package was checked and none is blocked. See [verify-deps](cli/verify-deps.md) for what each check means.
 
 ### Diff semantics
 

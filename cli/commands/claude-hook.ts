@@ -23,7 +23,8 @@
  *    Asks for confirmation before commands that skip Git hooks
  *    (`git commit --no-verify`, `HUSKY=0 …`). With --check-installs (or
  *    AI_GUARD_CHECK_INSTALLS=1, or the plugin's check_installs option) it also
- *    checks the npm packages an install command would fetch: missing names are
+ *    checks the npm and PyPI packages an install command would fetch (npm, pnpm,
+ *    yarn, bun, pip, uv, pipx, Poetry, PDM, Pipenv, Rye): missing names are
  *    denied, suspicious packages ask the user, warnings go to Claude as context.
  *  SessionStart
  *    Snapshots the working tree as the session's integrity base, so changes
@@ -82,7 +83,7 @@ export interface HookOptions {
   lint?: (file: string) => Promise<RunResult>;
   /** Change verification (injectable for tests). */
   verify?: typeof verifyChange;
-  /** Check the npm packages in install commands before they run (network; opt-in). */
+  /** Check the npm and PyPI packages in install commands before they run (network; opt-in). */
   checkInstalls?: boolean;
   /** Registry client and timeouts for the install check (injectable for tests). */
   installGuard?: InstallGuardOptions;
@@ -621,7 +622,7 @@ export function registerClaudeHookCommand(program: Command): void {
     .option('--base <ref>', 'Compare integrity with merge-base(HEAD, <ref>) instead of the session start')
     .option('--bash-guard <mode>', 'Commands that skip Git hooks: ask (default) | deny | off', 'ask')
     .option('--isolated', 'Use the rules bundled with this CLI, for projects without AI Guard installed (Claude Code plugin)')
-    .option('--check-installs', 'PreToolUse: check the npm packages in install commands against the npm registry before they run')
+    .option('--check-installs', 'PreToolUse: check the packages in install commands (npm and Python installers) against npm or PyPI before they run')
     .option('--agent <name>', `Hook protocol of the calling agent: ${AGENTS.join(' | ')}`, 'claude')
     .action(async (opts: { file?: string; base?: string; bashGuard: string; isolated?: boolean; checkInstalls?: boolean; agent: string }) => {
       const cwd = process.cwd();

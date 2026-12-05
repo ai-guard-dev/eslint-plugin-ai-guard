@@ -1,5 +1,5 @@
 /**
- * Integrity engine — one deterministic analysis shared by the CLI
+ * Integrity engine (JavaScript, TypeScript, Python) — one deterministic analysis shared by the CLI
  * (`ai-guard integrity`, `ai-guard changed --integrity`), the GitHub Action,
  * the Claude Code hooks and the MCP server.
  *
@@ -28,6 +28,17 @@ import {
   type ConfigKind,
 } from './analyze-config.js';
 import { entriesFromAst, entriesFromValue, parseJsonc, parseYaml, type PathEntry } from './config-values.js';
+import { analyzePython, isPythonPath, pythonRole } from './py-facts.js';
+import {
+  analyzePyHarness,
+  analyzePyModuleSkip,
+  analyzePySpecialCases,
+  analyzePySuppressions,
+  toTestPair,
+  type PyFilePair,
+} from './analyze-py.js';
+import { analyzeLefthook, analyzePreCommit, analyzePyConfigs, readPySettings, type PyConfigSide } from './analyze-py-config.js';
+import { classifyPyConfig, parseToml } from './py-config-parse.js';
 import {
   IntegrityGitError,
   addedLinesForAll,
@@ -83,7 +94,7 @@ const SUPPRESSION_TEXT = /(?:es|ox)lint-(?:disable|enable)|\/\*\s*eslint\s|@ts-(
 
 interface Loaded {
   entry: ChangedEntry;
-  kinds: { js: boolean; config: ConfigKind | null };
+  kinds: { js: boolean; py: boolean; config: ConfigKind | null };
   baseText: string | null;
   headText: string | null;
 }
@@ -133,10 +144,11 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
       entry,
       kinds: {
         js: JS_TS_EXTENSIONS.has(path.posix.extname(entry.path).toLowerCase()) && !entry.path.split('/').includes('node_modules'),
+        py: isPythonPath(entry.path),
         config: classifyConfig(entry.path) ?? (entry.oldPath ? classifyConfig(entry.oldPath) : null),
       },
     }))
-    .filter((x) => x.kinds.js || x.kinds.config !== null);
+    .filter((x) => x.kinds.js || x.kinds.py || x.kinds.config !== null);
 
   const maxFiles = options.maxFiles ?? DEFAULT_MAX_FILES;
   if (relevant.length > maxFiles) {
@@ -213,12 +225,56 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
     drafts.push(...analyzeSuppressions(pair));
     if (isTest) testPairs.push(pair);
   }
+
+  // ── Python ─────────────────────────────────────────────────────────────────
+  for (const f of loaded.filter((l) => l.kinds.py)) {
+    // A test file renamed to or from a non-test name is read as tests on both
+    // sides, so its tests are compared instead of appearing deleted or added.
+    const role = pythonRole(f.entry.path);
+    const baseRole = f.entry.oldPath ? pythonRole(f.entry.oldPath) : role;
+    const isTest = role === 'test' || baseRole === 'test';
+    const pair: PyFilePair = {
+      path: f.entry.path,
+      status: f.entry.status,
+      base: f.baseText === null ? null : analyzePython(f.baseText, isTest ? 'test' : baseRole),
+      head: f.headText === null ? null : analyzePython(f.headText, isTest ? 'test' : role),
+      added: f.entry.status === 'A' ? null : (addedByPath.get(f.entry.path) ?? null),
+    };
+    drafts.push(...analyzePySuppressions(pair), ...analyzePyModuleSkip(pair), ...analyzePyHarness(pair), ...analyzePySpecialCases(pair));
+    if (isTest) testPairs.push(toTestPair(pair));
+  }
   drafts.push(...analyzeTests(testPairs, changeWide));
 
   // ── Configuration ──────────────────────────────────────────────────────────
   const workflowHeads = new Map<string, Set<string>>();
   for (const f of loaded.filter((l) => l.kinds.config === 'workflow')) {
     workflowHeads.set(f.entry.path, workflowVerificationCommands(f.headText, parseYaml));
+  }
+
+  // Python tool settings are compared across every changed config file at once.
+  const pySides: PyConfigSide[] = [];
+  for (const f of loaded.filter((l) => l.kinds.config === 'py-config')) {
+    const kind = classifyPyConfig(f.entry.path) ?? classifyPyConfig(f.entry.oldPath ?? '');
+    if (!kind) continue;
+    const read = (text: string | null, side: 'base' | 'head'): ReturnType<typeof readPySettings> | null | 'failed' => {
+      if (text === null) return null;
+      try { return readPySettings(kind, text); } catch (e) {
+        errors.push({ code: 'CONFIG_PARSE_ERROR', message: `${side}: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`, file: f.entry.path });
+        return 'failed';
+      }
+    };
+    const b = read(f.baseText, 'base');
+    const h = read(f.headText, 'head');
+    // An unreadable side cannot be compared; skip the file rather than guess.
+    if (b === 'failed' || h === 'failed') continue;
+    pySides.push({ file: f.entry.path, kind, base: b, head: h });
+  }
+  if (pySides.length > 0) {
+    try {
+      drafts.push(...analyzePyConfigs(pySides));
+    } catch (err) {
+      errors.push({ code: 'ANALYSIS_FAILED', message: err instanceof Error ? err.message : String(err), file: pySides[0].file });
+    }
   }
 
   for (const f of loaded.filter((l) => l.kinds.config !== null)) {
@@ -335,6 +391,18 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
         case 'snapshot':
           drafts.push(...analyzeSnapshot({ path: file, status: f.entry.status, baseText: f.baseText, headText: f.headText }));
           break;
+        case 'pre-commit':
+        case 'lefthook': {
+          const parse = (text: string | null, side: string): unknown | null | undefined => {
+            if (text === null) return null;
+            try { return /\.toml$/.test(file) ? parseToml(text) : parseYaml(text); } catch (e) { parseFailed(side, e); return undefined; }
+          };
+          const b = parse(f.baseText, 'base');
+          const h = parse(f.headText, 'head');
+          if (b === undefined || h === undefined) break;
+          drafts.push(...(kind === 'pre-commit' ? analyzePreCommit(file, b, h) : analyzeLefthook(file, b, h)));
+          break;
+        }
         case 'baseline': {
           if (f.headText === null) break;
           let b: unknown = null; let h: unknown;

@@ -14,6 +14,8 @@ export interface PackageRequest {
   spec: string | null;
   /** The argument or dependency entry as written. */
   raw: string;
+  /** Registry the package comes from (default npm). PyPI names are PEP 503 normalized. */
+  ecosystem?: 'npm' | 'pypi';
 }
 
 const NAME = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/i;

@@ -17,7 +17,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { parseInstallCommands } from './install-command.js';
+import { parseInstallCommands, parsePythonInstallCommands } from './install-command.js';
+import { assessPypiPackages, PypiClient, pypiLabel, readPypiIndexConfig, type PypiIndexConfig } from './pypi.js';
 import { ASK_DEP_CHECKS, assessPackages, FACT_DEP_CHECKS, type PackageAssessment } from './assess.js';
 import { cooldownTip, readReleaseCooldown, type ReleaseCooldown } from './cooldown.js';
 import { readRegistryConfig, type RegistryConfig } from './registry-config.js';
@@ -35,6 +36,10 @@ export interface InstallGuardOptions {
   freshHours?: number;
   /** Release cooldown in effect; by default read from the command's package manager configuration. */
   cooldown?: ReleaseCooldown | null;
+  /** PyPI client for Python installs (pip, uv, pipx, Poetry, PDM, Pipenv, Rye). */
+  pypiClient?: PypiClient;
+  /** Which index Python packages come from; by default read from the environment and configuration. */
+  pypiIndex?: PypiIndexConfig;
 }
 
 /** AI_GUARD_FRESH_HOURS, when it is a number of 0 or more. */
@@ -69,6 +74,7 @@ export function isInstalledLocally(cwd: string, name: string, bin?: string): boo
 }
 
 function label(req: PackageRequest): string {
+  if (req.ecosystem === 'pypi') return pypiLabel(req);
   return req.spec ? `${req.name}@${req.spec}` : req.name;
 }
 
@@ -92,12 +98,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 
 /** Check the packages a command installs or runs. Null: nothing to say. */
 export async function guardInstallCommand(command: string, cwd: string, options: InstallGuardOptions = {}): Promise<InstallGuardResult | null> {
-  const intents = parseInstallCommands(command);
-  if (intents.length === 0 || intents.some((i) => i.customRegistry)) return null;
+  const parsed = parseInstallCommands(command);
+  // A command that names another registry or index is not checked against the public one.
+  const intents = parsed.some((i) => i.customRegistry) ? [] : parsed;
+  const pyParsed = parsePythonInstallCommands(command);
+  const pyIntents = pyParsed.some((i) => i.customIndex) ? [] : pyParsed;
   const requests = intents.flatMap((intent) => (intent.kind === 'run'
     ? intent.packages.filter((p) => !isInstalledLocally(cwd, p.name, intent.bin))
     : intent.packages));
-  if (requests.length === 0) return null;
+  const pyRequests = pyIntents.flatMap((intent) => intent.packages);
+  if (requests.length === 0 && pyRequests.length === 0) return null;
 
   // The cooldown of the package manager that runs the install. Downloads to run
   // (npx, dlx) are not assumed to honour it.
@@ -107,16 +117,28 @@ export async function guardInstallCommand(command: string, cwd: string, options:
     ? options.cooldown
     : manager && intents.every((i) => i.kind === 'add') ? readReleaseCooldown(cwd, manager) : null;
 
-  const assessments = await withTimeout(assessPackages(requests, {
+  const freshHours = options.freshHours ?? freshHoursFromEnv();
+  const npmCheck = requests.length === 0 ? Promise.resolve([]) : assessPackages(requests, {
     client: options.client ?? new RegistryClient({ timeoutMs: 4000 }),
     registryConfig: options.registryConfig ?? readRegistryConfig(cwd),
     cwd,
     confirmRegistry: options.confirmRegistry,
     now: options.now,
-    freshHours: options.freshHours ?? freshHoursFromEnv(),
+    freshHours,
     cooldown,
-  }), options.timeoutMs ?? 10_000);
-  if (!assessments) return null;
+  });
+  const pyCheck = pyRequests.length === 0 ? Promise.resolve([]) : (async (): Promise<PackageAssessment[]> => {
+    const index = options.pypiIndex ?? readPypiIndexConfig(cwd);
+    return assessPypiPackages(pyRequests, {
+      client: options.pypiClient ?? new PypiClient({ timeoutMs: 4000 }),
+      index: pyIntents.some((i) => i.excludeNewer) ? { ...index, excludeNewer: true } : index,
+      now: options.now,
+      freshHours,
+    });
+  })();
+  const results = await withTimeout(Promise.all([npmCheck, pyCheck]), options.timeoutMs ?? 10_000);
+  if (!results) return null;
+  const assessments = [...results[0], ...results[1]];
 
   const facts = assessments.filter((a) => a.findings.some((f) => FACT_DEP_CHECKS.has(f.check)));
   const suspects = assessments.filter((a) => a.verdict === 'block' && !facts.includes(a));
@@ -134,8 +156,11 @@ export async function guardInstallCommand(command: string, cwd: string, options:
   if (suspects.length > 0 || fresh.length > 0) {
     const detail = [lines(suspects, isError), lines(fresh, isAsk)].filter((s) => s !== '').join('\n');
     const what = suspects.length > 0 ? 'a package that looks risky' : 'a release published in the last day';
-    const tip = fresh.length > 0 ? `\nTo have the package manager wait for new releases on every install, ${cooldownTip(manager)}.` : '';
-    const fallback = suspects.length > 0 ? 'use the package that was intended instead' : 'install the previous version (name@version) or wait';
+    // The cooldown tip is about npm-family package managers.
+    const npmFresh = fresh.some((a) => a.request.ecosystem !== 'pypi');
+    const tip = npmFresh ? `\nTo have the package manager wait for new releases on every install, ${cooldownTip(manager)}.` : '';
+    const pinHint = fresh.length > 0 && !npmFresh ? 'name==version' : 'name@version';
+    const fallback = suspects.length > 0 ? 'use the package that was intended instead' : `install the previous version (${pinHint}) or wait`;
     return {
       decision: 'ask',
       reason: `AI Guard: this command installs ${what}.\n${detail}${tip}\nRun it anyway?`,

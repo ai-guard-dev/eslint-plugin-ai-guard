@@ -1,12 +1,13 @@
 # verify-deps
 
-Checks npm packages before they are installed. AI assistants recommend packages that don't exist, and attackers register those names ("slopsquatting"). They also copy popular names with one changed letter ("typosquatting"). `verify-deps` looks each package up on the npm registry and flags the ones that don't look like what you meant.
+Checks npm and PyPI packages before they are installed. AI assistants recommend packages that don't exist, and attackers register those names ("slopsquatting"). They also copy popular names with one changed letter ("typosquatting"). `verify-deps` looks each package up on the npm registry or PyPI and flags the ones that don't look like what you meant. See [Python packages](#python-packages-pypi) for what is read and checked on PyPI.
 
 ```bash
 ai-guard verify-deps                    # dependencies added since HEAD
 ai-guard verify-deps --base main        # dependencies this branch adds
 ai-guard verify-deps lodash expresss    # packages you name
 ai-guard verify-deps --all              # every dependency in the repository
+ai-guard verify-deps --pypi requests    # PyPI packages you name (or pypi:requests)
 ```
 
 | Option | Description |
@@ -14,11 +15,12 @@ ai-guard verify-deps --all              # every dependency in the repository
 | `--base <ref>` | Check dependencies added since the merge-base with this ref |
 | `--staged` | Check dependencies added in staged changes |
 | `--all` | Check every dependency, not only added ones |
+| `--pypi` | Packages named on the command line are PyPI packages (or prefix each with `pypi:`) |
 | `--json` | Output the report as JSON |
 | `--sarif`, `--sarif-output <file>` | SARIF 2.1.0 output (`automationDetails.id: "ai-guard-deps"`) |
 | `--fail-on <level>` | Exit 1 on `error` (default), `warning`, or `none` |
 | `--min-age <days>` | Packages first published fewer days ago count as new (default 30) |
-| `--min-downloads <count>` | Fewer weekly downloads count as rarely used (default 100) |
+| `--min-downloads <count>` | Fewer weekly downloads count as rarely used (default 100; npm only) |
 | `--fresh-hours <hours>` | Versions published fewer hours ago are fresh releases (default 24; `0` turns the check off) |
 
 **Exit codes:** `0` nothing at the `--fail-on` level, `1` findings at that level, `2` some packages could not be checked (no network, rate limit) or Git failed. A check that didn't run is never a pass.
@@ -37,17 +39,27 @@ Packages from a **private registry are skipped**, so their names are never sent 
 
 Well-known packages (the 5,000 most downloaded, bundled with AI Guard) need one small request each, plus a `HEAD` request for the tarball's publish time. Others need the package document and its download count.
 
+## Python packages (PyPI)
+
+Python dependencies are read from `requirements*.txt` (and `.in`, and `*.txt` under a `requirements/` folder), `pyproject.toml` (`[project]` `dependencies` and `optional-dependencies`, `[dependency-groups]`, `[tool.uv] dev-dependencies`, Poetry's dependency tables) and `Pipfile` (`[packages]`, `[dev-packages]`). Names are compared in their [PEP 503](https://peps.python.org/pep-0503/) form, so `Python_Dateutil` and `python-dateutil` are the same package. Path, URL, VCS and workspace entries are not checked, nor names listed in `[tool.uv.sources]`.
+
+Requests go to `pypi.org`: the project's release feed (`/rss/project/<name>/releases.xml`, about 10 KB, its 40 newest releases with publish times) and, for a pinned version, that release's JSON. The full project JSON is never downloaded. PyPI publishes no download counts or install-script flags, so `low-downloads`, `install-script*`, `security-holding` and `deprecated` do not apply; [`import-name`](#import-name) and [`yanked-release`](#yanked-release) are Python-only. A project with 40 or more releases has an unknown first-release date and is never reported as new.
+
+**Other indexes are skipped.** When Python packages come from somewhere other than PyPI, nothing is looked up, so private names never reach PyPI. AI Guard reads `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL`, `PIP_FIND_LINKS`, `PIP_NO_INDEX`, the `UV_INDEX*`/`UV_FIND_LINKS` variables, `PIPENV_PYPI_MIRROR` and `PDM_PYPI_URL`; `pip.conf`/`pip.ini` (`PIP_CONFIG_FILE`, virtual environment, user, system); `[[tool.uv.index]]` and `index-url` settings in `pyproject.toml` and `uv.toml`; `[[tool.poetry.source]]`; `[[tool.pdm.source]]`; `[[source]]` in `Pipfile`. A requirements file with its own `--index-url`, `--extra-index-url`, `--find-links` or `--no-index` reports its entries as skipped. An index URL that points at pypi.org counts as PyPI.
+
+**Pinned versions** (`==2.31`) follow PEP 440: `2.31` matches the release `2.31.0`. Ranges (`>=2`, `~=1.4`) are not resolved, so they never trigger `version-not-found` or `fresh-release`. An unpinned install is checked against the newest stable release, as pip picks it; a yanked newest release is skipped, as pip does. uv's `exclude-newer` (in `pyproject.toml`, `uv.toml`, `UV_EXCLUDE_NEWER` or `--exclude-newer`) already holds new releases back, so `fresh-release` is skipped when it is set.
+
 ## Blocking checks
 
 Facts, or combinations that match how malicious packages look. They exit 1 by default.
 
 ### package-not-found
 
-The package doesn't exist on npm. Assistants invent plausible names, the same ones again and again, and anyone can register one later with malicious code. If the name resembles a popular package, the message suggests it.
+The package doesn't exist on npm or PyPI. Assistants invent plausible names, the same ones again and again, and anyone can register one later with malicious code. If the name resembles a popular package, the message suggests it. On PyPI, assistants also use the import name instead of the project name (`pip install cv2`, `PIL`, `yaml`); the message then names the project to install (`opencv-python`, `pillow`, `pyyaml`).
 
 ### version-not-found
 
-The exact version or dist-tag doesn't exist. Ranges such as `^4.0.0` aren't resolved, so they never trigger this.
+The exact version or dist-tag (npm), or the `==` pinned version (PyPI), doesn't exist. Ranges such as `^4.0.0` or `>=2` aren't resolved, so they never trigger this.
 
 ### security-holding
 
@@ -68,6 +80,14 @@ One signal on its own. Plenty of good packages have one. Add `--fail-on warning`
 ### lookalike-name
 
 The name resembles a popular package, but the package is established. Reported only below 10,000 weekly downloads, or, when download counts are unavailable, for packages younger than a year.
+
+### import-name
+
+PyPI only. The name is the module name of a well-known project published under another name, and a project with this name exists: `jwt` (the module comes from `pyjwt`), `sklearn` (`scikit-learn`), `attr` (`attrs`), `serial` (`pyserial`), `docx` (`python-docx`). The project with the module's name is a different one; some are abandoned, placeholders, or unrelated code. When no project has the name, the result is `package-not-found` instead.
+
+### yanked-release
+
+PyPI only. The pinned version was yanked by its maintainers, with their reason when they gave one. pip never picks a yanked release for a range, only for an exact pin, so this is reported for pins only.
 
 ### new-package
 
@@ -106,8 +126,8 @@ The package manager is taken from `packageManager` in `package.json`, then from 
 
 ## In Claude Code and MCP
 
-- **Hook:** `ai-guard init-claude --check-installs` adds a check before Claude runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pnpm dlx` or `npm create`. It is off by default. Missing names are blocked and Claude is told why; look-alikes, unknown install scripts and releases from the last day ask you first. `AI_GUARD_FRESH_HOURS` changes the window for the hook (`0` turns it off). The cooldown is read for the package manager that runs the install; `npx` and `dlx` downloads are not assumed to honour it. See [Claude Code integration](../integrations/claude-code.md#package-check-before-install).
-- **MCP tool:** `ai_guard_check_package` lets an agent check packages before it adds them (`freshHours` sets the window). A fresh release makes `safeToInstall` false. See [MCP server](../mcp-server.md).
+- **Hook:** `ai-guard init-claude --check-installs` adds a check before Claude runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pnpm dlx` or `npm create`, and the Python installers: `pip install` (also `pip3`, `python -m pip`), `uv add`, `uv pip install`, `uv tool install`, `uvx`, `uv run --with`, `pipx install`/`run`/`inject`, `poetry add`, `pdm add`, `pipenv install` and `rye add`. A command with `--index-url`, `--extra-index-url`, `--find-links`, `--no-index`, `--index` or `--source` is not checked. It is off by default. Missing names are blocked and Claude is told why; look-alikes, unknown install scripts and releases from the last day ask you first. `AI_GUARD_FRESH_HOURS` changes the window for the hook (`0` turns it off). The cooldown is read for the package manager that runs the install; `npx` and `dlx` downloads are not assumed to honour it. See [Claude Code integration](../integrations/claude-code.md#package-check-before-install).
+- **MCP tool:** `ai_guard_check_package` lets an agent check packages before it adds them (`freshHours` sets the window; `ecosystem: "pypi"` checks Python packages). A fresh release makes `safeToInstall` false. See [MCP server](../mcp-server.md).
 
 ## GitHub Actions
 

@@ -1,17 +1,19 @@
 /**
  * verify-deps.ts — ai-guard verify-deps command.
  *
- * Checks npm packages against the registry before they are installed: the
- * dependencies a change adds to package.json (default), every declared
- * dependency (--all), or packages named on the command line. Contacts
- * registry.npmjs.org and api.npmjs.org; packages from private registries are
- * skipped.
+ * Checks npm and PyPI packages against their registry before they are
+ * installed: the dependencies a change adds to package.json, requirements
+ * files, pyproject.toml or Pipfile (default), every declared dependency
+ * (--all), or packages named on the command line. Contacts registry.npmjs.org
+ * and api.npmjs.org, and pypi.org; packages from private registries or other
+ * Python indexes are skipped.
  *
  * Usage:
  *   ai-guard verify-deps                 # dependencies added since HEAD
  *   ai-guard verify-deps --base main     # dependencies this branch adds
  *   ai-guard verify-deps lodash expresss # check named packages
  *   ai-guard verify-deps --all           # every dependency
+ *   ai-guard verify-deps --pypi requests # check named PyPI packages (or pypi:requests)
  */
 
 import type { Command } from 'commander';
@@ -46,7 +48,7 @@ function heading(report: DepsReport): string {
 }
 
 function printItem(item: DepsReportItem): void {
-  const label = item.spec ? `${item.name}@${item.spec}` : item.name;
+  const label = !item.spec ? item.name : item.ecosystem === 'pypi' ? (/^[<>=!~]/.test(item.spec) ? `${item.name}${item.spec}` : `${item.name}==${item.spec}`) : `${item.name}@${item.spec}`;
   const where = chalk.gray(String(item.line ?? '').padEnd(5));
   if (item.verdict === 'skipped' || item.verdict === 'unchecked') {
     const tag = item.verdict === 'skipped' ? chalk.gray('skip ') : chalk.red('fail ');
@@ -63,7 +65,7 @@ function printReport(report: DepsReport): void {
   log.print(heading(report));
   log.blank();
   if (report.packages.length === 0) {
-    log.info(report.mode === 'added' ? 'No npm dependencies were added.' : 'No npm dependencies to check.');
+    log.info(report.mode === 'added' ? 'No npm or Python dependencies were added.' : 'No npm or Python dependencies to check.');
   } else {
     const noisy = report.packages.filter((p) => p.findings.length > 0 || p.verdict === 'skipped' || p.verdict === 'unchecked');
     let current: string | null | undefined;
@@ -79,8 +81,8 @@ function printReport(report: DepsReport): void {
   }
   for (const e of report.errors) log.warn(e.message);
   // The cooldown tip is shown when it is relevant: a fresh release was found, or every dependency was checked.
-  const fresh = report.packages.some((p) => p.findings.some((f) => f.check === 'fresh-release'));
-  if (report.cooldownTip && (fresh || report.mode === 'all')) {
+  const fresh = report.packages.some((p) => p.ecosystem === 'npm' && p.findings.some((f) => f.check === 'fresh-release'));
+  if (report.cooldownTip && (fresh || (report.mode === 'all' && report.packages.some((p) => p.ecosystem === 'npm')))) {
     log.blank();
     log.info(`No release cooldown is configured. To have the package manager wait a day before installing new releases, ${report.cooldownTip}.`);
   }
@@ -96,10 +98,11 @@ function positiveInt(value: string, name: string): number {
 export function registerVerifyDepsCommand(program: Command): void {
   program
     .command('verify-deps [packages...]')
-    .description('Check npm packages before they are installed: the dependencies a change adds, or packages you name. Flags names that do not exist, look-alikes of popular packages, new or rarely used packages, install scripts, deprecations and releases published in the last day. Uses the npm registry.')
+    .description('Check npm and PyPI packages before they are installed: the dependencies a change adds (package.json, requirements files, pyproject.toml, Pipfile), or packages you name. Flags names that do not exist, look-alikes of popular packages, new or rarely used packages, install scripts, deprecations, yanked Python releases and releases published in the last day. Uses the npm registry and PyPI.')
     .option('--base <ref>', 'Check dependencies added since the merge-base with this ref')
     .option('--staged', 'Check dependencies added in staged changes')
     .option('--all', 'Check every dependency in the repository, not only added ones')
+    .option('--pypi', 'Named packages are PyPI packages (or prefix each with pypi:)')
     .option('--json', 'Output the report as JSON')
     .option('--sarif', `Output SARIF 2.1.0 (automationDetails.id "${DEPS_AUTOMATION_ID}")`)
     .option('--sarif-output <file>', 'Write SARIF to this file')
@@ -107,7 +110,7 @@ export function registerVerifyDepsCommand(program: Command): void {
     .option('--min-age <days>', `Packages first published fewer days ago count as new (default ${DEFAULT_MIN_AGE_DAYS})`)
     .option('--min-downloads <count>', `Fewer weekly downloads count as rarely used (default ${DEFAULT_MIN_WEEKLY_DOWNLOADS})`)
     .option('--fresh-hours <hours>', `Versions published fewer hours ago are fresh releases (default ${DEFAULT_FRESH_HOURS}; 0 turns the check off)`)
-    .action(async (packages: string[], opts: { base?: string; staged?: boolean; all?: boolean; json?: boolean; sarif?: boolean; sarifOutput?: string; failOn: string; minAge?: string; minDownloads?: string; freshHours?: string }) => {
+    .action(async (packages: string[], opts: { base?: string; staged?: boolean; all?: boolean; pypi?: boolean; json?: boolean; sarif?: boolean; sarifOutput?: string; failOn: string; minAge?: string; minDownloads?: string; freshHours?: string }) => {
       if (!['error', 'errors', 'warning', 'warnings', 'any', 'none'].includes(opts.failOn)) {
         log.error(`Unknown --fail-on level '${opts.failOn}'. Use error, warning or none.`);
         process.exit(2);
@@ -131,7 +134,7 @@ export function registerVerifyDepsCommand(program: Command): void {
         return;
       }
 
-      const report = await verifyDeps({ cwd: process.cwd(), base: opts.base, staged: opts.staged, all: opts.all, packages, minAgeDays, minWeeklyDownloads, freshHours });
+      const report = await verifyDeps({ cwd: process.cwd(), base: opts.base, staged: opts.staged, all: opts.all, packages, pypi: opts.pypi, minAgeDays, minWeeklyDownloads, freshHours });
       const exitCode = depsExitCode(report, opts.failOn);
       const machineOutput = opts.json || (opts.sarif && !opts.sarifOutput);
 

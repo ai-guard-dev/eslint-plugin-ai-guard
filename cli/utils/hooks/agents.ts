@@ -72,11 +72,11 @@ export function patchedFiles(patch: string): string[] {
   return [...new Set(files)];
 }
 
-/** Shell commands worth a full check: package managers, Git, AI Guard itself, HUSKY=0. */
-const RELEVANT_COMMAND = /\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack|git|ai-guard)\b|HUSKY\s*=/i;
+/** Shell commands worth a full check: package managers (npm and Python), Git, Git hook managers, AI Guard itself, HUSKY=0. */
+const RELEVANT_COMMAND = /\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack|pip(?:\d+(?:\.\d+)?)?|uvx?|pipx|poetry|pdm|pipenv|rye|git|pre-commit|lefthook|ai-guard)\b|HUSKY\s*=/i;
 
 /** Cursor matcher with the same meaning, so Cursor does not start the hook for other commands. */
-export const CURSOR_SHELL_MATCHER = '\\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack|git|ai-guard)\\b|HUSKY\\s*=';
+export const CURSOR_SHELL_MATCHER = '\\b(?:npm|npx|pnpm|pnpx|yarn|bun|bunx|corepack|pip(?:\\d+(?:\\.\\d+)?)?|uvx?|pipx|poetry|pdm|pipenv|rye|git|pre-commit|lefthook|ai-guard)\\b|HUSKY\\s*=';
 
 function shellCommandOf(agent: AgentName, raw: Record<string, unknown>): string | undefined {
   if (agent === 'cursor') return str(raw.command);

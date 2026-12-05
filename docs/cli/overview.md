@@ -37,7 +37,7 @@ ai-guard run
 | `changed` | Scan only changed files (`--integrity` adds check integrity) | Pull requests and CI |
 | [`integrity`](../integrity.md) | Detect changes that weaken checks vs a base revision | Before merging agent-written changes |
 | [`verify`](verify.md) | One verdict for the current change | Before calling work done or merging |
-| [`verify-deps`](verify-deps.md) | Check npm packages before they are installed | When a change adds dependencies |
+| [`verify-deps`](verify-deps.md) | Check npm and PyPI packages before they are installed | When a change adds dependencies |
 | [`init-hooks`](../integrations/agents.md) | Hooks for Claude Code, Cursor and Codex | Once per project |
 | [`init-git-hook`](../integrations/git-hook.md) | Pre-commit gate running `verify --staged` | Once per project |
 | [`init-oxlint`](../integrations/oxlint.md) | Run AI Guard in Oxlint | Projects that lint with Oxlint |

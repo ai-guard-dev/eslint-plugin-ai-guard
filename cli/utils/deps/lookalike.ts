@@ -76,8 +76,18 @@ const MIN_EDIT_LENGTH = 5;
 const SUFFIXES = ['-js', '.js', 'js', '-node', '-npm'];
 const PREFIXES = ['node-', 'js-'];
 
+export interface LookalikeAffixes {
+  prefixes: readonly string[];
+  suffixes: readonly string[];
+}
+
+const NPM_AFFIXES: LookalikeAffixes = { prefixes: PREFIXES, suffixes: SUFFIXES };
+
+/** Filler affixes on PyPI: `python-requests`, `requests-py`, `pyrequests`. */
+export const PYPI_AFFIXES: LookalikeAffixes = { prefixes: ['python-', 'python3-', 'py-', 'py'], suffixes: ['-python', '-py', 'py', '-python3', '3'] };
+
 /** The popular package `name` imitates, or null. Prefers the most downloaded match. */
-export function findLookalike(name: string, index: PopularIndex = popularIndex()): string | null {
+export function findLookalike(name: string, index: PopularIndex = popularIndex(), affixes: LookalikeAffixes = NPM_AFFIXES): string | null {
   const lower = name.toLowerCase();
   if (index.has(name) || index.has(lower)) return null;
   const matches: string[] = [];
@@ -93,13 +103,13 @@ export function findLookalike(name: string, index: PopularIndex = popularIndex()
     }
   }
 
-  for (const suffix of SUFFIXES) {
+  for (const suffix of affixes.suffixes) {
     if (lower.endsWith(suffix)) {
       const base = lower.slice(0, -suffix.length);
       if (base.length >= 4 && index.has(base)) matches.push(base);
     }
   }
-  for (const prefix of PREFIXES) {
+  for (const prefix of affixes.prefixes) {
     if (lower.startsWith(prefix)) {
       const base = lower.slice(prefix.length);
       if (base.length >= 4 && index.has(base)) matches.push(base);

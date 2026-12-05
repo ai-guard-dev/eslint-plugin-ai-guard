@@ -39,7 +39,7 @@ When none is found it sets up Claude Code. Choose explicitly with `--agent curso
 |---|---|
 | `--agent <list>` | `claude`, `codex`, `cursor`, or `all` (default: detected) |
 | `--manager <name>` | Git hook manager: `husky`, `lefthook`, `simple-git-hooks`, `pre-commit`, `git` (default: detected) |
-| `--check-installs` | Also check npm packages before agents install them (uses the npm registry) |
+| `--check-installs` | Also check npm and PyPI packages before agents install them (uses the npm registry and PyPI) |
 | `--no-install` | Do not install anything |
 | `--no-agent-hooks` | Skip the agent hooks |
 | `--no-git-hook` | Skip the pre-commit gate |

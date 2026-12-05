@@ -193,7 +193,7 @@ export function registerInitClaudeCommand(program: Command): void {
     .option('--local', 'Write to .claude/settings.local.json instead of settings.json')
     .option('--no-stop-hook', 'Do not register the SessionStart/Stop check-integrity hooks')
     .option('--no-bash-guard', 'Do not register the PreToolUse guard for `git commit --no-verify` / `HUSKY=0`')
-    .option('--check-installs', 'Also check the npm packages in install commands (npm, pnpm, yarn, bun, npx) against the npm registry before they run')
+    .option('--check-installs', 'Also check the packages in install commands (npm, pnpm, yarn, bun, npx; pip, uv, uvx, pipx, Poetry, PDM, Pipenv, Rye) against npm or PyPI before they run')
     .action((opts: { dryRun?: boolean; local?: boolean; stopHook?: boolean; bashGuard?: boolean; checkInstalls?: boolean }) => {
       const cwd = process.cwd();
       const isDryRun = opts.dryRun === true;
@@ -305,7 +305,7 @@ export function registerInitClaudeCommand(program: Command): void {
       log.info('PostToolUse: after Claude edits a file, findings and weakened checks are sent back to Claude.');
       if (opts.stopHook !== false) log.info('Stop: before Claude finishes, newly weakened checks (skips, suppressions, config downgrades) and problems the session introduced (placeholder code, agent-config issues) block once.');
       if (opts.bashGuard !== false) log.info('PreToolUse: commands that skip Git hooks (--no-verify, HUSKY=0) ask for confirmation.');
-      if (opts.checkInstalls === true) log.info('PreToolUse: packages in install commands are checked on the npm registry first. Missing names are blocked; suspicious packages ask you.');
+      if (opts.checkInstalls === true) log.info('PreToolUse: packages in install commands are checked on npm or PyPI first. Missing names are blocked; suspicious packages ask you.');
       log.blank();
       log.print(`  ${chalk.gray('Rules on every edit (agent preset):')}`);
       for (const rule of Object.keys(AGENT_RULES)) {

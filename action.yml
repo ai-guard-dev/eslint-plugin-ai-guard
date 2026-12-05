@@ -70,7 +70,7 @@ inputs:
     required: false
 
   integrity:
-    description: 'Check integrity — detect changes that weaken checks (new suppressions, skipped/removed tests, lowered ESLint/TypeScript/coverage settings, removed CI steps): off | report | enforce. "enforce" fails on high-confidence findings even when fail-on is none. Requires changed-only and full history (actions/checkout fetch-depth: 0). Requires eslint-plugin-ai-guard >= 1.4.3.'
+    description: 'Check integrity — detect changes that weaken checks (new suppressions, skipped/removed tests, lowered ESLint/TypeScript/coverage settings, removed CI steps — JavaScript, TypeScript and Python): off | report | enforce. "enforce" fails on high-confidence findings even when fail-on is none. Requires changed-only and full history (actions/checkout fetch-depth: 0). Requires eslint-plugin-ai-guard >= 1.4.3.'
     default: 'off'
     required: false
 

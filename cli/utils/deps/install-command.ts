@@ -13,6 +13,7 @@
  */
 
 import { initializerPackage, parsePackageArg, type PackageRequest } from './package-spec.js';
+import { parsePythonRequirement, parsePythonToolArg } from './pypi.js';
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
@@ -285,6 +286,51 @@ function executable(token: string): string {
 const PREFIX_COMMANDS = new Set(['sudo', 'env', 'time', 'nohup', 'command', 'exec', 'nice', 'doas']);
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 
+interface ResolvedSegment {
+  exe: string;
+  rest: Token[];
+  /** Environment assignments in front of the command (`NAME=value`). */
+  env: string[];
+}
+
+/**
+ * The commands a shell command runs, with environment assignments, wrappers
+ * (sudo, env, time...) and redirections removed, and `sh -c "..."` scripts
+ * expanded.
+ */
+function resolveSegments(command: string, depth: number): ResolvedSegment[] {
+  return tokenize(command).flatMap((raw) => {
+    let tokens = withoutRedirections(raw);
+    const env: string[] = [];
+    for (;;) {
+      const first = tokens[0];
+      if (!first) return [];
+      if (ENV_ASSIGNMENT.test(first.value)) {
+        env.push(first.value);
+        tokens = tokens.slice(1);
+        continue;
+      }
+      const exe = executable(first.value);
+      if (!PREFIX_COMMANDS.has(exe)) break;
+      tokens = tokens.slice(1);
+      while (tokens[0]?.value.startsWith('-')) {
+        const opt = tokens[0].value;
+        tokens = tokens.slice(1);
+        if ((exe === 'sudo' || exe === 'doas') && (opt === '-u' || opt === '-g' || opt === '-C')) tokens = tokens.slice(1);
+        if (exe === 'nice' && opt === '-n') tokens = tokens.slice(1);
+      }
+    }
+    const exe = executable(tokens[0].value);
+    const rest = tokens.slice(1);
+    if (SHELLS.has(exe)) {
+      const flagIndex = rest.findIndex((t) => /^-[a-z]*c[a-z]*$/.test(t.value));
+      const script = flagIndex === -1 ? undefined : rest[flagIndex + 1];
+      return script && !script.dynamic && depth < 3 ? resolveSegments(script.value, depth + 1) : [];
+    }
+    return [{ exe, rest, env }];
+  });
+}
+
 function segmentIntents(raw: Token[], depth: number): InstallIntent[] {
   let tokens = withoutRedirections(raw);
   let registryFromEnv = false;
@@ -347,4 +393,217 @@ function parseIntents(command: string, depth: number): InstallIntent[] {
 /** Package installs and package runs in a shell command, in order. */
 export function parseInstallCommands(command: string): InstallIntent[] {
   return parseIntents(command, 0);
+}
+
+// ── Python ──────────────────────────────────────────────────────────────────
+
+export type PythonInstaller = 'pip' | 'uv' | 'pipx' | 'poetry' | 'pdm' | 'pipenv' | 'rye';
+
+export interface PythonInstallIntent {
+  manager: PythonInstaller;
+  /** add: installed into an environment or saved to the project; run: downloaded and executed now (uvx, pipx run, uv run --with). */
+  kind: 'add' | 'run';
+  /** PEP 503 normalized names (ecosystem "pypi"). */
+  packages: PackageRequest[];
+  /** The command names another index or local files (--index-url, --find-links, --no-index, --source, PIP_INDEX_URL=...). */
+  customIndex: boolean;
+  /** uv's --exclude-newer: releases newer than a cutoff are not installed. */
+  excludeNewer: boolean;
+}
+
+/** Options that take a value, for the Python installers (merged: no installer reuses one of these as a boolean). */
+const PY_VALUE_FLAGS = new Set([
+  // pip
+  '-r', '--requirement', '-c', '--constraint', '-e', '--editable', '-t', '--target', '--prefix', '--root', '--src', '--platform',
+  '--python-version', '--implementation', '--abi', '--upgrade-strategy', '--progress-bar', '--cache-dir', '--log', '--proxy', '--retries',
+  '--timeout', '--exists-action', '--trusted-host', '--cert', '--client-cert', '--config-settings', '-C', '--global-option', '--no-binary',
+  '--only-binary', '--python', '--report', '--group', '--root-user-action', '--keyring-provider', '--use-feature', '--use-deprecated', '--resume-retries',
+  // uv
+  '--directory', '--project', '--config-file', '--color', '--allow-insecure-host', '--optional', '--extra', '--package', '-p', '--tag', '--branch',
+  '--rev', '--marker', '-m', '--bounds', '--script', '--index-strategy', '--resolution', '--prerelease', '--link-mode', '--refresh-package',
+  '--reinstall-package', '--no-build-package', '--no-binary-package', '--upgrade-package', '-P', '--config-setting', '--requirements',
+  '--constraints', '--overrides', '--build-constraints', '--with-requirements', '--with-editable', '--env-file', '--fork-strategy',
+  '--python-platform', '--torch-backend', '--exclude', '--no-sources-package',
+  // pipx
+  '--pip-args', '--suffix', '--backend',
+  // poetry / pdm / pipenv / rye
+  '-G', '--extras', '-E', '--markers', '--lockfile', '-L', '--venv', '--features', '--pin', '--categories', '--dev-group',
+]);
+/** Options that point at another index or at local files; all but --no-index take a value. */
+const PY_INDEX_FLAGS = new Set(['-i', '--index-url', '--extra-index-url', '-f', '--find-links', '--index', '--default-index', '--source', '--pypi-mirror', '--no-index']);
+/** Options whose value is itself a package to download. */
+const PY_PACKAGE_FLAGS = new Set(['--with', '-w', '--from', '--spec']);
+const PY_INDEX_ENV = /^(?:PIP_INDEX_URL|PIP_EXTRA_INDEX_URL|PIP_FIND_LINKS|PIP_NO_INDEX|UV_INDEX_URL|UV_EXTRA_INDEX_URL|UV_INDEX|UV_DEFAULT_INDEX|UV_FIND_LINKS|UV_NO_INDEX|PIPENV_PYPI_MIRROR|PDM_PYPI_URL)=/i;
+const isPypiIndex = (url: string): boolean => /^https?:\/\/(?:pypi\.org|pypi\.python\.org)(?:\/|$)/i.test(url);
+
+interface PyArgs {
+  positionals: Token[];
+  /** Values of --with / --from / --spec, by flag. */
+  packageFlags: Map<string, string[]>;
+  customIndex: boolean;
+  excludeNewer: boolean;
+}
+
+function parsePyArgs(tokens: Token[], stopAtFirstPositional = false): PyArgs {
+  const out: PyArgs = { positionals: [], packageFlags: new Map(), customIndex: false, excludeNewer: false };
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const { value } = token;
+    if (value === '--') {
+      out.positionals.push(...tokens.slice(i + 1, stopAtFirstPositional ? i + 2 : undefined));
+      break;
+    }
+    if (value.startsWith('-') && value.length > 1) {
+      const eq = value.indexOf('=');
+      const flag = eq === -1 ? value : value.slice(0, eq);
+      let flagValue: Token | undefined;
+      // Combined short flags (`-dG test`, `-Ur file`): the last letter may take the next token as its value.
+      const last = /^-[A-Za-z]{2,}$/.test(flag) ? `-${flag.slice(-1)}` : null;
+      const takesValue = [flag, last].some((f) => f !== null && (PY_VALUE_FLAGS.has(f) || PY_PACKAGE_FLAGS.has(f) || f === '--exclude-newer' || (PY_INDEX_FLAGS.has(f) && f !== '--no-index')));
+      if (last && PY_INDEX_FLAGS.has(last)) out.customIndex = true;
+      if (eq !== -1) flagValue = { value: value.slice(eq + 1), dynamic: token.dynamic };
+      else if (takesValue && i + 1 < tokens.length) flagValue = tokens[++i];
+      if (flag === '--no-index') out.customIndex = true;
+      else if (PY_INDEX_FLAGS.has(flag) && !(flagValue && !flagValue.dynamic && isPypiIndex(flagValue.value))) out.customIndex = true;
+      if (flag === '--exclude-newer') out.excludeNewer = true;
+      if (PY_PACKAGE_FLAGS.has(flag) && flagValue && !flagValue.dynamic) {
+        const list = out.packageFlags.get(flag) ?? [];
+        list.push(...flagValue.value.split(',').map((s) => s.trim()).filter(Boolean));
+        out.packageFlags.set(flag, list);
+      }
+      continue;
+    }
+    out.positionals.push(token);
+    if (stopAtFirstPositional) break;
+  }
+  return out;
+}
+
+function requirementsOf(tokens: Token[], parse: (arg: string) => PackageRequest | null = parsePythonRequirement): PackageRequest[] {
+  return tokens.filter((t) => !t.dynamic).map((t) => parse(t.value)).filter((p): p is PackageRequest => p !== null);
+}
+
+/** Index of the subcommand after leading options. */
+function pySubcommandAt(tokens: Token[]): { index: number; args: PyArgs } {
+  const args = parsePyArgs(tokens, true);
+  const first = args.positionals[0];
+  return { index: first ? tokens.indexOf(first) : tokens.length, args };
+}
+
+function pyIntent(manager: PythonInstaller, kind: 'add' | 'run', packages: PackageRequest[], args: PyArgs[]): PythonInstallIntent | null {
+  return packages.length === 0 ? null : {
+    manager,
+    kind,
+    packages,
+    customIndex: args.some((a) => a.customIndex),
+    excludeNewer: args.some((a) => a.excludeNewer),
+  };
+}
+
+function pipInstall(manager: PythonInstaller, tokens: Token[], leading: PyArgs[]): PythonInstallIntent | null {
+  const args = parsePyArgs(tokens);
+  return pyIntent(manager, 'add', requirementsOf(args.positionals), [...leading, args]);
+}
+
+/** `uvx [opts] <tool>[@version] [args]`, `uv tool run`, `pipx run`: the tool and any --with / --from / --spec packages. */
+function toolRun(manager: PythonInstaller, tokens: Token[], leading: PyArgs[]): PythonInstallIntent | null {
+  const args = parsePyArgs(tokens, true);
+  const from = [...(args.packageFlags.get('--from') ?? []), ...(args.packageFlags.get('--spec') ?? [])];
+  const withs = [...(args.packageFlags.get('--with') ?? []), ...(args.packageFlags.get('-w') ?? [])];
+  const first = args.positionals[0];
+  const tool = from.length > 0 ? from.map((s) => parsePythonToolArg(s)) : first && !first.dynamic ? [parsePythonToolArg(first.value)] : [];
+  const packages = [...tool, ...withs.map((s) => parsePythonRequirement(s))].filter((p): p is PackageRequest => p !== null);
+  return pyIntent(manager, 'run', packages, [...leading, args]);
+}
+
+function uvIntent(rest: Token[]): PythonInstallIntent | null {
+  const { index, args: globals } = pySubcommandAt(rest);
+  const sub = rest[index]?.value;
+  const after = rest.slice(index + 1);
+  if (sub === 'add') {
+    const args = parsePyArgs(after);
+    return pyIntent('uv', 'add', requirementsOf(args.positionals), [globals, args]);
+  }
+  if (sub === 'pip' && after[0]?.value === 'install') return pipInstall('uv', after.slice(1), [globals]);
+  if (sub === 'tool' && (after[0]?.value === 'run')) return toolRun('uv', after.slice(1), [globals]);
+  if (sub === 'tool' && after[0]?.value === 'install') {
+    const args = parsePyArgs(after.slice(1), true);
+    const first = args.positionals[0];
+    const withs = [...(args.packageFlags.get('--with') ?? []), ...(args.packageFlags.get('-w') ?? [])];
+    const from = args.packageFlags.get('--from') ?? [];
+    const main = from.length > 0 ? from.map((s) => parsePythonToolArg(s)) : first && !first.dynamic ? [parsePythonToolArg(first.value)] : [];
+    return pyIntent('uv', 'add', [...main, ...withs.map((s) => parsePythonRequirement(s))].filter((p): p is PackageRequest => p !== null), [globals, args]);
+  }
+  if (sub === 'run') {
+    // Only the --with packages are downloaded; the rest is the command being run.
+    const args = parsePyArgs(after, true);
+    const withs = [...(args.packageFlags.get('--with') ?? []), ...(args.packageFlags.get('-w') ?? [])];
+    return pyIntent('uv', 'run', withs.map((s) => parsePythonRequirement(s)).filter((p): p is PackageRequest => p !== null), [globals, args]);
+  }
+  return null;
+}
+
+function pythonModule(rest: Token[]): { module: string; after: Token[] } | null {
+  // python [-I -u -B -E -s -S -O -q ...] [-X opt] [-W arg] -m <module> ...
+  for (let i = 0; i < rest.length; i++) {
+    const v = rest[i].value;
+    if (v === '-m' && i + 1 < rest.length) return { module: rest[i + 1].value, after: rest.slice(i + 2) };
+    if (v.startsWith('-m') && v.length > 2) return { module: v.slice(2), after: rest.slice(i + 1) };
+    if (v === '-X' || v === '-W' || v === '--check-hash-based-pycs') { i++; continue; }
+    if (!v.startsWith('-')) return null;
+  }
+  return null;
+}
+
+function pythonSegment(exe: string, rest: Token[], env: string[]): PythonInstallIntent | null {
+  let intent: PythonInstallIntent | null = null;
+  const pip = (tokens: Token[]): PythonInstallIntent | null => {
+    const { index, args } = pySubcommandAt(tokens);
+    return tokens[index]?.value === 'install' ? pipInstall('pip', tokens.slice(index + 1), [args]) : null;
+  };
+  if (/^pip(?:\d+(?:\.\d+)?)?$/.test(exe)) intent = pip(rest);
+  else if (/^(?:python|python\d+(?:\.\d+)?|py|pypy\d*)$/.test(exe)) {
+    const mod = pythonModule(rest);
+    if (mod?.module === 'pip') intent = pip(mod.after);
+    else if (mod?.module === 'uv') intent = uvIntent(mod.after);
+  } else if (exe === 'uv') intent = uvIntent(rest);
+  else if (exe === 'uvx') intent = toolRun('uv', rest, []);
+  else if (exe === 'pipx') {
+    const { index, args } = pySubcommandAt(rest);
+    const sub = rest[index]?.value;
+    const after = rest.slice(index + 1);
+    if (sub === 'run') intent = toolRun('pipx', after, [args]);
+    else if (sub === 'install') {
+      const inner = parsePyArgs(after);
+      const spec = inner.packageFlags.get('--spec') ?? [];
+      const names = spec.length > 0 ? spec.map((s) => parsePythonRequirement(s)).filter((p): p is PackageRequest => p !== null) : requirementsOf(inner.positionals);
+      intent = pyIntent('pipx', 'add', names, [args, inner]);
+    } else if (sub === 'inject') {
+      const inner = parsePyArgs(after);
+      intent = pyIntent('pipx', 'add', requirementsOf(inner.positionals.slice(1)), [args, inner]);
+    }
+  } else if (exe === 'poetry' || exe === 'pdm' || exe === 'rye' || exe === 'pipenv') {
+    const { index, args } = pySubcommandAt(rest);
+    const sub = rest[index]?.value;
+    const after = rest.slice(index + 1);
+    const verb = exe === 'pipenv' ? 'install' : 'add';
+    if (sub === verb) {
+      // rye add --git/--url/--path names a source other than PyPI.
+      if (exe === 'rye' && after.some((t) => /^--(?:git|url|path)(?:=|$)/.test(t.value))) return null;
+      const inner = parsePyArgs(after);
+      const parse = exe === 'poetry' ? parsePythonToolArg : parsePythonRequirement;
+      intent = pyIntent(exe, 'add', requirementsOf(inner.positionals, parse), [args, inner]);
+    }
+  }
+  if (!intent) return null;
+  return {
+    ...intent,
+    customIndex: intent.customIndex || env.some((e) => PY_INDEX_ENV.test(e) && !isPypiIndex(e.slice(e.indexOf('=') + 1))),
+    excludeNewer: intent.excludeNewer || env.some((e) => /^UV_EXCLUDE_NEWER=./i.test(e)),
+  };
+}
+
+/** Python package installs and runs in a shell command (pip, uv, uvx, pipx, Poetry, PDM, Pipenv, Rye), in order. */
+export function parsePythonInstallCommands(command: string): PythonInstallIntent[] {
+  return resolveSegments(command, 0).map((s) => pythonSegment(s.exe, s.rest, s.env)).filter((i): i is PythonInstallIntent => i !== null);
 }

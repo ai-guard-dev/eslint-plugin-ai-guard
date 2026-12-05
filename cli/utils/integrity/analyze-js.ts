@@ -221,16 +221,21 @@ export function analyzeTests(pairs: JsFilePair[], changeWide: boolean): FindingD
           ? activeTests(base).filter((b) => b.path.startsWith(`${t.path} > `)).length
           : 0;
         const subject = t.kind === 'suite' ? `suite "${t.path}"${affected ? ` (${plural(affected, 'test')})` : ''}` : `test "${t.path}"`;
+        const state = t.xfail ? 'expected to fail' : 'skipped';
         drafts.push({
           ruleId: 'ai-guard/integrity-test-skipped',
           tier: existed ? 'high' : 'advisory',
           file: p.path,
           line: t.line,
           message: existed
-            ? `Skipped the existing ${subject}; it no longer runs.`
-            : `Added the ${subject} in a skipped state.`,
+            ? t.xfail
+              ? `Marked the existing ${subject} as expected to fail (xfail); its failures no longer fail the run.`
+              : t.earlyReturn
+                ? `The existing ${subject} now returns before its checks; they no longer run.`
+                : `Skipped the existing ${subject}; it no longer runs.`
+            : `Added the ${subject} in a ${state} state.`,
           before: existed ? 'runs' : undefined,
-          after: 'skipped',
+          after: state,
           key: `${declSig(t)}#${ordinal}`,
         });
       }

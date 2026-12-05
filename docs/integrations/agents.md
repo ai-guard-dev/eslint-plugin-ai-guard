@@ -12,7 +12,7 @@ npx ai-guard init-hooks --agent all --check-installs
 | Option | Description |
 |---|---|
 | `--agent <list>` | `claude`, `cursor`, `codex`, or `all`. Default: the agents whose folder exists |
-| `--check-installs` | Also check npm packages before install commands run (uses the npm registry). See [verify-deps](../cli/verify-deps.md) |
+| `--check-installs` | Also check npm and PyPI packages before install commands run (uses the npm registry and PyPI). See [verify-deps](../cli/verify-deps.md) |
 | `--no-stop-hook` | Skip the session-start snapshot and the finish gate |
 | `--no-bash-guard` | Skip the guard on `git commit --no-verify` and `HUSKY=0` |
 | `--dry-run` | Show what would change |

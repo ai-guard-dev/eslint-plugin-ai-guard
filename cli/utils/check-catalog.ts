@@ -102,6 +102,8 @@ export type DependencyCheck =
   | 'typosquat-suspect'
   | 'install-script-unknown'
   | 'lookalike-name'
+  | 'import-name'
+  | 'yanked-release'
   | 'new-package'
   | 'low-downloads'
   | 'install-script'
@@ -115,12 +117,14 @@ export const DUPLICATE_CHECKS: Record<DuplicateCheck, CheckInfo> = {
 };
 
 export const DEPENDENCY_CHECKS: Record<DependencyCheck, CheckInfo> = {
-  'package-not-found': { severity: 'error', title: 'Package does not exist on npm', remediation: 'Check the package name; AI assistants often invent names that anyone could register later.' },
-  'version-not-found': { severity: 'error', title: 'Package version does not exist', remediation: 'Use a version that is published on npm.' },
+  'package-not-found': { severity: 'error', title: 'Package does not exist on the registry (npm or PyPI)', remediation: 'Check the package name; AI assistants often invent names (or use a Python import name) that anyone could register later.' },
+  'version-not-found': { severity: 'error', title: 'Package version does not exist', remediation: 'Use a version that is published on the registry.' },
   'security-holding': { severity: 'error', title: 'npm removed this package and left a placeholder', remediation: 'Use the package you meant; this name was used for malware.' },
   'typosquat-suspect': { severity: 'error', title: 'Looks like a popular package, but is new or rarely used', remediation: 'Use the popular package the name imitates, unless you are sure this is the one you want.' },
   'install-script-unknown': { severity: 'error', title: 'New or rarely used package that runs code on install', remediation: 'Review the package and its install script before installing it.' },
   'lookalike-name': { severity: 'warning', title: 'Name resembles a popular package', remediation: 'Make sure this is the package you meant.' },
+  'import-name': { severity: 'warning', title: 'Python import name, not the project that provides it', remediation: 'Install the project that provides the module (for example pyjwt for jwt, opencv-python for cv2), unless you are sure you want this one.' },
+  'yanked-release': { severity: 'warning', title: 'Pinned Python release was yanked', remediation: 'Pin a release that was not yanked; maintainers yank releases that are broken or unsafe.' },
   'new-package': { severity: 'warning', title: 'Package was first published recently', remediation: 'Check who publishes it and whether it is the package you meant.' },
   'low-downloads': { severity: 'warning', title: 'Package is rarely downloaded', remediation: 'Check that it is maintained and is the package you meant.' },
   'install-script': { severity: 'warning', title: 'Package runs code on install', remediation: 'Install scripts run with your permissions; make sure you trust the package.' },

@@ -82,15 +82,15 @@ function entriesOf(manifestPath: string, text: string, manifest: Manifest, skip:
 
 const isManifest = (file: string): boolean => /(^|\/)package\.json$/.test(file) && !file.split('/').includes('node_modules');
 
-/** Tracked and untracked (not ignored) package.json files, repository-relative. */
-export function listManifests(root: string): string[] {
+/** Tracked and untracked (not ignored) package.json files (or other files `filter` accepts), repository-relative. */
+export function listManifests(root: string, filter: (file: string) => boolean = isManifest): string[] {
   try {
     const out = childProcess.execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
       cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, timeout: 30000,
     });
-    return [...new Set(out.split('\0').filter((f) => f && isManifest(f)))].sort();
+    return [...new Set(out.split('\0').filter((f) => f && filter(f)))].sort();
   } catch {
-    return fs.existsSync(path.join(root, 'package.json')) ? ['package.json'] : [];
+    return ['package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile'].filter((f) => filter(f) && fs.existsSync(path.join(root, f)));
   }
 }
 
