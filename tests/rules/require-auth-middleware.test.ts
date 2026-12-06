@@ -5,6 +5,9 @@ import { requireAuthMiddleware } from '../../src/rules/security/require-auth-mid
 
 ruleTester.run('require-auth-middleware', requireAuthMiddleware, {
   valid: [
+    // A call result that is not a router: a cache or an HTTP client
+    'createFallbackableCache({ caches }).get(key, defaultValue, events);',
+    'axios.create({ baseURL }).get("/users", config);',
     // 1. Has protect middleware
     {
       code: `router.post('/api/data', protect, validate, handler);`,

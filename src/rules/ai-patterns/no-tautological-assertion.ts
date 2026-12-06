@@ -1,4 +1,4 @@
-import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { ESLintUtils, AST_NODE_TYPES, ASTUtils } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 import { getExpectMatcher, type ExpectMatcher } from '../../utils/test-patterns';
 
@@ -218,6 +218,16 @@ const EQUALITY_MATCHERS = new Set(['toBe', 'toEqual', 'toStrictEqual', 'toMatchO
 
 const ASSERT_MODULES = new Set(['assert', 'node:assert', 'assert/strict', 'node:assert/strict', 'chai', 'power-assert']);
 
+/** `require('node:assert')`, `require('assert').strict`, `require('chai').assert`. */
+function isAssertRequire(init: TSESTree.Expression | null | undefined): boolean {
+  let node = init;
+  while (node?.type === AST_NODE_TYPES.MemberExpression) node = node.object;
+  return (
+    node?.type === AST_NODE_TYPES.CallExpression && node.callee.type === AST_NODE_TYPES.Identifier && node.callee.name === 'require' &&
+    node.arguments[0]?.type === AST_NODE_TYPES.Literal && ASSERT_MODULES.has(String(node.arguments[0].value))
+  );
+}
+
 type AssertCheck =
   | { kind: 'truthy' }
   | { kind: 'falsy' }
@@ -409,6 +419,12 @@ export const noTautologicalAssertion = createRule<[], MessageIds>({
             return;
           }
           if (bindings.namespaces.has(callee.name)) {
+            // A function the file defines itself (Babel's `assert(type, node, opts)`) is not an assertion library.
+            const variable = ASTUtils.findVariable(sourceCode.getScope(node), callee);
+            const localDefinition = variable?.defs.some((d) =>
+              d.type === 'FunctionName' || d.type === 'Parameter' || d.type === 'ClassName' ||
+              (d.type === 'Variable' && !isAssertRequire((d.node as TSESTree.VariableDeclarator).init)));
+            if (localDefinition) return;
             checkAssert(node, { kind: 'truthy' }); // assert(value) is assert.ok(value)
             return;
           }

@@ -14,6 +14,7 @@
 import childProcess from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { canonicalPath } from '../../src/utils/canonical-path.js';
 
 export type ChangeStatus = 'added' | 'modified' | 'deleted' | 'renamed' | 'untracked';
 
@@ -105,7 +106,7 @@ function parseNameStatus(output: string): ChangedPath[] {
 
 /** Computes the change set. Throws on Git errors or an unresolvable base. */
 export function getChangeSet(options: ChangeSetOptions): ChangeSet {
-  const root = path.resolve(git(['rev-parse', '--show-toplevel'], options.cwd).trim());
+  const root = canonicalPath(git(['rev-parse', '--show-toplevel'], options.cwd).trim());
   const head = resolveCommit('HEAD', root);
   let baseCommit: string | null;
   let baseLabel: string;
@@ -152,7 +153,7 @@ export function getChangeSet(options: ChangeSetOptions): ChangeSet {
 
 /** The same change set, limited to files inside `scope` (an absolute directory). */
 export function scopeChangeSet(changeSet: ChangeSet, scope: string): ChangeSet {
-  const dir = path.resolve(scope);
+  const dir = canonicalPath(scope);
   return {
     ...changeSet,
     files: changeSet.files.filter((f) => {

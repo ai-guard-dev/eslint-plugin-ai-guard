@@ -9,7 +9,8 @@ import { noStaleApi, clearStaleApiCache } from '../../src/rules/ai-patterns/no-s
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-guard-stale-api-'));
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function project(name: string, installed: Record<string, string>, declared: Record<string, string> = {}): string {
+/** Installed packages are declared as dependencies unless `declared` says otherwise. */
+function project(name: string, installed: Record<string, string>, declared: Record<string, string> = Object.fromEntries(Object.keys(installed).map((p) => [p, '*']))): string {
   const dir = path.join(root, name);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name, dependencies: declared }));
@@ -39,6 +40,8 @@ const legacy = project('legacy', {
 });
 // Declared but not installed (fresh clone before `npm install`): the range decides.
 const declaredOnly = project('declared', {}, { 'react-dom': '^19.0.0', 'react-router-dom': 'latest' });
+// Installed only as another package's dependency (express pulled in by an SDK): not this project's API.
+const transitive = project('transitive', { express: '5.1.0', 'react-dom': '19.1.0' }, { 'some-sdk': '^1.0.0' });
 // A workspace package: the copy installed at the repository root counts.
 const workspace = path.join(current, 'packages', 'web');
 fs.mkdirSync(workspace, { recursive: true });
@@ -66,6 +69,10 @@ ruleTester.run('no-stale-api', noStaleApi, {
     { code: "import { Switch } from 'react-router-dom';", filename: path.join(path.parse(os.tmpdir()).root, 'ai-guard-no-project', 'a.js') },
     // A tag like "latest" says nothing about the major.
     { code: "import { Switch } from 'react-router-dom';", filename: at(declaredOnly) },
+    // Installed only transitively: the project does not use these packages' APIs directly.
+    { code: "import { render } from 'react-dom'; const id = req.param('id');", filename: at(transitive) },
+    // Hono's context also has req.param(); only a bare `req`/`request` receiver is Express.
+    { code: "app.get('/u/:id', (c) => c.json({ id: c.req.param('id') })); this.app.del('/x', h);", filename: at(current) },
     // Unrelated look-alikes.
     { code: 'const p = params.param("id"); other.auth.signInWithOtp({});', filename: at(current) },
     { code: 'const p = ctx.req.query.id; render(app);', filename: at(current) },

@@ -131,7 +131,9 @@ export function scanPython(text: string): PySource {
 /** String literal values in a code fragment (prefixes and escapes kept as written). */
 export function stringLiterals(code: string): string[] {
   const out: string[] = [];
-  const re = /[rRuUbBfF]{0,2}("""|'''|"|')((?:\\[\s\S]|(?!\1)[\s\S])*?)\1/g;
+  // `[^\\]` after the escape branch: with `[\s\S]` both branches match a backslash, and an
+  // unterminated string full of backslashes backtracks exponentially.
+  const re = /[rRuUbBfF]{0,2}("""|'''|"|')((?:\\[\s\S]|(?!\1)[^\\])*?)\1/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(code)) !== null) out.push(m[2]);
   return out;

@@ -111,7 +111,7 @@ export const noUnknownExport = createRule<[NoUnknownExportOptions], MessageIds>(
 
     const lookups = new Map<string, ModuleExports | null>();
     const lookup = (specifier: string): ModuleExports | null => {
-      if (!lookups.has(specifier)) lookups.set(specifier, getModuleExports(specifier, fileDir, typesToo));
+      if (!lookups.has(specifier)) lookups.set(specifier, getModuleExports(specifier, fileDir, true));
       return lookups.get(specifier)!;
     };
     const augmentations = new Map<string, string | null>();
@@ -135,14 +135,22 @@ export const noUnknownExport = createRule<[NoUnknownExportOptions], MessageIds>(
         return !augmented(mod, specifier);
       }
       if (runtime?.names.has(name) || (typesToo && types?.names.has(name))) return false;
-      if (!typesToo) return !!runtime && runtime.complete;
+      if (!typesToo) {
+        // JavaScript: a name the package's own declarations export as a value is importable even
+        // when the runtime entry does not show it (a bundler alias swaps the build, as VitePress
+        // does for its client API). Type-only names still cannot be imported from JavaScript.
+        if (types && types.names.has(name) && !types.typeOnly.has(name)) return false;
+        if (types && !types.complete && !types.unparsed) return false;
+        return !!runtime && runtime.complete;
+      }
       if (!runtime && !types) return false;
       if ((runtime && !runtime.complete) || (types && !types.complete)) return false;
       return !(types && augmented(mod, specifier));
     }
 
     function reportName(node: TSESTree.Node, mod: ModuleExports, name: string): void {
-      const candidates = new Set([...(mod.runtime?.names ?? []), ...(typesToo ? mod.types?.names ?? [] : [])]);
+      const typeValues = [...(mod.types?.names ?? [])].filter((n) => typesToo || !mod.types?.typeOnly.has(n));
+      const candidates = new Set([...(mod.runtime?.names ?? []), ...typeValues]);
       const suggestion = suggestExport(name, candidates);
       context.report({
         node,

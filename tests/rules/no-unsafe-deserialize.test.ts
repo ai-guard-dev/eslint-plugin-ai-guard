@@ -3,6 +3,10 @@ import { noUnsafeDeserialize } from '../../src/rules/security/no-unsafe-deserial
 
 ruleTester.run('no-unsafe-deserialize', noUnsafeDeserialize, {
   valid: [
+    // Parsed straight into a schema, or into a variable a schema then checks
+    'app.post("/x", (req, res) => { const order = OrderSchema.parse(JSON.parse(req.body)); });',
+    'app.post("/x", (req, res) => { const raw = JSON.parse(req.body); const result = OrderSchema.safeParse(raw); });',
+    'app.post("/x", async (req, res) => { const order = await schema.validate(JSON.parse(req.body)); });',
     {
       code: `JSON.parse('{"safe":true}');`,
     },

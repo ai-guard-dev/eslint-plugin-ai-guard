@@ -11,6 +11,7 @@ const childProcess = require('child_process');
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { canonicalPath } from '../../../src/utils/canonical-path.js';
 import type { IntegrityBaseInfo } from './types.js';
 
 export class IntegrityGitError extends Error {
@@ -73,7 +74,7 @@ export interface ResolveBaseOptions {
 
 export function repoRootOf(cwd: string): string {
   try {
-    return git(['rev-parse', '--show-toplevel'], cwd).trim();
+    return canonicalPath(git(['rev-parse', '--show-toplevel'], cwd).trim());
   } catch (err) {
     if (err instanceof IntegrityGitError && err.code === 'GIT_UNAVAILABLE') throw err;
     throw new IntegrityGitError('NOT_A_REPO', 'Not inside a Git repository');

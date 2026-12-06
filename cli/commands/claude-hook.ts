@@ -38,6 +38,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { canonicalPath } from '../../src/utils/canonical-path.js';
+import { checkPython, type PythonIssue } from '../utils/python/checks.js';
 import { runEslint, ISSUE_REMEDIATION, ISSUE_CONFIDENCE, type RunResult } from '../utils/eslint-runner.js';
 import { loadIntegrityAcceptances, resolveBaselinePath } from '../utils/baseline.js';
 import { analyzeWithBase } from '../utils/integrity/engine.js';
@@ -212,7 +214,7 @@ function formatFinding(
   column: number,
   message: string,
 ): string {
-  const relPath = path.relative(process.cwd(), filePath);
+  const relPath = path.relative(canonicalPath(process.cwd()), canonicalPath(filePath));
   const confidence = ISSUE_CONFIDENCE[ruleId];
   const remediation = ISSUE_REMEDIATION[ruleId];
 
@@ -324,7 +326,7 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
   if (isScannableFile(target) && fs.existsSync(target)) {
     // Isolated runs resolve ignore patterns against the target, so use the project root:
     // from the file's own directory, dist/x.js would look like x.js and escape **/dist/**.
-    const relative = path.relative(cwd, target);
+    const relative = path.relative(canonicalPath(cwd), canonicalPath(target));
     const inProject = relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
     const lint = opts.lint ?? ((file: string) => runEslint({
       preset: 'agent',
@@ -379,6 +381,12 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
     }
   }
 
+  if (/\.py$/i.test(target) && fs.existsSync(target)) {
+    const python = pythonEditFeedback(target, cwd, session);
+    blocking.push(...python.blocking);
+    advisory.push(...python.advisory);
+  }
+
   if (blocking.length === 0 && advisory.length === 0) return null;
   const output: HookOutput = {};
   if (blocking.length > 0) {
@@ -389,6 +397,68 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
     output.hookSpecificOutput = { hookEventName: 'PostToolUse', additionalContext: advisory.join('\n\n') };
   }
   return output;
+}
+
+/**
+ * Python findings the edit introduced: the file is compared with its version at the
+ * session base (or HEAD), so legacy problems in a file the agent touches do not block it.
+ * Undeclared imports are left to the Stop check (they need the whole repository).
+ */
+function pythonEditFeedback(target: string, cwd: string, session: Session | null): { blocking: string[]; advisory: string[] } {
+  const none = { blocking: [], advisory: [] };
+  let text: string;
+  try {
+    text = fs.readFileSync(target, 'utf8');
+  } catch {
+    return none;
+  }
+  let root: string | null = session?.repoRoot ?? null;
+  if (!root) {
+    try { root = repoRootOf(cwd); } catch { root = null; }
+  }
+  let rel = root ? path.relative(canonicalPath(root), canonicalPath(target)).replace(/\\/g, '/') : '';
+  if (!root || rel === '' || rel.startsWith('../') || path.isAbsolute(rel)) {
+    root = null;
+    rel = path.basename(target);
+  }
+  const issues = checkPython(text, rel);
+  if (issues.length === 0) return none;
+
+  let before: string | null = null;
+  const treeish = session ? session.state.baseTreeish : 'HEAD';
+  if (root && treeish) {
+    try {
+      before = childProcess.execFileSync('git', ['show', `${treeish}:${rel}`], { cwd: root, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+    } catch {
+      before = null; // new file, or not in the base
+    }
+  }
+  const key = (issue: PythonIssue, source: string[]): string => `${issue.ruleId}\u0000${(source[issue.line - 1] ?? '').trim()}`;
+  const remaining = new Map<string, number>();
+  if (before !== null) {
+    const beforeLines = before.split(/\r?\n/);
+    for (const issue of checkPython(before, rel)) remaining.set(key(issue, beforeLines), (remaining.get(key(issue, beforeLines)) ?? 0) + 1);
+  }
+  const lines = text.split(/\r?\n/);
+  const introduced = issues.filter((issue) => {
+    const k = key(issue, lines);
+    const n = remaining.get(k) ?? 0;
+    if (n > 0) {
+      remaining.set(k, n - 1);
+      return false;
+    }
+    return true;
+  });
+  const describe = (list: PythonIssue[]): string => list.slice(0, 10)
+    .map((i) => `- ${rel}:${i.line} [${i.ruleId}] ${i.message}\n  Fix: ${i.remediation}`)
+    .concat(list.length > 10 ? [`- …and ${list.length - 10} more.`] : [])
+    .join('\n');
+  const errors = introduced.filter((i) => i.severity === 'error');
+  const warnings = introduced.filter((i) => i.severity === 'warning');
+  return {
+    blocking: errors.length > 0 ? [`AI Guard found ${errors.length} issue${errors.length === 1 ? '' : 's'} in the edited Python file:\n${describe(errors)}`] : [],
+    advisory: warnings.length > 0 ? [`AI Guard advisory for the edited Python file (does not block):\n${describe(warnings)}`] : [],
+  };
 }
 
 const ACCEPTANCE_RULE = 'ai-guard/integrity-acceptance-added';
@@ -469,7 +539,7 @@ function changedSinceBase(root: string, treeish: string | null, file: string): b
   try {
     const abs = path.resolve(root, file);
     if (!fs.existsSync(abs)) return true;
-    const rel = path.relative(root, abs).replace(/\\/g, '/');
+    const rel = path.relative(canonicalPath(root), canonicalPath(abs)).replace(/\\/g, '/');
     const run = (args: string[]): string => childProcess.execFileSync('git', args, { cwd: root, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000, windowsHide: true }).trim();
     return run(['hash-object', '--', abs]) !== run(['rev-parse', '--verify', '--quiet', `${treeish}:${rel}`]);
   } catch {

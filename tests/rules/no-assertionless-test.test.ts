@@ -6,6 +6,8 @@ const jsx = { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } 
 
 ruleTester.run('no-assertionless-test', noAssertionlessTest, {
   valid: [
+    // tape subtests: the assertions run on the subtest's own parameter
+    { code: "test('binds', function (t) { t.test('with a context', function (st) { st.equal(f(), 1); st.end(); }); t.end(); });", filename: 'test/index.js' },
     // Every common assertion style counts
     { code: 'it("adds", () => { expect(add(1, 2)).toBe(3); });', filename: testFile },
     { code: 'test("adds", async () => { await expect(load()).resolves.toEqual([]); });', filename: testFile },

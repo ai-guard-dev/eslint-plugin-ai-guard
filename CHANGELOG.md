@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added — `verify` checks Python code
+`ai-guard verify`, the Claude Code Stop hook and the MCP `ai_guard_verify_change` tool now check the Python code a change adds, not only its tests and configs. Same built-in tokenizer as the integrity checks: no Python installation, nothing executed. Only lines the change added or edited count. See [verify → Python checks](./docs/cli/verify.md#python-checks).
+- **Blocking:** `placeholder-implementation` (stub bodies marked TODO/"not implemented yet", top-level functions that only raise `NotImplementedError`, `# ... rest of the code unchanged` elisions), `empty-except` (`except:`/`except Exception:` with only `pass`), `hardcoded-secret` (same heuristics as the ESLint rule), `sql-string-format`, `shell-injection`, `eval-dynamic`.
+- **Disclosed:** `unsafe-yaml-load`, `tls-verify-disabled`, and `undeclared-import`: an import that is not the standard library, not a module in the repository, and not provided by any declared dependency. This is the runtime side of invented package names.
+- The PostToolUse hook reports these on each edited `.py` file, limited to what the edit introduced.
+- Tuned against the CPython 3.11 standard library and site-packages (4,596 files): no crashes, nothing slower than 500 ms per file.
+
+### Fixed
+- **Windows short paths (8.3 names).** When the working directory was spelled with short names (`C:\Users\VAISHN~1\…`, as `os.tmpdir()`, `cmd.exe` and some agents report it) and Git reported the long form, files looked outside the repository: per-file `integrity` failed with "outside repository", `verify` and the MCP tools reported `../../..` paths or missed untracked files, and the hook compared the wrong files. Paths are now compared in one canonical spelling.
+- `no-stale-api`: entries apply only when the project declares the package (a transitive install no longer triggers them), and receiver patterns must match the start of the call chain (`c.req.param()` in Hono is not Express's `req.param()`).
+- `no-unknown-export`: names declared as values by a package's own types are accepted from JavaScript even when the runtime entry differs (VitePress-style bundler aliases); type-only names are still reported.
+- `no-hardcoded-secret`: header names and storage keys such as `'x-algolia-api-key'` or `'app_session_secret'` are no longer reported.
+- `no-tautological-assertion`: a file's own `assert` function (Babel's `assert(type, node)`) is not treated as Node's assert.
+- `require-auth-middleware`: `.get()`/`.post()` on the result of an arbitrary call (`axios.create(...).get(...)`, `createCache(...).get(...)`) is no longer treated as a route.
+- `no-assertionless-test`: assertions inside tape-style subtests (`t.test(title, (st) => ...)`) count.
+- `no-unsafe-deserialize`: `JSON.parse` whose result is passed to a validator (`schema.parse`, `safeParse`, `validate`, `plainToInstance`, …) is not reported.
+- `no-placeholder-implementation`: "subclasses must implement" and "not implemented for the base class" are recognized as abstract contracts (the plural and "base class" were missed).
+- The Python string scanner used by integrity checks could backtrack exponentially on unterminated strings full of backslashes.
+- Tests no longer depend on Git's `init.defaultBranch`.
+
 ## [1.4.10] — 2026-12-05
 
 ### Added — check integrity for Python projects

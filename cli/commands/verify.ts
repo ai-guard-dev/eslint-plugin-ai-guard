@@ -53,7 +53,7 @@ function printReport(report: VerifyReport): void {
     log.blank();
   }
   if (report.disclosures.length > 0) {
-    log.section('Review: changes that weaken tests or agent config');
+    log.section('Review: disclose these or undo them');
     report.disclosures.forEach(printFinding);
     log.blank();
   }

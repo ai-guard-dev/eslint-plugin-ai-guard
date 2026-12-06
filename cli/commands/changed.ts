@@ -17,6 +17,7 @@
 
 import type { Command } from 'commander';
 import path from 'path';
+import { canonicalPath } from '../../src/utils/canonical-path.js';
 import fs from 'fs';
 import ora from 'ora';
 import chalk from 'chalk';
@@ -719,7 +720,7 @@ function renderIntegrity(envelope: IntegrityEnvelope): void {
 export function mergeTestIntegrity(result: RunResult, integrity: TestIntegrityReport, cwd: string): RunResult {
   if (integrity.findings.length === 0) return result;
   const root = integrityRoot(cwd);
-  const files = new Map<string, FileResult>(result.files.map((f) => [path.resolve(f.filePath), { ...f, issues: [...f.issues] }]));
+  const files = new Map<string, FileResult>(result.files.map((f) => [canonicalPath(f.filePath), { ...f, issues: [...f.issues] }]));
   const ruleBreakdown = new Map(result.ruleBreakdown);
   let totalErrors = result.totalErrors;
   let totalWarnings = result.totalWarnings;
@@ -728,7 +729,7 @@ export function mergeTestIntegrity(result: RunResult, integrity: TestIntegrityRe
     const abs = path.resolve(root, finding.file);
     let file = files.get(abs);
     if (!file) {
-      file = { filePath: path.relative(cwd, abs), issues: [], errorCount: 0, warningCount: 0 };
+      file = { filePath: path.relative(canonicalPath(cwd), abs), issues: [], errorCount: 0, warningCount: 0 };
       files.set(abs, file);
     }
     const ruleId = `ai-guard/test-integrity/${finding.check}`;
@@ -768,7 +769,7 @@ export function mergeTestIntegrity(result: RunResult, integrity: TestIntegrityRe
 
 function integrityRoot(cwd: string): string {
   try {
-    return path.resolve(require('child_process').execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+    return canonicalPath(require('child_process').execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
   } catch {
     return cwd;
   }

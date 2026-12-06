@@ -3,6 +3,9 @@ import { noHardcodedSecret } from '../../src/rules/security/no-hardcoded-secret'
 
 ruleTester.run('no-hardcoded-secret', noHardcodedSecret, {
   valid: [
+    // Header names and storage keys that spell the key
+    "var API_KEY = 'x-algolia-api-key';",
+    "const SESSION_SECRET = 'app_session_secret';",
     // 1. Using environment variable
     {
       code: `const apiKey = process.env.API_KEY;`,

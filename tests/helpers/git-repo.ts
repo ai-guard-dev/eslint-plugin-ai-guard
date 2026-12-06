@@ -23,7 +23,7 @@ export function createTempRepo(files: Record<string, string> = {}, opts: { commi
   const git = (...args: string[]): string => execFileSync('git', args, {
     cwd: dir, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'],
   });
-  git('init', '-q');
+  git('init', '-q', '--initial-branch=master'); // fixed name: tests must not depend on init.defaultBranch
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'test');
   git('config', 'commit.gpgsign', 'false');

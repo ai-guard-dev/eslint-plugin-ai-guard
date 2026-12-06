@@ -30,6 +30,9 @@ describe('staticValue', () => {
 
 ruleTester.run('no-tautological-assertion', noTautologicalAssertion, {
   valid: [
+    // A file's own assert helper (Babel: assert(type, node, opts)) is not an assertion library
+    'function assert(type, node, opts) { if (!is(type, node, opts)) throw new Error(type); } assert("ArrayExpression", node, opts);',
+    'const assert = makeAsserter(); assert("constant");',
     // Real assertions
     'expect(sum(1, 2)).toBe(3);',
     'expect(result).toEqual({ id: 1 });',

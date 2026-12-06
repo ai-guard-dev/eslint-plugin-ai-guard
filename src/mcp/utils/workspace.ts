@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'fs';
+import { canonicalPath } from '../../utils/canonical-path.js';
 
 const EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.mts', '.cts']);
 let workspaceRoot = process.cwd();
@@ -29,10 +30,16 @@ export function validatePath(rawPath: string, root = workspaceRoot): PathValidat
     return invalid('INVALID_PATH', 'Use a workspace-relative path or a native absolute path');
   }
   const resolved = path.resolve(root, rawPath.replace(/\\/g, '/'));
-  if (!isWithin(path.resolve(root), resolved)) return invalid('OUTSIDE_WORKSPACE', 'Path resolves outside workspace root');
+  // Lexical check first (no `..` escapes), in both spellings: a path written with Windows short names
+  // (C:\Users\VAISHN~1\...) is the same place as the long-name workspace root.
+  if (!isWithin(path.resolve(root), resolved) && !isWithin(canonicalPath(root), canonicalPath(resolved))) {
+    return invalid('OUTSIDE_WORKSPACE', 'Path resolves outside workspace root');
+  }
   try {
     const real = fs.realpathSync(resolved);
-    if (!isWithin(canonicalWorkspace(root), real)) return invalid('OUTSIDE_WORKSPACE', 'Path escapes workspace via symlink');
+    if (!isWithin(canonicalWorkspace(root), real) && !isWithin(canonicalPath(root), canonicalPath(real))) {
+      return invalid('OUTSIDE_WORKSPACE', 'Path escapes workspace via symlink');
+    }
     return { valid: true, resolvedPath: real };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;

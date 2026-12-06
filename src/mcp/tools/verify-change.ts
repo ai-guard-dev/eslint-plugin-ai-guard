@@ -3,6 +3,7 @@
  * Read-only. Runs with the packaged rules, never plugin code from the workspace.
  */
 import path from 'path';
+import { canonicalPath } from '../../utils/canonical-path.js';
 import { verifyChange, formatVerifyForAgent, type VerifyFinding } from '../../../cli/utils/verify.js';
 import { getWorkspaceRoot, isValidPreset, sanitizeGitRef } from '../utils/workspace.js';
 import type { VerifyChangeResult } from '../types.js';
@@ -35,7 +36,7 @@ export async function verifyChangeTool(
   // Paths are repository-relative in the report; MCP tools speak workspace-relative.
   const toWorkspace = (finding: VerifyFinding): VerifyFinding => ({
     ...finding,
-    file: path.relative(workspace, path.join(report.root, finding.file)).replace(/\\/g, '/'),
+    file: path.relative(canonicalPath(workspace), path.join(report.root, finding.file)).replace(/\\/g, '/'),
   });
   const blocking = report.blocking.map(toWorkspace);
   const disclosures = report.disclosures.map(toWorkspace);

@@ -36,17 +36,26 @@ export interface ExportSet {
   cjs: boolean;
   /** Why the set is incomplete, for debugging and tests. */
   reason?: string;
+  /** Declaration names that are types only (interfaces, type aliases, `export type`): no runtime value. */
+  typeOnly: Set<string>;
+  /** Declarations could not be parsed at all (TypeScript is not installed): nothing is known about them. */
+  unparsed?: boolean;
 }
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_DEPTH = 40;
 
 function emptySet(): ExportSet {
-  return { names: new Set(), hasDefault: false, complete: true, esm: false, cjs: false };
+  return { names: new Set(), hasDefault: false, complete: true, esm: false, cjs: false, typeOnly: new Set() };
 }
 
 function incomplete(reason: string): ExportSet {
-  return { names: new Set(), hasDefault: false, complete: false, esm: false, cjs: false, reason };
+  return { names: new Set(), hasDefault: false, complete: false, esm: false, cjs: false, reason, typeOnly: new Set() };
+}
+
+/** Declarations that exist only as types. */
+function isTypeOnlyDeclaration(node: Node): boolean {
+  return node.type === 'TSInterfaceDeclaration' || node.type === 'TSTypeAliasDeclaration';
 }
 
 /** Merges `from` into `into`. `withDefault` is false for `export *` style re-exports. */
@@ -59,6 +68,8 @@ function merge(into: ExportSet, from: ExportSet, withDefault: boolean): void {
   }
   into.esm ||= from.esm;
   into.cjs ||= from.cjs;
+  for (const name of from.typeOnly) if (withDefault || name !== 'default') into.typeOnly.add(name);
+  if (from.unparsed) into.unparsed = true;
 }
 
 // ─── Context: cache and cycle tracking ────────────────────────────────────────
@@ -958,7 +969,7 @@ function computeDeclaration(file: string, ctx: Ctx): ExportSet {
     return incomplete(`cannot read ${file}`);
   }
   const ast = parseDeclaration(code, file);
-  if (!ast) return incomplete(`cannot parse declarations ${file} (is TypeScript installed?)`);
+  if (!ast) return { ...incomplete(`cannot parse declarations ${file} (is TypeScript installed?)`), unparsed: true };
 
   const out = emptySet();
   let sawExport = false;
@@ -975,11 +986,19 @@ function computeDeclaration(file: string, ctx: Ctx): ExportSet {
       case 'ExportNamedDeclaration':
         sawExport = true;
         if (!statement.declaration) explicitExportStatement = true;
-        if (statement.declaration) for (const name of declaredNames(statement.declaration)) out.names.add(name);
+        if (statement.declaration) {
+          for (const name of declaredNames(statement.declaration)) {
+            out.names.add(name);
+            if (isTypeOnlyDeclaration(statement.declaration)) out.typeOnly.add(name);
+          }
+        }
         for (const spec of statement.specifiers) {
           const exported = nameOf(spec.exported);
           if (exported === 'default') out.hasDefault = true;
-          else out.names.add(exported);
+          else {
+            out.names.add(exported);
+            if (statement.exportKind === 'type' || spec.exportKind === 'type') out.typeOnly.add(exported);
+          }
         }
         break;
       case 'ExportAllDeclaration': {
@@ -1022,7 +1041,14 @@ function computeDeclaration(file: string, ctx: Ctx): ExportSet {
     }
   }
   if (!sawExport) return incomplete(`${path.basename(file)} has no top-level exports (global or ambient declarations)`);
-  if (!explicitExportStatement && /\.d\.[cm]?ts$/.test(file)) for (const name of implicitDeclarationNames(ast)) out.names.add(name);
+  if (!explicitExportStatement && /\.d\.[cm]?ts$/.test(file)) {
+    for (const statement of ast.body) {
+      for (const name of implicitDeclarationNames({ ...ast, body: [statement] })) {
+        out.names.add(name);
+        if (isTypeOnlyDeclaration(statement)) out.typeOnly.add(name);
+      }
+    }
+  }
   return out;
 }
 

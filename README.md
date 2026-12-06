@@ -38,7 +38,7 @@
 - **CLI** (`ai-guard`) for terminal, changed-file, and CI scanning
 - **GitHub Action** with native SARIF 2.1.0 output for GitHub Code Scanning
 - **Check integrity** (`ai-guard integrity`) — detects changes that weaken checks, in JavaScript, TypeScript and Python projects: new suppressions (`eslint-disable`, `@ts-ignore`, `# noqa`, `# type: ignore`), skipped or removed tests (Jest, Vitest, pytest, unittest), `conftest.py` hooks that turn failures into passes, lowered ESLint/TypeScript/mypy/Pyright/Ruff/coverage settings, removed CI steps and Git-hook bypasses
-- **Agent safety**: `ai-guard verify` (one verdict for a change), `ai-guard scan-agent-config` (hidden text and prompt injection in `CLAUDE.md`, skills and MCP config), and `changed --test-integrity` (weakened tests)
+- **Agent safety**: `ai-guard verify` (one verdict for a change, covering JavaScript, TypeScript and Python: in `.py` files it blocks stubs, `except: pass`, hardcoded secrets, SQL and shell commands built from values, and discloses imports no dependency file provides), `ai-guard scan-agent-config` (hidden text and prompt injection in `CLAUDE.md`, skills and MCP config), and `changed --test-integrity` (weakened tests)
 - **Hooks for Claude Code, Cursor and Codex** (`ai-guard init-hooks`): findings go back to the agent as it works, and it is stopped once before finishing on weakened checks or problems it introduced
 - **A pre-commit gate** (`ai-guard init-git-hook`) that checks every commit, whichever agent or person wrote it
 - **Works with Oxlint** as a JS plugin, with identical results checked in CI (`ai-guard init-oxlint`)

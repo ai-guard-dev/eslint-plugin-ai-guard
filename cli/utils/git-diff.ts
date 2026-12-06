@@ -134,9 +134,10 @@ export function getStrictChangedFiles(options: Pick<ChangedFilesOptions, 'cwd' |
   if (!options.staged) output += git(['ls-files', '--others', '--exclude-standard', '--full-name', '-z']);
   const files = [...new Set(output.split('\0').filter(Boolean))]
     .filter(file => DEFAULT_EXTENSIONS.includes(path.extname(file).toLowerCase()))
-    .map(file => path.resolve(root, file))
+    .map(file => path.resolve(realpath(root), file))
     .filter(file => {
-      const relative = path.relative(cwd, file);
+      // Git reports long names; cwd may use Windows 8.3 short names.
+      const relative = path.relative(realpath(cwd), file);
       return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
     });
   return { files, mode, base: options.base };

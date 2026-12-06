@@ -1,4 +1,5 @@
 import path from 'path';
+import { canonicalPath } from '../../utils/canonical-path.js';
 import { getStrictChangedFiles } from '../../../cli/utils/git-diff.js';
 import { analyzeTestIntegrity } from '../../../cli/utils/test-integrity.js';
 import { getWorkspaceRoot, sanitizeGitRef } from '../utils/workspace.js';
@@ -7,8 +8,10 @@ import type { ScanDiffResult } from '../types.js';
 
 export async function scanDiff(
   input: { base?: string; preset?: string; staged?: boolean; maxIssues?: number; testIntegrity?: boolean },
-  workspace = getWorkspaceRoot(),
+  rawWorkspace = getWorkspaceRoot(),
 ): Promise<ScanDiffResult> {
+  // Git reports long paths; one spelling (Windows short names expanded) keeps them comparable.
+  const workspace = canonicalPath(rawWorkspace);
   const preset = input.preset ?? 'agent';
   const fail = (code: string, message: string): ScanDiffResult => ({
     ...failure(preset, code, message), changedFiles: 0, scanMode: 'error', base: input.base,

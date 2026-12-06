@@ -8,6 +8,7 @@
 
 import childProcess from 'child_process';
 import path from 'path';
+import { canonicalPath } from '../../../src/utils/canonical-path.js';
 import { getChangeSet } from '../change-set.js';
 import { assessPackages, type PackageAssessment, type DepFinding, type PackageFacts, type Verdict } from './assess.js';
 import { addedDependencies, allDependencies, listManifests, localPackageNames, type DependencyEntry } from './dependencies.js';
@@ -82,7 +83,7 @@ export interface VerifyDepsOptions {
 
 function gitRoot(cwd: string): string {
   try {
-    return path.resolve(childProcess.execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+    return canonicalPath(childProcess.execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
   } catch {
     return path.resolve(cwd);
   }

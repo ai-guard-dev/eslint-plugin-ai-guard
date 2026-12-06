@@ -2,54 +2,12 @@ import { ESLintUtils, AST_NODE_TYPES, AST_TOKEN_TYPES } from '@typescript-eslint
 import type { TSESTree, TSESLint } from '@typescript-eslint/utils';
 import { isNonProductionFile, isTestFile } from '../../utils/file-context';
 import { someDescendant } from '../../utils/ast-helpers';
+import { elisionStrength, NOT_IMPLEMENTED_MESSAGE, OVERRIDE_CONTRACT, STUB_COMMENT_PATTERN } from '../../utils/placeholder-text';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) => `https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/docs/rules/${name}.md`
 );
 
-// ─── Elision comments ────────────────────────────────────────────────────────
-// Left when a model rewrites a file and replaces code it did not reproduce
-// with a marker. Shipping one usually means real code was deleted.
-
-const CODE_NOUN =
-  '(?:code|file|implementation|function|functions|component|components|class|logic|methods?|handlers?|routes?|tests?|cases|module|config|configuration|properties|fields|imports|exports|jsx|markup|styles?|content|body|types|interfaces|hooks|state|props|endpoints|queries|reducers|actions|selectors|middleware|helpers|utils|setup)';
-
-const ELLIPSIS = '(?:\\.{3}|\\u2026)';
-
-/** "rest of the code", "existing methods", "other tests". */
-const SUBJECT =
-  `(?:(?:all\\s+)?(?:the\\s+)?(?:rest|remainder)\\s+of\\s+(?:the\\s+|this\\s+|your\\s+)?${CODE_NOUN}` +
-  `|(?:keep(?:ing)?\\s+)?(?:all\\s+)?(?:the\\s+|your\\s+)?(?:existing|previous|original|other|remaining|same|old|more)\\s+${CODE_NOUN})`;
-
-/** "remains the same", "unchanged", "here", "omitted for brevity". */
-const TAIL =
-  '(?:\\s+(?:(?:remains?|stays?|is|are|left)\\s+)?(?:the same|unchanged|as is|as before|here|goes here|go here|omitted|elided|truncated|not shown|for brevity|omitted for brevity))';
-
-const END = `\\s*(?:${ELLIPSIS})?\\s*[)\\].]?\\s*$`;
-
-/** Forms that are elisions wherever they appear. */
-const STRONG_ELISION: RegExp[] = [
-  // "... existing code", "... rest of the code remains the same", "…(unchanged)"
-  new RegExp(`^${ELLIPSIS}\\s*[(\\[]?\\s*${SUBJECT}${TAIL}?${END}`),
-  new RegExp(`^${ELLIPSIS}\\s*[(\\[]?\\s*(?:unchanged|omitted|truncated|snip|same as (?:before|above))${END}`),
-  // "existing code here", "other methods unchanged", "rest of the file stays the same"
-  new RegExp(`^${SUBJECT}${TAIL}${END}`),
-  // "your code here", "add your logic here", "implementation goes here"
-  /^(?:\/\/\s*)?(?:todo:?\s*)?(?:your|add(?:\s+your)?|insert(?:\s+your)?|put(?:\s+your)?|implement(?:\s+your)?|write(?:\s+your)?)\s+(?:own\s+)?(?:code|logic|implementation|business logic)\s+(?:goes\s+)?here\b/,
-  /^(?:the\s+)?(?:code|logic|implementation)\s+(?:goes|would go|omitted|truncated)\s+(?:here|for brevity)\b/,
-];
-
-/**
- * Forms that are also normal section labels ("// Rest of the implementation",
- * "// same as before"). They count only when no code follows before the block closes.
- */
-const WEAK_ELISION: RegExp[] = [
-  new RegExp(`^${SUBJECT}${END}`),
-  new RegExp(`^[(\\[]?\\s*(?:unchanged|same as (?:before|above)|as before)${END}`),
-];
-
-/** Elision markers are short notes, not prose; long comments are documentation. */
-const MAX_ELISION_COMMENT_LENGTH = 100;
 
 function normalizeComment(comment: TSESTree.Comment): string {
   return comment.value
@@ -63,12 +21,7 @@ function normalizeComment(comment: TSESTree.Comment): string {
 function isElisionText(comment: TSESTree.Comment): 'strong' | 'weak' | null {
   // JSDoc blocks hold examples where elision is a normal writing device.
   if (comment.type === AST_TOKEN_TYPES.Block && comment.value.startsWith('*')) return null;
-  const text = normalizeComment(comment);
-  if (text.length === 0 || text.length > MAX_ELISION_COMMENT_LENGTH) return null;
-  if (/^(?:eslint|ai-guard|@ts-|prettier|istanbul|c8|webpack|vite)/.test(text)) return null;
-  if (STRONG_ELISION.some((pattern) => pattern.test(text))) return 'strong';
-  if (WEAK_ELISION.some((pattern) => pattern.test(text))) return 'weak';
-  return null;
+  return elisionStrength(normalizeComment(comment));
 }
 
 const CLOSING_TOKENS = new Set(['}', ']', ')']);
@@ -103,18 +56,6 @@ function isElisionComment(comment: TSESTree.Comment, sourceCode: Readonly<TSESLi
 
 // ─── Stub bodies ─────────────────────────────────────────────────────────────
 
-/**
- * Markers of unfinished work. Bare "implementation" is deliberately absent:
- * "// default implementation: no-op" documents an intentional empty body.
- */
-const STUB_COMMENT_PATTERN =
-  /\b(?:todo|fixme|xxx|tbd|stub|stubbed|placeholder|not (?:yet )?implemented|to be implemented|implement (?:this|me|later|here|logic)|needs? (?:an )?implementation|add (?:the )?(?:implementation|logic)|fill (?:this )?in)\b/i;
-
-const NOT_IMPLEMENTED_MESSAGE =
-  /^(?:(?:method|function|feature|endpoint|handler|this)\s+)?(?:is\s+)?(?:not\s+(?:yet\s+)?implemented|unimplemented|todo|implement me|not supported yet)\b/i;
-
-/** Wording that marks an intentional "subclasses must override" contract. */
-const OVERRIDE_CONTRACT = /\b(?:subclass|sub-class|override|overridden|derived|abstract|must be implemented|should be implemented|implemented by|child class)\b/i;
 
 type FunctionNode =
   | TSESTree.FunctionDeclaration

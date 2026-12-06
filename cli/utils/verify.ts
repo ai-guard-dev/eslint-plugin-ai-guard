@@ -17,6 +17,10 @@
 
 import path from 'path';
 import { createHash } from 'crypto';
+import { canonicalPath } from '../../src/utils/canonical-path.js';
+import { checkPython, isCheckablePython } from './python/checks.js';
+import { loadPythonProject, undeclaredImports, type PythonProject } from './python/imports.js';
+import { isPythonPath } from './integrity/py-facts.js';
 import { runEslint, isDefaultIgnored, type Preset, type IssueDetail } from './eslint-runner.js';
 import { getChangeSet, getLineChanges, readBefore, readAfter, scopeChangeSet, type ChangeSet, type ChangeSetOptions } from './change-set.js';
 import { analyzeChangeSet } from './test-integrity.js';
@@ -190,7 +194,7 @@ export async function verifyChange(options: VerifyOptions): Promise<VerifyReport
       // in isolated mode, the process directory otherwise.
       const runnerCwd = options.isolated ? root : process.cwd();
       for (const file of result.files) {
-        const rel = path.relative(root, path.resolve(runnerCwd, file.filePath)).replace(/\\/g, '/');
+        const rel = path.relative(canonicalPath(root), canonicalPath(path.resolve(runnerCwd, file.filePath))).replace(/\\/g, '/');
         const changes = lineChanges.get(rel);
         const sourceLines = (readAfter(changeSet, rel) ?? '').split('\n');
         for (const issue of file.issues) {
@@ -216,6 +220,48 @@ export async function verifyChange(options: VerifyOptions): Promise<VerifyReport
     } catch (error) {
       report.success = false;
       report.errors.push({ code: 'LINT_FAILED', message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  // ── Check the changed Python files ────────────────────────────────────────
+  const pythonFiles = changeSet.files
+    .filter((f) => f.status !== 'deleted' && isCheckablePython(f.path) && isPythonPath(f.path) && !isDefaultIgnored(f.path))
+    .slice(0, MAX_VERIFY_FILES);
+  if (pythonFiles.length > 0) {
+    try {
+      const lineChanges = getLineChanges(changeSet, pythonFiles.map((f) => f.path));
+      let project: PythonProject | null | undefined;
+      for (const file of pythonFiles) {
+        const text = readAfter(changeSet, file.path);
+        if (text === null) continue;
+        report.lintedFiles++;
+        const issues = checkPython(text, file.path);
+        if (project === undefined) project = loadPythonProject(root);
+        if (project) issues.push(...undeclaredImports(text, project));
+        const touched = lineChanges.get(file.path)?.touched ?? 'all';
+        const sourceLines = text.split(/\r?\n/);
+        for (const issue of issues) {
+          if (!isIntroduced(issue, touched)) {
+            report.preExisting++;
+            continue;
+          }
+          const blocking = issue.severity === 'error';
+          (blocking ? report.blocking : report.disclosures).push({
+            id: fingerprint(['lint', issue.ruleId, file.path, issue.message, (sourceLines[issue.line - 1] ?? '').trim()]),
+            source: 'lint',
+            check: issue.ruleId,
+            severity: issue.severity,
+            blocking,
+            file: file.path,
+            line: issue.line,
+            message: issue.message,
+            remediation: issue.remediation,
+          });
+        }
+      }
+    } catch (error) {
+      report.success = false;
+      report.errors.push({ code: 'PYTHON_CHECK_FAILED', message: error instanceof Error ? error.message : String(error) });
     }
   }
 

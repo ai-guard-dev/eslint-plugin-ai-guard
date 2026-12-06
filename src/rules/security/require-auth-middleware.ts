@@ -331,9 +331,30 @@ function isRouteDefinition(node: TSESTree.CallExpression): boolean {
     return isRouterLikeName(obj.name);
   }
   // Also handle: express.Router() chains
-  if (obj.type === AST_NODE_TYPES.CallExpression) return true;
+  if (obj.type === AST_NODE_TYPES.CallExpression) return isRouterProducingCall(obj);
 
   return false;
+}
+
+/**
+ * Calls whose result registers routes: `Router()`, `express.Router()`,
+ * `express()`, `app.route('/x')`, and route chains (`router.route('/x').get(h).post(h)`).
+ * Any other call result is not a router: `createCache().get(key, fallback)`,
+ * `axios.create().get(url, config)`.
+ */
+function isRouterProducingCall(call: TSESTree.CallExpression): boolean {
+  const callee = call.callee;
+  if (callee.type === AST_NODE_TYPES.Identifier) return callee.name === 'Router' || callee.name === 'express';
+  if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.property.type !== AST_NODE_TYPES.Identifier) return false;
+  const method = callee.property.name;
+  if (method === 'Router') return true;
+  if (method === 'route') {
+    const owner = callee.object;
+    return (owner.type === AST_NODE_TYPES.Identifier && isRouterLikeName(owner.name)) ||
+      (owner.type === AST_NODE_TYPES.CallExpression && isRouterProducingCall(owner));
+  }
+  // A chained route definition: app.route('/x').get(h).post(h)
+  return HTTP_METHODS.has(method) && isRouteDefinition(call);
 }
 
 /** Fastify lifecycle hooks that run before the handler and can enforce auth. */

@@ -43,10 +43,23 @@ function declaredMajor(range: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+
+/** The range a package.json declares for `pkg`, if any. */
+function declaredRange(manifest: Record<string, unknown>, pkg: string): string | undefined {
+  return DEPENDENCY_FIELDS
+    .map((field) => manifest[field])
+    .map((deps) => (deps && typeof deps === 'object' ? (deps as Record<string, unknown>)[pkg] : undefined))
+    .find((r): r is string => typeof r === 'string');
+}
+
 /**
- * The version of `pkg` the file would load: the nearest installed copy walking
- * up from the file, else the range declared in the nearest package.json that
- * lists it. Null when neither says, and the rule then stays quiet.
+ * The version of `pkg` the file would load, but only when the project depends
+ * on it directly: a package.json from the file up to the filesystem root must
+ * declare it (the workspace package or the monorepo root). A copy installed only
+ * as another package's dependency (express pulled in by an SDK) says nothing
+ * about the APIs this code uses. Then: the nearest installed copy walking up,
+ * else the declared range. Null when unknown, and the rule then stays quiet.
  */
 function resolveVersion(pkg: string, fileDir: string): VersionInfo | null {
   const key = `${pkg}\0${fileDir}`;
@@ -59,6 +72,16 @@ function resolveVersion(pkg: string, fileDir: string): VersionInfo | null {
     dirs.push(dir);
     if (path.dirname(dir) === dir) break;
   }
+  let declared: string | undefined;
+  for (const dir of dirs) {
+    const manifest = readJson(path.join(dir, 'package.json'));
+    declared = manifest ? declaredRange(manifest, pkg) : undefined;
+    if (declared !== undefined) break;
+  }
+  if (declared === undefined) {
+    versionCache.set(key, { at: Date.now(), value: null });
+    return null;
+  }
   for (const dir of dirs) {
     const installed = readJson(path.join(dir, 'node_modules', pkg, 'package.json'));
     const version = typeof installed?.version === 'string' ? installed.version : null;
@@ -69,18 +92,8 @@ function resolveVersion(pkg: string, fileDir: string): VersionInfo | null {
     }
   }
   if (!value) {
-    for (const dir of dirs) {
-      const manifest = readJson(path.join(dir, 'package.json'));
-      if (!manifest) continue;
-      const range = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
-        .map((field) => manifest[field])
-        .map((deps) => (deps && typeof deps === 'object' ? (deps as Record<string, unknown>)[pkg] : undefined))
-        .find((r): r is string => typeof r === 'string');
-      if (range === undefined) continue;
-      const major = declaredMajor(range);
-      if (major !== null) value = { version: range, major };
-      break;
-    }
+    const major = declaredMajor(declared);
+    if (major !== null) value = { version: declared, major };
   }
   versionCache.set(key, { at: Date.now(), value });
   return value;
@@ -213,7 +226,8 @@ export const noStaleApi = createRule<[], MessageIds>({
           const tail = chain.slice(chain.length - want.length);
           if (!tail.every((part, i) => part === want[i])) continue;
           const receiver = chain[chain.length - want.length - 1];
-          if (entry.match.receiver && !entry.match.receiver.test(receiver)) continue;
+          // `req.param()` itself, not `c.req.param()` (Hono's context) or `this.app.del()`.
+          if (entry.match.receiver && (chain.length !== want.length + 1 || !entry.match.receiver.test(receiver))) continue;
           const info = versionFor(entry);
           if (info) report(node.callee, want.join('.'), entry, info);
         }

@@ -57,6 +57,25 @@ describe('parseHookInput', () => {
   });
 });
 
+describe('PostToolUse on Python files', () => {
+  it('blocks problems the edit introduced and leaves existing ones alone', async () => {
+    repo.write('app/jobs.py', 'def cleanup():\n    try:\n        run()\n    except:\n        pass\n');
+    repo.commit('legacy');
+    // The legacy bare except stays; the edit adds a stub and disabled TLS verification.
+    repo.write('app/jobs.py', 'import requests\n\ndef cleanup():\n    try:\n        run()\n    except:\n        pass\n\ndef sync():\n    # TODO: implement\n    pass\n\ndef ping(url):\n    return requests.get(url, verify=False)\n');
+    const out = await handleHookInput(post('app/jobs.py'), opts());
+    expect(out?.decision).toBe('block');
+    expect(out?.reason).toContain('app/jobs.py:9 [ai-guard/python/placeholder-implementation]');
+    expect(out?.reason).not.toContain('empty-except');
+    expect(out?.hookSpecificOutput).toEqual({ hookEventName: 'PostToolUse', additionalContext: expect.stringContaining('tls-verify-disabled') });
+  });
+
+  it('is quiet for a clean Python edit', async () => {
+    repo.write('app/util.py', 'import os\n\ndef home():\n    return os.environ.get("HOME", "")\n');
+    expect(await handleHookInput(post('app/util.py'), opts())).toBeNull();
+  });
+});
+
 describe('PostToolUse', () => {
   it('returns nothing when the edit is clean', async () => {
     repo.write('src/a.js', 'export const a = 2;\n');

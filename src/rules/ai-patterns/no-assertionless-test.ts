@@ -33,6 +33,28 @@ function paramNames(fn: FunctionNode): Set<string> {
 }
 
 /**
+ * tape / tap / node:test subtests: `t.test('case', (st) => { st.equal(a, b) })`.
+ * The subtest's own parameter is its assertion context, so the assertions inside
+ * it count for the test that contains it.
+ */
+function subtestsAssert(
+  callback: FunctionNode, ctx: AssertionContext, contains: (root: TSESTree.Node, ctx: AssertionContext) => boolean, depth = 0,
+): boolean {
+  if (depth > 4 || !callback.body || !ctx.testContextNames?.size) return false;
+  return someDescendant(callback.body, (n) => {
+    if (n.type !== AST_NODE_TYPES.CallExpression || n.callee.type !== AST_NODE_TYPES.MemberExpression) return false;
+    const { object, property } = n.callee;
+    if (object.type !== AST_NODE_TYPES.Identifier || !ctx.testContextNames!.has(object.name)) return false;
+    if (property.type !== AST_NODE_TYPES.Identifier || property.name !== 'test') return false;
+    const sub = n.arguments.find((a): a is TSESTree.FunctionExpression | TSESTree.ArrowFunctionExpression =>
+      a.type === AST_NODE_TYPES.FunctionExpression || a.type === AST_NODE_TYPES.ArrowFunctionExpression);
+    if (!sub || !sub.body) return false;
+    const subCtx: AssertionContext = { ...ctx, testContextNames: paramNames(sub) };
+    return contains(sub.body, subCtx) || usesDoneAsAssertion(sub) || subtestsAssert(sub, subCtx, contains, depth + 1);
+  });
+}
+
+/**
  * Mocha/Jest callback tests: `app.on('x', done)`, `server.close(done)` or `{ end: done }`
  * only finish when the callback runs, so passing `done` along (or calling it from a
  * nested callback) is the assertion. A synchronous `done()` at the end asserts nothing.
@@ -182,7 +204,7 @@ export const noAssertionlessTest = createRule<[], 'noAssertions'>({
           if (SMOKE_TEST_TITLE.test(test.title)) continue;
           if (test.property && returnsValue(test.callback)) continue;
           const ctx: AssertionContext = { bindings, testContextNames: paramNames(test.callback) };
-          if (containsAssertion(test.callback.body, ctx) || usesDoneAsAssertion(test.callback)) continue;
+          if (containsAssertion(test.callback.body, ctx) || usesDoneAsAssertion(test.callback) || subtestsAssert(test.callback, ctx, containsAssertion)) continue;
           context.report({ node: test.node, messageId: 'noAssertions', data: { title: test.title.slice(0, 60) } });
         }
       },

@@ -103,27 +103,10 @@ export const noHardcodedSecret = createRule({
     function check(name: string, valueNode: TSESTree.Node | null | undefined, quoted = false): void {
       if (!valueNode) return;
       if (!SECRET_NAME_PATTERN.test(name)) return;
-      // Skip names that clearly refer to hashes/digests/encrypted values,
-      // or describe a secret (its label, route, header, env var name…)
-      if (NON_SECRET_NAME_SUFFIXES.test(name)) return;
-      if (describesSecret(name)) return;
-
       // Only flag string literals and template literals with no expressions
       const value = getStringValue(valueNode as TSESTree.Expression);
       if (value === null) return;
-
-      // Skip obviously fake/placeholder values
-      if (isFalsePositiveValue(value)) return;
-      if (value.length < 8) return;
-      // `apiKey = 'OPENAI_API_KEY'` names the environment variable
-      if (isEnvVarName(value)) return;
-      if (quoted && (/[\s/]/.test(name) || !looksLikeCredential(value))) return;
-      // 'Password is required' — a message, not a credential
-      if (isProse(value)) return;
-      // AUTH_TOKEN: 'auth_token', ForgotPassword: 'forgot-password' — a storage key or route
-      if (spellsOwnName(name, value)) return;
-      // Test fixtures ('password123'); generated-looking keys are still reported
-      if (inTestFile && !KNOWN_KEY_PREFIX.test(value) && (value.length < 20 || /\s/.test(value))) return;
+      if (!isHardcodedSecret(name, value, { quoted, inTestFile })) return;
 
       const envName = toEnvVarName(name);
       context.report({
@@ -175,6 +158,34 @@ export const noHardcodedSecret = createRule({
   },
 });
 
+/**
+ * Whether assigning the string `value` to something named `name` hardcodes a
+ * credential. Shared with the Python checks in `ai-guard verify`, so both
+ * languages make the same call.
+ *
+ * @param quoted the name is a string key (`{ 'api-key': … }`): such keys are
+ *   often rule IDs, paths or labels, so the value must also look like a credential.
+ */
+export function isHardcodedSecret(name: string, value: string, opts: { quoted?: boolean; inTestFile?: boolean } = {}): boolean {
+  if (!SECRET_NAME_PATTERN.test(name)) return false;
+  // Names that refer to hashes/digests/encrypted values, or describe a secret (its label, route, header, env var name…)
+  if (NON_SECRET_NAME_SUFFIXES.test(name)) return false;
+  if (describesSecret(name)) return false;
+  // Obviously fake/placeholder values
+  if (isFalsePositiveValue(value)) return false;
+  if (value.length < 8) return false;
+  // `apiKey = 'OPENAI_API_KEY'` names the environment variable
+  if (isEnvVarName(value)) return false;
+  if (opts.quoted && (/[\s/]/.test(name) || !looksLikeCredential(value))) return false;
+  // 'Password is required' — a message, not a credential
+  if (isProse(value)) return false;
+  // AUTH_TOKEN: 'auth_token', ForgotPassword: 'forgot-password' — a storage key or route
+  if (spellsOwnName(name, value)) return false;
+  // Test fixtures ('password123'); generated-looking keys are still reported
+  if (opts.inTestFile && !KNOWN_KEY_PREFIX.test(value) && (value.length < 20 || /\s/.test(value))) return false;
+  return true;
+}
+
 /** Identifier key, or a string-literal key (`{ 'api_key': … }`, `o['api-key']`). */
 function keyName(key: TSESTree.Node, computed: boolean): { name: string; quoted: boolean } | null {
   if (!computed && key.type === AST_NODE_TYPES.Identifier) return { name: key.name, quoted: false };
@@ -205,7 +216,12 @@ function spellsOwnName(name: string, value: string): boolean {
   if (/\d/.test(value) || !/^[A-Za-z_\-./:@]+$/.test(value) || !/[_\-./:@]/.test(value)) return false;
   const squash = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, '');
   const key = squash(name);
-  return key.length >= 4 && value.split(/[./:@]+/).some((segment) => squash(segment) === key);
+  if (key.length < 4) return false;
+  return value.split(/[./:@]+/).some((segment) => {
+    const s = squash(segment);
+    // A slug naming the key: 'x-algolia-api-key' (a header name), 'app_session_secret' (a storage key).
+    return s === key || (/[_-]/.test(segment) && (s.endsWith(key) || s.startsWith(key)));
+  });
 }
 
 function getStringValue(node: TSESTree.Expression): string | null {

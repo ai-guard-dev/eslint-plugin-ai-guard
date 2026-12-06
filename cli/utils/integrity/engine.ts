@@ -9,6 +9,7 @@
  */
 
 import path from 'path';
+import { canonicalPath } from '../../../src/utils/canonical-path.js';
 import { analyzeJs, isTestPath, JS_TS_EXTENSIONS, parseAstOrError, type JsFacts } from './js-facts.js';
 import { analyzeSuppressions, analyzeTests, type JsFilePair } from './analyze-js.js';
 import {
@@ -104,8 +105,9 @@ function normalizeEol(text: string | null): string | null {
 }
 
 function toRepoRelative(p: string, base: ResolvedBase, cwd: string): string {
-  const abs = path.isAbsolute(p) ? p : path.resolve(cwd, p);
-  return path.relative(base.repoRoot, abs).split(path.sep).join('/');
+  // Both sides canonical: a cwd spelled with Windows short names must still be inside the repository.
+  const abs = canonicalPath(path.isAbsolute(p) ? p : path.resolve(cwd, p));
+  return path.relative(canonicalPath(base.repoRoot), abs).split(path.sep).join('/');
 }
 
 export function analyzeIntegrity(options: AnalyzeOptions): Promise<IntegrityReport> {

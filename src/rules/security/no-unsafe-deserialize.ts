@@ -1,9 +1,30 @@
-import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
+import { ESLintUtils, AST_NODE_TYPES, ASTUtils } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) => `https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/docs/rules/${name}.md`
 );
+
+/**
+ * Methods and functions that validate data against a schema: zod (`parse`,
+ * `safeParse`), valibot (`parse(Schema, data)`), yup/joi (`validate`,
+ * `validateSync`), superstruct (`assert`, `create`, `is`), io-ts (`decode`),
+ * ajv (`validate(data)`), class-validator (`plainToInstance`).
+ */
+const VALIDATOR_NAMES = new Set([
+  'parse', 'safeParse', 'parseAsync', 'safeParseAsync', 'validate', 'validateSync', 'validateAsync',
+  'assert', 'is', 'create', 'decode', 'check', 'cast', 'plainToInstance', 'plainToClass',
+]);
+
+function isValidatorCall(call: TSESTree.CallExpression): boolean {
+  const callee = call.callee;
+  // JSON.parse(JSON.parse(x)) is not validation.
+  if (callee.type === AST_NODE_TYPES.MemberExpression && callee.object.type === AST_NODE_TYPES.Identifier && callee.object.name === 'JSON') return false;
+  const name = callee.type === AST_NODE_TYPES.Identifier ? callee.name
+    : callee.type === AST_NODE_TYPES.MemberExpression && !callee.computed && callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name
+    : null;
+  return name !== null && VALIDATOR_NAMES.has(name);
+}
 
 // Files where JSON.parse on internal data is expected and safe
 const INTERNAL_FILE_PATTERNS = [
@@ -106,6 +127,29 @@ export const noUnsafeDeserialize = createRule({
     const filePath = context.filename ?? context.getFilename?.() ?? '';
     if (isInternalToolingFile(filePath)) return {};
 
+    /**
+     * The parsed value goes straight into a schema check (`Schema.parse(JSON.parse(body))`),
+     * or into a variable that a schema check later reads (`const data = JSON.parse(body);
+     * const result = Schema.safeParse(data)`).
+     */
+    function isValidated(parseCall: TSESTree.CallExpression): boolean {
+      let child: TSESTree.Node = parseCall;
+      let parent = parseCall.parent;
+      while (parent && (parent.type === AST_NODE_TYPES.AwaitExpression || parent.type === AST_NODE_TYPES.TSAsExpression || parent.type === AST_NODE_TYPES.TSNonNullExpression)) {
+        child = parent;
+        parent = parent.parent;
+      }
+      if (parent?.type === AST_NODE_TYPES.CallExpression && parent.arguments.includes(child as TSESTree.CallExpressionArgument) && isValidatorCall(parent)) return true;
+      if (parent?.type === AST_NODE_TYPES.VariableDeclarator && parent.id.type === AST_NODE_TYPES.Identifier) {
+        const variable = ASTUtils.findVariable(context.sourceCode.getScope(parent), parent.id);
+        return !!variable?.references.some((ref) => {
+          const use = ref.identifier.parent;
+          return !ref.init && use?.type === AST_NODE_TYPES.CallExpression && use.arguments.some((a) => a === ref.identifier) && isValidatorCall(use);
+        });
+      }
+      return false;
+    }
+
     return {
       CallExpression(node) {
         if (!isJsonParseCall(node)) {
@@ -118,6 +162,7 @@ export const noUnsafeDeserialize = createRule({
         }
 
         if (isLikelyUntrustedSource(inputArg)) {
+          if (isValidated(node)) return;
           context.report({
             node,
             messageId: 'unsafeDeserialize',

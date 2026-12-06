@@ -41,6 +41,11 @@ pkg('tsc-lib', { main: 'dist/index.js', types: 'dist/index.d.ts' }, {
 // A CommonJS package without declarations, typed by @types.
 pkg('untyped', { main: 'index.js' }, { 'index.js': 'module.exports = { connect: function () {}, close: function () {} };' });
 pkg('@types/untyped', {}, { 'index.d.ts': 'export declare function connect(): void; export declare function close(): void; export interface Connection {}' });
+// A package whose bundler plugin swaps the runtime build (VitePress): the declarations list the client API.
+pkg('aliased-lib', { type: 'module', exports: { '.': { types: './index.d.ts', default: './node.js' } } }, {
+  'node.js': 'export function createServer() {}',
+  'index.d.ts': 'export declare function createServer(): void; export declare function useData(): unknown; export interface SiteConfig {}',
+});
 // A package whose exports cannot be known statically.
 pkg('dynamic-lib', { main: 'index.js' }, { 'index.js': 'module.exports = buildApi();' });
 // An ESM package augmented by the project.
@@ -61,6 +66,8 @@ ruleTester.run('no-unknown-export (JavaScript)', noUnknownExport, {
     { code: "import tscDefault from 'tsc-lib';", filename: js }, // CommonJS: the default is module.exports
     { code: "import { connect } from 'untyped';", filename: js },
     { code: "import * as router from 'router-lib';", filename: js },
+    // Declared as a value by the package's own types (bundler-aliased runtime): importable from JavaScript.
+    { code: "import { useData, createServer } from 'aliased-lib';", filename: js },
     // Unknowable exports: quiet.
     { code: "import { anything } from 'dynamic-lib';", filename: js },
     // Not installed: no-undeclared-import's job.
@@ -85,6 +92,12 @@ ruleTester.run('no-unknown-export (JavaScript)', noUnknownExport, {
     {
       // A type-only name cannot be imported from JavaScript.
       code: "import { NavigateOptions } from 'router-lib';",
+      filename: js,
+      errors: [{ messageId: 'unknownExport' }],
+    },
+    {
+      // A type-only name cannot come from the declarations' value side either.
+      code: "import { SiteConfig } from 'aliased-lib';",
       filename: js,
       errors: [{ messageId: 'unknownExport' }],
     },
