@@ -24,6 +24,8 @@ All notable changes to this project will be documented in this file.
 - Every GitHub Action in this repository's workflows is pinned to a commit SHA; workflows install with `npm ci` and start from read-only token permissions.
 - New OpenSSF Scorecard workflow (`scorecard.yml`) and README badge.
 - `release.yml` can publish to npm with provenance through npm trusted publishing; off until it is configured (see CONTRIBUTING.md, Releasing).
+- CodeQL code scanning and Dependabot updates (GitHub Actions, the package, the Claude Code plugin runtime); write token permissions moved from workflow level to the jobs that need them.
+- Claude Code plugin runtime: `@typescript-eslint/parser` 8.76.0.
 
 ### Added — credit to the OpenSSF guide
 The instruction files `init-context` writes (CLAUDE.md, .cursorrules, .github/copilot-instructions.md) now credit the [OpenSSF Security-Focused Guide for AI Code Assistant Instructions](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), which they draw on. The README credits it too.
@@ -36,6 +38,7 @@ The instruction files `init-context` writes (CLAUDE.md, .cursorrules, .github/co
 - Tuned against the CPython 3.11 standard library and site-packages (4,596 files): no crashes, nothing slower than 500 ms per file.
 
 ### Fixed
+- `changed --json` printed nothing when Git could not diff against the base (unknown branch, shallow clone without the base commit), so tools reading stdout failed to parse it. It still exits 2, and now prints `{ "error": { "code": "GIT_DIFF_FAILED", "message" } }`, plus the `integrity` result (with its `BASE_NOT_FOUND`/`NO_MERGE_BASE` code) when `--integrity` is on.
 - **Windows short paths (8.3 names).** When the working directory was spelled with short names (`C:\Users\VAISHN~1\…`, as `os.tmpdir()`, `cmd.exe` and some agents report it) and Git reported the long form, files looked outside the repository: per-file `integrity` failed with "outside repository", `verify` and the MCP tools reported `../../..` paths or missed untracked files, and the hook compared the wrong files. Paths are now compared in one canonical spelling.
 - `no-stale-api`: entries apply only when the project declares the package (a transitive install no longer triggers them), and receiver patterns must match the start of the call chain (`c.req.param()` in Hono is not Express's `req.param()`).
 - `no-unknown-export`: names declared as values by a package's own types are accepted from JavaScript even when the runtime entry differs (VitePress-style bundler aliases); type-only names are still reported.

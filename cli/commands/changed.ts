@@ -236,6 +236,14 @@ export function registerChangedCommand(program: Command): void {
           printGitDebug(changedResult);
         }
         log.error(changedResult.error);
+        if (opts.json) {
+          // Keep stdout parseable for tools that read it: say why nothing ran.
+          console.log(JSON.stringify({
+            version: PKG_VERSION,
+            error: { code: 'GIT_DIFF_FAILED', message: changedResult.error },
+            integrity: await integrityFor(),
+          }, null, 2));
+        }
         process.exit(2);
         return;
       }

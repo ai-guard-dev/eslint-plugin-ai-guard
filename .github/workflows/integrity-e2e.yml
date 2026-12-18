@@ -1,7 +1,7 @@
 # End-to-end check of check-integrity in a real GitHub Actions environment:
 #  - the Action (uses: ./) with integrity: report, wired to the CLI built from this commit
 #  - every output (SARIF, JSON, Action outputs) describes the same findings
-#  - a shallow clone without a merge base makes `--integrity enforce` exit 2, never pass
+#  - a shallow clone without a merge base makes `changed` exit 2 (JSON says why), never pass
 
 name: Integrity E2E
 
@@ -117,6 +117,13 @@ jobs:
           echo "exit code: $code"
           test "$code" = "2"
           node -e "const j=require('./out.json'); const c=j.integrity&&j.integrity.error&&j.integrity.error.code; console.log('error code:', c); if(!['BASE_NOT_FOUND','NO_MERGE_BASE'].includes(c)) process.exit(1)"
-      - name: report mode keeps the lint exit code and says why integrity did not run
+      - name: report mode also exits 2, because the lint scan could not run either
         run: |
-          node dist/cli/index.js changed --base main --integrity report --fail-on none
+          set +e
+          node dist/cli/index.js changed --base main --integrity report --fail-on none 2> err.txt
+          code=$?
+          set -e
+          cat err.txt
+          echo "exit code: $code"
+          test "$code" = "2"
+          grep -q "Cannot diff against base" err.txt
