@@ -98,7 +98,7 @@
   },
   "dependencies": {
     "@typescript-eslint/utils": "^8.0.0",
-    "espree": "^10.0.0 || ^11.0.0"
+    "espree": "^11.2.0"
   },
   "engines": {
     "node": ">=20.0.0"
