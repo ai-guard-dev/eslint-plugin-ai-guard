@@ -9,6 +9,9 @@ export default defineConfig({
     // suite in parallel they can take longer than Vitest's 5 s default (seen during
     // `npm publish`, whose prepublish script runs the whole suite). A hung test still fails.
     testTimeout: 30000,
+    // Tests use fake registries; OSV and deps.dev lookups (OpenSSF data) are tested with
+    // injected clients and stay off everywhere else, so no test depends on the network.
+    env: { AI_GUARD_OPENSSF: 'off' },
     hookTimeout: 30000,
     // Vitest v3 has a known internal IPC bug where birpc timers for onTaskUpdate
     // fire after workers finish during long test suites, generating spurious unhandled

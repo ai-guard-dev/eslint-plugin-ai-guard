@@ -22,6 +22,7 @@ ai-guard verify-deps --pypi requests    # PyPI packages you name (or pypi:reques
 | `--min-age <days>` | Packages first published fewer days ago count as new (default 30) |
 | `--min-downloads <count>` | Fewer weekly downloads count as rarely used (default 100; npm only) |
 | `--fresh-hours <hours>` | Versions published fewer hours ago are fresh releases (default 24; `0` turns the check off) |
+| `--no-openssf` | Skip the OSV and deps.dev lookups ([OpenSSF data](#openssf-data)) |
 
 **Exit codes:** `0` nothing at the `--fail-on` level, `1` findings at that level, `2` some packages could not be checked (no network, rate limit) or Git failed. A check that didn't run is never a pass.
 
@@ -38,6 +39,17 @@ Not checked: workspace packages (any `package.json` name in the repository), and
 Packages from a **private registry are skipped**, so their names are never sent to the public registry. AI Guard reads the registry settings that npm, pnpm, yarn and bun use: `npm_config_registry` and similar environment variables, `.npmrc` (project and user), `.yarnrc.yml`, `.yarnrc` and `bunfig.toml`. That covers both a default registry and a scope (`@acme:registry=...`). Before reporting that a package doesn't exist, it asks `npm config get registry` too.
 
 Well-known packages (the 5,000 most downloaded, bundled with AI Guard) need one small request each, plus a `HEAD` request for the tarball's publish time. Others need the package document and its download count.
+
+The [OpenSSF data](#openssf-data) lookups send the name and version of each checked package to `api.osv.dev`, and, for less-known packages, to `api.deps.dev`. Skipped (private) packages are never sent. Set `AI_GUARD_OPENSSF=off` or pass `--no-openssf` to turn them off; `AI_GUARD_OSV_URL` and `AI_GUARD_DEPSDEV_URL` point them at mirrors.
+
+## OpenSSF data
+
+The OpenSSF [Concise Guide for Evaluating Open Source Software](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software) asks you to check a new dependency for known malicious code, known vulnerabilities and its OpenSSF Scorecard before adding it. `verify-deps`, the install hook and the MCP `ai_guard_check_package` tool do this for the version that would be installed:
+
+- **[OSV](https://osv.dev)** lists malicious versions from the [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) project (`MAL-` ids) and GitHub's malware advisories, plus published vulnerabilities. A malicious version is blocked ([`known-malicious`](#known-malicious)); vulnerabilities are a warning ([`known-vulnerability`](#known-vulnerability)).
+- **[deps.dev](https://deps.dev)** gives the [OpenSSF Scorecard](https://scorecard.dev) score of the package's source repository. It is shown next to the findings of less-known packages and included in `--json` output (`facts.scorecard`). It is never a finding on its own: many small, well-kept packages score low because they don't use the practices Scorecard looks for.
+
+If OSV can't be reached, the packages keep their registry verdict and the report says the lookup failed (`OSV_UNAVAILABLE`). The install hook doesn't look up Scorecard, to stay fast.
 
 ## Python packages (PyPI)
 
@@ -64,6 +76,10 @@ The exact version or dist-tag (npm), or the `==` pinned version (PyPI), doesn't 
 ### security-holding
 
 npm took the package down, usually for malware, and replaced it with an empty placeholder (`0.0.1-security`). Installing it does nothing, but the name was used for an attack, so you probably meant something else: `crossenv` → `cross-env`, `mongose` → `mongoose`.
+
+### known-malicious
+
+OSV lists the version as malicious: an entry from the OpenSSF Malicious Packages project (`MAL-...`) or a GitHub malware advisory (CWE-506). The message gives the ids; see `https://osv.dev/vulnerability/<id>`. Don't install it. If it was installed, assume the machine and the credentials on it are exposed, as the advisory usually describes.
 
 ### typosquat-suspect
 
@@ -104,6 +120,10 @@ Runs code on install. Native modules do this routinely; make sure you trust the 
 ### deprecated
 
 The version is marked deprecated on npm, with the maintainer's message (`request`, `@types/cookie`).
+
+### known-vulnerability
+
+OSV lists published vulnerabilities for the version that would be installed (for example `lodash@4.17.15`). The message names the first few ids. Install a version with them fixed; each advisory on osv.dev lists the fixed versions.
 
 ### fresh-release
 

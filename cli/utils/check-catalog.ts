@@ -44,6 +44,10 @@ export type AgentConfigCheck =
   | 'hook-unapproved'
   | 'mcp-server-changed'
   | 'mcp-server-unapproved'
+  | 'agent-prompt-injection'
+  | 'agent-untrusted-checkout'
+  | 'agent-permissions-disabled'
+  | 'agent-open-trigger'
   | 'invalid-config';
 
 export const AGENT_CONFIG_CHECKS: Record<AgentConfigCheck, CheckInfo> = {
@@ -69,6 +73,10 @@ export const AGENT_CONFIG_CHECKS: Record<AgentConfigCheck, CheckInfo> = {
   'hook-unapproved': { severity: 'warning', title: 'Agent hook not in the approved lock file', remediation: 'Review what the hook runs, then run `ai-guard scan-agent-config --update-lock`.' },
   'mcp-server-changed': { severity: 'warning', title: 'MCP server changed since it was approved', remediation: 'Review the change, then run `ai-guard scan-agent-config --update-lock`.' },
   'mcp-server-unapproved': { severity: 'warning', title: 'MCP server not in the approved lock file', remediation: 'Review the server, then run `ai-guard scan-agent-config --update-lock`.' },
+  'agent-prompt-injection': { severity: 'error', title: 'Untrusted issue or pull request text reaches an AI agent in CI', remediation: 'Do not put issue, comment or pull request text into an agent prompt in a workflow that has secrets or a write token. If the agent must read it, run it without secrets, with read-only permissions, and treat its output as untrusted. Warning on pull_request, error on triggers outside contributors control (issues, issue_comment, pull_request_target).' },
+  'agent-untrusted-checkout': { severity: 'error', title: 'AI agent runs on pull request code under pull_request_target', remediation: 'Run the agent under pull_request instead, without secrets or write permissions, or do not check out the pull request head.' },
+  'agent-permissions-disabled': { severity: 'warning', title: 'AI agent runs in CI with its permission checks turned off', remediation: 'Remove --dangerously-skip-permissions / --yolo and give the agent an explicit list of allowed tools.' },
+  'agent-open-trigger': { severity: 'warning', title: 'AI agent can be started by users without write access', remediation: 'Remove allowed_non_write_users unless the workflow has no secrets and only read permissions.' },
   'invalid-config': { severity: 'warning', title: 'Agent config file could not be parsed', remediation: 'Fix the JSON syntax; the file was not scanned.' },
 };
 
@@ -99,6 +107,7 @@ export type DependencyCheck =
   | 'package-not-found'
   | 'version-not-found'
   | 'security-holding'
+  | 'known-malicious'
   | 'typosquat-suspect'
   | 'install-script-unknown'
   | 'lookalike-name'
@@ -108,6 +117,7 @@ export type DependencyCheck =
   | 'low-downloads'
   | 'install-script'
   | 'deprecated'
+  | 'known-vulnerability'
   | 'fresh-release';
 
 export type DuplicateCheck = 'new-duplicate';
@@ -120,6 +130,7 @@ export const DEPENDENCY_CHECKS: Record<DependencyCheck, CheckInfo> = {
   'package-not-found': { severity: 'error', title: 'Package does not exist on the registry (npm or PyPI)', remediation: 'Check the package name; AI assistants often invent names (or use a Python import name) that anyone could register later.' },
   'version-not-found': { severity: 'error', title: 'Package version does not exist', remediation: 'Use a version that is published on the registry.' },
   'security-holding': { severity: 'error', title: 'npm removed this package and left a placeholder', remediation: 'Use the package you meant; this name was used for malware.' },
+  'known-malicious': { severity: 'error', title: 'Version is listed as malicious (OpenSSF Malicious Packages, via OSV)', remediation: 'Do not install it. Use the package you meant, and if it was ever installed, treat the machine and its credentials as exposed.' },
   'typosquat-suspect': { severity: 'error', title: 'Looks like a popular package, but is new or rarely used', remediation: 'Use the popular package the name imitates, unless you are sure this is the one you want.' },
   'install-script-unknown': { severity: 'error', title: 'New or rarely used package that runs code on install', remediation: 'Review the package and its install script before installing it.' },
   'lookalike-name': { severity: 'warning', title: 'Name resembles a popular package', remediation: 'Make sure this is the package you meant.' },
@@ -129,6 +140,7 @@ export const DEPENDENCY_CHECKS: Record<DependencyCheck, CheckInfo> = {
   'low-downloads': { severity: 'warning', title: 'Package is rarely downloaded', remediation: 'Check that it is maintained and is the package you meant.' },
   'install-script': { severity: 'warning', title: 'Package runs code on install', remediation: 'Install scripts run with your permissions; make sure you trust the package.' },
   'deprecated': { severity: 'warning', title: 'Package version is deprecated', remediation: 'Follow the deprecation message, usually to a maintained replacement.' },
+  'known-vulnerability': { severity: 'warning', title: 'Version has known vulnerabilities (OSV)', remediation: 'Install a version with the vulnerabilities fixed; osv.dev lists the fixed versions.' },
   'fresh-release': { severity: 'warning', title: 'Version was published in the last day', remediation: 'Install the previous version, or wait until the release is a day old; hijacked releases are usually found and removed within hours. A release cooldown in the package manager (npm min-release-age) does this for every install.' },
 };
 

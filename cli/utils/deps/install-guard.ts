@@ -23,6 +23,7 @@ import { ASK_DEP_CHECKS, assessPackages, FACT_DEP_CHECKS, type PackageAssessment
 import { cooldownTip, readReleaseCooldown, type ReleaseCooldown } from './cooldown.js';
 import { readRegistryConfig, type RegistryConfig } from './registry-config.js';
 import { RegistryClient } from './registry.js';
+import { addOpenSsfFindings, openSsfFromEnv, type OpenSsfClient } from './openssf.js';
 import type { PackageRequest } from './package-spec.js';
 
 export interface InstallGuardOptions {
@@ -40,6 +41,8 @@ export interface InstallGuardOptions {
   pypiClient?: PypiClient;
   /** Which index Python packages come from; by default read from the environment and configuration. */
   pypiIndex?: PypiIndexConfig;
+  /** OSV lookup for known malicious versions; null turns it off. Default: on unless AI_GUARD_OPENSSF=off. */
+  openSsf?: OpenSsfClient | null;
 }
 
 /** AI_GUARD_FRESH_HOURS, when it is a number of 0 or more. */
@@ -136,9 +139,11 @@ export async function guardInstallCommand(command: string, cwd: string, options:
       freshHours,
     });
   })();
-  const results = await withTimeout(Promise.all([npmCheck, pyCheck]), options.timeoutMs ?? 10_000);
-  if (!results) return null;
-  const assessments = [...results[0], ...results[1]];
+  const openSsf = options.openSsf === undefined ? openSsfFromEnv(process.env, { timeoutMs: 3000 }) : options.openSsf;
+  // Scorecard lookups are skipped here: the hook runs before every install and has to be quick.
+  const checked = Promise.all([npmCheck, pyCheck]).then(([npm, py]) => addOpenSsfFindings([...npm, ...py], openSsf, { scorecards: false }));
+  const assessments = await withTimeout(checked, options.timeoutMs ?? 10_000);
+  if (!assessments) return null;
 
   const facts = assessments.filter((a) => a.findings.some((f) => FACT_DEP_CHECKS.has(f.check)));
   const suspects = assessments.filter((a) => a.verdict === 'block' && !facts.includes(a));

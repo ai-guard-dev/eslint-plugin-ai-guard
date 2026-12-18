@@ -38,7 +38,7 @@ export const BLOCKING_DEP_CHECKS: ReadonlySet<DepCheck> = new Set(
 );
 
 /** Blocking checks that are facts: installing would fail or install a placeholder. */
-export const FACT_DEP_CHECKS: ReadonlySet<DepCheck> = new Set(['package-not-found', 'version-not-found', 'security-holding']);
+export const FACT_DEP_CHECKS: ReadonlySet<DepCheck> = new Set(['package-not-found', 'version-not-found', 'security-holding', 'known-malicious']);
 
 /** Warnings the install hook asks the user about instead of only passing them on. */
 export const ASK_DEP_CHECKS: ReadonlySet<DepCheck> = new Set(['fresh-release']);
@@ -59,6 +59,8 @@ export interface PackageFacts {
   deprecated: string | null;
   /** When the checked version was published, when it was looked up. */
   publishedAt?: string | null;
+  /** OpenSSF Scorecard of the source repository (deps.dev), for less-known packages. */
+  scorecard?: { score: number; project: string; date: string | null };
 }
 
 export type Verdict = 'ok' | 'warning' | 'block' | 'skipped' | 'unchecked';

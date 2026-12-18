@@ -14,6 +14,7 @@ import { readRegistryConfig } from '../../../cli/utils/deps/registry-config.js';
 import { detectPackageManager, readReleaseCooldown } from '../../../cli/utils/deps/cooldown.js';
 import { RegistryClient } from '../../../cli/utils/deps/registry.js';
 import { assessPypiPackages, parsePythonToolArg, PypiClient, readPypiIndexConfig } from '../../../cli/utils/deps/pypi.js';
+import { addOpenSsfFindings, openSsfFromEnv, type OpenSsfClient } from '../../../cli/utils/deps/openssf.js';
 import { getWorkspaceRoot } from '../utils/workspace.js';
 import type { CheckPackageResult, CheckedPackage } from '../types.js';
 
@@ -37,6 +38,7 @@ export async function checkPackageTool(
   workspace = getWorkspaceRoot(),
   client: RegistryClient = new RegistryClient(),
   pypiClient: PypiClient = new PypiClient(),
+  openSsf: OpenSsfClient | null = openSsfFromEnv(),
 ): Promise<CheckPackageResult> {
   const results: CheckedPackage[] = [];
   const requests: Array<{ input: string; request: PackageRequest }> = [];
@@ -47,7 +49,7 @@ export async function checkPackageTool(
     else results.push({ input: raw, name: raw, spec: null, verdict: 'skipped', reason: `not a${pypi ? ' PyPI' : 'n npm registry'} package (git, URL, path or invalid name)`, findings: [] });
   }
 
-  const assessments = pypi ? await assessPypiPackages(requests.map((r) => r.request), {
+  const registryAssessments = pypi ? await assessPypiPackages(requests.map((r) => r.request), {
     client: pypiClient,
     index: readPypiIndexConfig(workspace),
     minAgeDays: input.minAgeDays,
@@ -61,6 +63,8 @@ export async function checkPackageTool(
     freshHours: input.freshHours,
     cooldown: ((pm) => (pm ? readReleaseCooldown(workspace, pm) : null))(detectPackageManager(workspace)),
   });
+  const osvErrors: string[] = [];
+  const assessments = await addOpenSsfFindings(registryAssessments, openSsf, { onError: (m) => osvErrors.push(m) });
   results.push(...assessments.map((a, i) => toResult(requests[i].input, a)));
 
   const unchecked = results.filter((r) => r.verdict === 'unchecked');
@@ -73,6 +77,9 @@ export async function checkPackageTool(
     // and neither is a release published in the last day (ask the user, or use the previous version).
     safeToInstall: blocked.length === 0 && unchecked.length === 0 && fresh.length === 0,
     packages: results,
-    errors: unchecked.map((r) => ({ code: 'REGISTRY_UNAVAILABLE', message: `${r.name}: ${r.reason ?? 'could not be checked'}` })),
+    errors: [
+      ...unchecked.map((r) => ({ code: 'REGISTRY_UNAVAILABLE', message: `${r.name}: ${r.reason ?? 'could not be checked'}` })),
+      ...osvErrors.map((message) => ({ code: 'OSV_UNAVAILABLE', message })),
+    ],
   };
 }

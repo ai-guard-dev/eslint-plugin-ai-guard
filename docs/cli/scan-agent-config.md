@@ -24,6 +24,8 @@ ai-guard scan-agent-config --update-lock   # approve the current MCP servers and
 
 **Configuration:** `.mcp.json` (anywhere), `.cursor/mcp.json`, `.vscode/mcp.json`, `.roo/mcp.json`, `.windsurf/mcp.json`, `.gemini/settings.json`, `.claude/settings.json`, `.claude/settings.local.json`, Cursor and Codex hooks (`.cursor/hooks.json`, `.codex/hooks.json`), VS Code tasks (`.vscode/tasks.json`), and plugin `hooks/hooks.json`.
 
+**Workflows:** `.github/workflows/*.yml` and `*.yaml`, for steps that run an AI agent (Claude Code, Gemini CLI, Codex, OpenCode, Aider, Cursor Agent, Qwen Code, Goose; as an action or a command). See [AI agents in GitHub Actions](#ai-agents-in-github-actions).
+
 Dependencies and build output are skipped.
 
 ## Errors
@@ -125,6 +127,30 @@ A server isn't in the lock file.
 ### invalid-config
 
 A config file isn't valid JSON (comments and trailing commas are accepted), so it wasn't scanned.
+
+## AI agents in GitHub Actions
+
+An agent in CI reads whatever the workflow hands it. When that includes text an outside contributor wrote, such as an issue, a comment or a pull request title, that person can give the agent instructions. In 2025 Aikido Security found this ("PromptPwnd") in the workflows of Fortune 500 companies. The OpenSSF guide [Finding and Fixing Vulnerabilities Using AI](https://best.openssf.org/Finding-and-Fixing-Vulnerabilities-Using-AI/#evaluate-mergepull-requests) recommends not giving such an agent secrets or a write-capable token, giving it the fewest tools practical, and treating its output as untrusted. These checks look for workflows that don't.
+
+Triggers that run with the repository's secrets and a write-capable token even when an outside contributor fires them: `issues`, `issue_comment`, `pull_request_target`, `discussion`, `discussion_comment`. `pull_request` and `pull_request_review` runs from forks get neither.
+
+A job counts as limited to trusted people when it requires an `environment` (reviewers approve each run), or its `if:` checks `author_association`, a user name or actor, a label, same-repository pull requests, or an "authorized" output of an earlier job. The checks below are then warnings, with a note to confirm the condition holds for every trigger.
+
+### agent-prompt-injection
+
+An agent step reads `github.event.issue.title`/`body`, `github.event.comment.body`, `github.event.pull_request.title`/`body`/`head.ref`, `github.head_ref` or commit messages, in its inputs, its command or its environment. Passing the text through an environment variable prevents shell injection, not prompt injection: the agent still reads it. **Error** on the triggers above, **warning** otherwise.
+
+### agent-untrusted-checkout
+
+A `pull_request_target` workflow checks out the pull request's code (`head.sha`, `head.ref`, `refs/pull/...`) and runs an agent in the same job. The agent reads the contributor's code and comments with the base repository's secrets and token. Run agents on untrusted changes under `pull_request`, without secrets or write permissions.
+
+### agent-permissions-disabled
+
+An agent runs with its permission checks off: `--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `--yolo`, `--approval-mode yolo`, `--permission-mode bypassPermissions`. Anything it reads can then make it run any command with the job's token and secrets. Give it an explicit list of allowed tools instead (for example `--allowedTools`).
+
+### agent-open-trigger
+
+`anthropics/claude-code-action` with `allowed_non_write_users` set. People without write access to the repository can then start the agent and direct it.
 
 ## MCP server and hook lock file
 

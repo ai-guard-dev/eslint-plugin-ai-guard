@@ -17,6 +17,7 @@ import { readRegistryConfig } from './registry-config.js';
 import { cooldownTip, detectPackageManager, readReleaseCooldown, type ReleaseCooldown } from './cooldown.js';
 import type { PackageManager } from './install-command.js';
 import { RegistryClient } from './registry.js';
+import { addOpenSsfFindings, openSsfFromEnv, type OpenSsfClient } from './openssf.js';
 import { assessPypiPackages, parsePythonToolArg, PypiClient, readPypiIndexConfig, type PypiIndexConfig } from './pypi.js';
 import { addedPythonDependencies, isPythonManifest, readPythonManifest, type PythonDependencyEntry } from './python-dependencies.js';
 import fs from 'fs';
@@ -79,6 +80,8 @@ export interface VerifyDepsOptions {
   pypiIndex?: PypiIndexConfig;
   confirmRegistry?: (cwd: string, name: string) => boolean;
   now?: () => number;
+  /** OSV and deps.dev lookups (OpenSSF data); null turns them off. Default: on unless AI_GUARD_OPENSSF=off. */
+  openSsf?: OpenSsfClient | null;
 }
 
 function gitRoot(cwd: string): string {
@@ -182,23 +185,28 @@ export async function verifyDeps(options: VerifyDepsOptions): Promise<DepsReport
     freshHours: options.freshHours,
     cooldown: report.cooldown,
   });
-  report.packages = assessments.map((a, i) => toItem(a, requests[i].entry));
 
-  if (pyRequests.length > 0) {
-    // Entries from a requirements file or Pipfile that names its own index are not looked up.
-    const lookups = pyRequests.filter((r) => !r.entry?.customIndex);
-    const pyAssessments = await assessPypiPackages(lookups.map((r) => r.request), {
-      client: options.pypiClient ?? new PypiClient(),
-      index: options.pypiIndex ?? readPypiIndexConfig(root),
-      minAgeDays: options.minAgeDays,
-      freshHours: options.freshHours,
-      now: options.now,
-    });
-    const byRequest = new Map(lookups.map((r, i) => [r, pyAssessments[i]]));
-    for (const r of pyRequests) {
-      const a = byRequest.get(r) ?? { request: r.request, verdict: 'skipped' as const, reason: `installed from another index (${r.entry?.customIndex ?? 'unknown'})`, findings: [] };
-      report.packages.push(toItem(a, r.entry));
-    }
+  // Entries from a requirements file or Pipfile that names its own index are not looked up.
+  const lookups = pyRequests.filter((r) => !r.entry?.customIndex);
+  const pyAssessments = lookups.length === 0 ? [] : await assessPypiPackages(lookups.map((r) => r.request), {
+    client: options.pypiClient ?? new PypiClient(),
+    index: options.pypiIndex ?? readPypiIndexConfig(root),
+    minAgeDays: options.minAgeDays,
+    freshHours: options.freshHours,
+    now: options.now,
+  });
+
+  // OpenSSF data: known malicious versions and vulnerabilities (OSV), Scorecard (deps.dev).
+  const openSsf = options.openSsf === undefined ? openSsfFromEnv() : options.openSsf;
+  const enriched = await addOpenSsfFindings([...assessments, ...pyAssessments], openSsf, {
+    onError: (message) => report.errors.push({ code: 'OSV_UNAVAILABLE', message }),
+  });
+  report.packages = enriched.slice(0, assessments.length).map((a, i) => toItem(a, requests[i].entry));
+  const pyEnriched = enriched.slice(assessments.length);
+  const byRequest = new Map(lookups.map((r, i) => [r, pyEnriched[i]]));
+  for (const r of pyRequests) {
+    const a = byRequest.get(r) ?? { request: r.request, verdict: 'skipped' as const, reason: `installed from another index (${r.entry?.customIndex ?? 'unknown'})`, findings: [] };
+    report.packages.push(toItem(a, r.entry));
   }
   for (const item of report.packages) {
     if (item.verdict === 'skipped') report.skipped++;

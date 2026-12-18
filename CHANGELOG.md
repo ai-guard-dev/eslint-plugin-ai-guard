@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added — OpenSSF data in package checks
+`verify-deps`, the pre-install hook and the MCP `ai_guard_check_package` tool now check the version that would be installed against [OSV](https://osv.dev), as the OpenSSF [Concise Guide for Evaluating Open Source Software](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software) recommends. See [verify-deps → OpenSSF data](./docs/cli/verify-deps.md#openssf-data).
+- **Blocking:** `known-malicious`, a version listed by the [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) project (`MAL-` ids) or a GitHub malware advisory (CWE-506). The install hook refuses the command.
+- **Warning:** `known-vulnerability`, published vulnerabilities in that version, with the advisory ids.
+- Less-known packages show the [OpenSSF Scorecard](https://scorecard.dev) score of their source repository (from deps.dev) next to their findings and in `--json` (`facts.scorecard`). Never a finding on its own.
+- Only names and versions of checked packages are sent; private-registry packages are skipped as before. If OSV can't be reached the registry verdict stands and the report says so (`OSV_UNAVAILABLE`). `--no-openssf` or `AI_GUARD_OPENSSF=off` turns the lookups off.
+
+### Added — AI agents in GitHub Actions (`scan-agent-config`)
+`scan-agent-config` now reads `.github/workflows/*.yml` for steps that run an AI agent (Claude Code, Gemini CLI, Codex, OpenCode, Aider, Cursor Agent, Qwen Code, Goose), following the countermeasures in the OpenSSF guide [Finding and Fixing Vulnerabilities Using AI](https://best.openssf.org/Finding-and-Fixing-Vulnerabilities-Using-AI/). See [AI agents in GitHub Actions](./docs/cli/scan-agent-config.md#ai-agents-in-github-actions).
+- `agent-prompt-injection`: issue, comment or pull request text reaches the agent's prompt, command or environment ("PromptPwnd"). Error on `issues`, `issue_comment`, `pull_request_target` and discussion triggers, warning otherwise.
+- `agent-untrusted-checkout`: a `pull_request_target` job checks out the pull request and runs an agent on it with the repository's secrets.
+- `agent-permissions-disabled` (warning): `--dangerously-skip-permissions`, `--yolo` and similar in CI.
+- `agent-open-trigger` (warning): `claude-code-action` with `allowed_non_write_users`.
+- Jobs limited to trusted people (a required `environment`, or an `if:` on author association, user, label or an authorization job) get warnings instead of errors.
+- Tried on 160 public workflows that run agents: 3 errors, each an untrusted-text or pull-request-code path with secrets; the rest warnings.
+
+### Changed — supply chain of this repository
+- Every GitHub Action in this repository's workflows is pinned to a commit SHA; workflows install with `npm ci` and start from read-only token permissions.
+- New OpenSSF Scorecard workflow (`scorecard.yml`) and README badge.
+- `release.yml` can publish to npm with provenance through npm trusted publishing; off until it is configured (see CONTRIBUTING.md, Releasing).
+
 ### Added — credit to the OpenSSF guide
 The instruction files `init-context` writes (CLAUDE.md, .cursorrules, .github/copilot-instructions.md) now credit the [OpenSSF Security-Focused Guide for AI Code Assistant Instructions](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), which they draw on. The README credits it too.
 

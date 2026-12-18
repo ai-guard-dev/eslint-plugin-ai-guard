@@ -59,6 +59,10 @@ function printItem(item: DepsReportItem): void {
     const level = f.severity === 'error' ? chalk.red('error') : chalk.yellow('warn ');
     log.print(`    ${where} ${level}  ${chalk.white(label)}  ${f.message} ${chalk.gray(f.check)}`);
   }
+  const card = item.facts?.scorecard;
+  if (card && item.findings.length > 0) {
+    log.print(`    ${' '.repeat(5)} ${chalk.gray('info ')}  ${chalk.white(label)}  ${chalk.gray(`OpenSSF Scorecard ${card.score.toFixed(1)}/10 for ${card.project}${card.date ? ` (${card.date})` : ''}`)}`);
+  }
 }
 
 function printReport(report: DepsReport): void {
@@ -98,7 +102,7 @@ function positiveInt(value: string, name: string): number {
 export function registerVerifyDepsCommand(program: Command): void {
   program
     .command('verify-deps [packages...]')
-    .description('Check npm and PyPI packages before they are installed: the dependencies a change adds (package.json, requirements files, pyproject.toml, Pipfile), or packages you name. Flags names that do not exist, look-alikes of popular packages, new or rarely used packages, install scripts, deprecations, yanked Python releases and releases published in the last day. Uses the npm registry and PyPI.')
+    .description('Check npm and PyPI packages before they are installed: the dependencies a change adds (package.json, requirements files, pyproject.toml, Pipfile), or packages you name. Flags names that do not exist, versions listed as malicious, look-alikes of popular packages, new or rarely used packages, install scripts, known vulnerabilities, deprecations, yanked Python releases and releases published in the last day. Uses the npm registry, PyPI, and OpenSSF data from OSV and deps.dev.')
     .option('--base <ref>', 'Check dependencies added since the merge-base with this ref')
     .option('--staged', 'Check dependencies added in staged changes')
     .option('--all', 'Check every dependency in the repository, not only added ones')
@@ -109,8 +113,9 @@ export function registerVerifyDepsCommand(program: Command): void {
     .option('--fail-on <level>', 'Exit 1 on: error (default) | warning | none', 'error')
     .option('--min-age <days>', `Packages first published fewer days ago count as new (default ${DEFAULT_MIN_AGE_DAYS})`)
     .option('--min-downloads <count>', `Fewer weekly downloads count as rarely used (default ${DEFAULT_MIN_WEEKLY_DOWNLOADS})`)
+    .option('--no-openssf', 'Skip the OSV and deps.dev lookups (known malicious versions, known vulnerabilities, OpenSSF Scorecard)')
     .option('--fresh-hours <hours>', `Versions published fewer hours ago are fresh releases (default ${DEFAULT_FRESH_HOURS}; 0 turns the check off)`)
-    .action(async (packages: string[], opts: { base?: string; staged?: boolean; all?: boolean; pypi?: boolean; json?: boolean; sarif?: boolean; sarifOutput?: string; failOn: string; minAge?: string; minDownloads?: string; freshHours?: string }) => {
+    .action(async (packages: string[], opts: { base?: string; staged?: boolean; all?: boolean; pypi?: boolean; json?: boolean; sarif?: boolean; sarifOutput?: string; failOn: string; minAge?: string; minDownloads?: string; freshHours?: string; openssf?: boolean }) => {
       if (!['error', 'errors', 'warning', 'warnings', 'any', 'none'].includes(opts.failOn)) {
         log.error(`Unknown --fail-on level '${opts.failOn}'. Use error, warning or none.`);
         process.exit(2);
@@ -134,7 +139,7 @@ export function registerVerifyDepsCommand(program: Command): void {
         return;
       }
 
-      const report = await verifyDeps({ cwd: process.cwd(), base: opts.base, staged: opts.staged, all: opts.all, packages, pypi: opts.pypi, minAgeDays, minWeeklyDownloads, freshHours });
+      const report = await verifyDeps({ cwd: process.cwd(), base: opts.base, staged: opts.staged, all: opts.all, packages, pypi: opts.pypi, minAgeDays, minWeeklyDownloads, freshHours, ...(opts.openssf === false ? { openSsf: null } : {}) });
       const exitCode = depsExitCode(report, opts.failOn);
       const machineOutput = opts.json || (opts.sarif && !opts.sarifOutput);
 

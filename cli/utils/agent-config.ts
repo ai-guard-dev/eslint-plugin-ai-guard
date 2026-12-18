@@ -14,6 +14,9 @@
  *  - Claude settings that auto-approve MCP servers or bypass permission prompts
  *  - hooks and VS Code tasks that run repository scripts automatically, the
  *    persistence technique of the Mini Shai-Hulud npm worm (2026)
+ *  - AI agents in GitHub Actions that read untrusted issue or pull request text,
+ *    run on pull request code with secrets, or skip permission checks
+ *    (agent-workflows.ts)
  *
  * Deterministic and offline. Each check has a fixed severity: `error` for
  * patterns that are almost never legitimate in agent config, `warning` for
@@ -28,12 +31,13 @@ import { tryParseJsonc } from '../../src/utils/jsonc.js';
 import { isGenericSecretEnvName } from '../../src/utils/env-access.js';
 import { isBrowserForbiddenName } from '../../src/rules/security/no-client-exposed-secret.js';
 import { AGENT_CONFIG_CHECKS, type AgentConfigCheck } from './check-catalog.js';
+import { scanWorkflowText } from './agent-workflows.js';
 
 export { AGENT_CONFIG_CHECKS, type AgentConfigCheck };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type AgentFileKind = 'instructions' | 'mcp-config' | 'claude-settings' | 'plugin-hooks' | 'agent-hooks' | 'vscode-tasks';
+export type AgentFileKind = 'instructions' | 'mcp-config' | 'claude-settings' | 'plugin-hooks' | 'agent-hooks' | 'vscode-tasks' | 'workflow';
 
 export interface AgentConfigFinding {
   check: AgentConfigCheck;
@@ -119,6 +123,8 @@ export function classifyAgentConfigPath(relPath: string, root?: string): AgentFi
   if (/(?:^|\/)\.claude\/settings(?:\.local)?\.json$/.test(p)) return 'claude-settings';
   if (/(?:^|\/)\.(?:cursor|codex)\/hooks\.json$/.test(p)) return 'agent-hooks';
   if (/(?:^|\/)\.vscode\/tasks\.json$/.test(p)) return 'vscode-tasks';
+  // GitHub only runs workflows from the repository root.
+  if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(p)) return 'workflow';
   const hooks = /^(?:(.*)\/)?hooks\/hooks\.json$/.exec(p);
   if (hooks && root && fs.existsSync(path.join(root, hooks[1] ?? '', '.claude-plugin'))) return 'plugin-hooks';
 
@@ -826,7 +832,7 @@ export interface ConfigScanResult {
 }
 
 /** Scans a JSON agent config (MCP config, Claude settings, agent and plugin hooks, VS Code tasks). */
-export function scanConfigText(file: string, text: string, kind: Exclude<AgentFileKind, 'instructions'>): ConfigScanResult {
+export function scanConfigText(file: string, text: string, kind: Exclude<AgentFileKind, 'instructions' | 'workflow'>): ConfigScanResult {
   const findings: AgentConfigFinding[] = [];
   const servers: McpServerInfo[] = [];
   const hooks: HookInfo[] = [];
@@ -950,6 +956,7 @@ export function writeLock(lockPath: string, servers: McpServerInfo[], hooks: Hoo
 export function scanAgentConfigText(file: string, text: string, kind?: AgentFileKind): ConfigScanResult {
   const resolved = kind ?? classifyAgentConfigPath(file) ?? 'instructions';
   if (resolved === 'instructions') return { findings: scanInstructionText(file, text), servers: [], hooks: [] };
+  if (resolved === 'workflow') return { findings: scanWorkflowText(file, text), servers: [], hooks: [] };
   return scanConfigText(file, text, resolved);
 }
 
