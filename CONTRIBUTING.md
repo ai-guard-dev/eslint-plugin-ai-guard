@@ -248,7 +248,7 @@ workflow step to diagnose the issue.
 
 ## Release Flow
 
-GitHub Releases are created via the `release.yml` workflow when git tags are pushed. npm packages are published manually by the maintainer after local validation.
+GitHub Releases are created via the `release.yml` workflow when git tags are pushed. npm packages are published manually by the maintainer after local validation, or from CI with provenance once that is set up (below).
 
 To cut a release:
 
@@ -265,6 +265,15 @@ npm version major
 # Then publish (runs typecheck + test + lint + build automatically)
 npm publish
 ```
+
+### Publishing from CI with provenance
+
+`release.yml` can publish to npm itself, with [npm provenance](https://docs.npmjs.com/generating-provenance-statements): npm then shows which commit and workflow built each version, and OpenSSF Scorecard and deps.dev count it. It uses npm trusted publishing (GitHub OIDC), so no npm token is stored. It is off until both of these are done once:
+
+1. On npmjs.com, open the package settings for `eslint-plugin-ai-guard` → **Trusted publishing** → add GitHub Actions with organization `ai-guard-dev`, repository `eslint-plugin-ai-guard`, workflow `release.yml`.
+2. In the GitHub repository settings → **Secrets and variables → Actions → Variables**, add `NPM_TRUSTED_PUBLISHING` = `true`.
+
+After that, pushing a `vX.Y.Z` tag that matches `package.json` publishes the version. If the version is already on npm (published by hand), the job does nothing.
 
 **Before releasing:**
 - Update `CHANGELOG.md` with the changes
