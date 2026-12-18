@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.11] — 2026-12-18
+
 ### Added — OpenSSF data in package checks
 `verify-deps`, the pre-install hook and the MCP `ai_guard_check_package` tool now check the version that would be installed against [OSV](https://osv.dev), as the OpenSSF [Concise Guide for Evaluating Open Source Software](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software) recommends. See [verify-deps → OpenSSF data](./docs/cli/verify-deps.md#openssf-data).
 - **Blocking:** `known-malicious`, a version listed by the [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) project (`MAL-` ids) or a GitHub malware advisory (CWE-506). The install hook refuses the command.
