@@ -207,7 +207,17 @@ function resolveVersion(req: PackageRequest, distTags: Record<string, string>, v
     return v ? versions[v] ?? null : 'missing';
   }
   const latest = distTags.latest;
-  return latest ? versions[latest] ?? null : null;
+  // npm installs `latest` when the range allows it, otherwise the newest version the range allows.
+  if (latest && versions[latest] && (req.spec === null || rangeIncludes(req.spec, latest) !== false)) return versions[latest];
+  let best: { facts: VersionFacts; key: [number, number, number] } | null = null;
+  for (const [v, facts] of Object.entries(versions)) {
+    if (rangeIncludes(req.spec, v) !== true) continue;
+    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
+    if (!m) continue;
+    const key: [number, number, number] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (!best || (key[0] - best.key[0] || key[1] - best.key[1] || key[2] - best.key[2]) > 0) best = { facts, key };
+  }
+  return best?.facts ?? null;
 }
 
 /** Newest stable version published before the fresh window, as a safer choice to suggest. */

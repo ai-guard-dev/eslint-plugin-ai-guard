@@ -107,10 +107,17 @@ function readTsconfig(file: string, aliases: AliasInfo, depth: number): void {
   if (!isRecord(options)) return;
   if (typeof options.baseUrl === 'string') aliases.baseUrls.push(path.resolve(dir, options.baseUrl));
   if (isRecord(options.paths)) {
-    for (const key of Object.keys(options.paths)) {
+    const base = typeof options.baseUrl === 'string' ? path.resolve(dir, options.baseUrl) : dir;
+    for (const [key, targets] of Object.entries(options.paths)) {
       const star = key.indexOf('*');
       if (star === -1) aliases.exact.add(key);
-      else aliases.prefixes.push(key.slice(0, star));
+      else if (star > 0) aliases.prefixes.push(key.slice(0, star));
+      else if (Array.isArray(targets)) {
+        // A catch-all `"*": ["./src/*"]` maps every bare import into those folders.
+        for (const target of targets) {
+          if (typeof target === 'string' && target.includes('*')) aliases.baseUrls.push(path.resolve(base, target.slice(0, target.indexOf('*'))));
+        }
+      }
     }
   }
 }
@@ -158,7 +165,7 @@ function buildProjectContext(fileDir: string): ProjectContext | null {
     dir = parent;
   }
   // Packages a declared framework ships for apps to import directly, per its
-  // own docs: `expo` includes @expo/vector-icons.
+  // own docs or build: `expo` includes @expo/vector-icons, Next.js resolves server-only.
   for (const [framework, bundled] of FRAMEWORK_BUNDLED) {
     if (declared.has(framework)) for (const name of bundled) declared.add(name);
   }
@@ -167,6 +174,8 @@ function buildProjectContext(fileDir: string): ProjectContext | null {
 
 const FRAMEWORK_BUNDLED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['expo', ['@expo/vector-icons']],
+  // next/dist/build/create-compiler-aliases.js maps both to next/dist/compiled/*.
+  ['next', ['server-only', 'client-only']],
 ];
 
 // ─── Specifier analysis ──────────────────────────────────────────────────────

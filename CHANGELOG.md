@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed — false positives found by the 1.4.11 benchmark
+The [1.4.11 benchmark](./docs/benchmarks.md) ran the `recommended` preset over 25 public AI-assisted applications and reviewed a sample of the findings by hand. These fixes come from that review.
+- `no-async-without-await` no longer reports functions whose caller needs a promise: callbacks passed to a call (`vi.fn(async () => 1)`), object-literal properties that implement a Promise-returning interface, and functions that `throw` so they reject. It was 60% of all findings in the benchmark, and none of the 10 sampled were right.
+- `require-authz-check` accepts role and permission middleware on the route (`requireAdmin`, `requireRole('admin')`, `authorize(...)`, arrays of middleware spread into the route), role checks on `req.user` in the handler, and comparisons with the signed-in user through `toString()`.
+- `no-undeclared-import` reads a catch-all `"*"` tsconfig path as a base directory, and knows that Next.js provides `server-only` and `client-only`.
+- Package checks judge the version a range installs. A range that excludes the newest release (`"faker": "^5.1.0"`, latest 6.6.6) was judged at the newest release, and OSV was asked about it. Popular packages whose declared range excludes `latest` (`"next": "^14"`) are no longer looked up in OSV at the wrong version.
+
 ## [1.4.11] — 2026-12-18
 
 ### Added — OpenSSF data in package checks

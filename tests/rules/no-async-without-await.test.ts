@@ -7,6 +7,15 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
     'const f = async () => (await load()).items;',
     'const f = async () => [await load()];',
     'const f = async () => wrap(await load());',
+    // A callback passed to a call has to return a promise: mocks and stubs (benchmark, euzerei and basefly)
+    'const repo = { workers: vi.fn(async () => 1) };',
+    'mock.mockImplementation(async () => ({ total: 10 }));',
+    // Object properties that implement a Promise-returning interface
+    'const client = { isFeatureEnabled: async (flag) => { check(flag); return true; } };',
+    'const prisma = { tag: { async deleteMany({ where }) { rows.splice(0, rows.length); } } };',
+    // `async` turns a throw into a rejection
+    'async function unavailable() { throw new Error("not available on desktop"); }',
+    'const fail = async () => { if (!ready) { throw new Error("down"); } };',
     {
       code: `
         async function run() {
@@ -159,6 +168,20 @@ ruleTester.run('no-async-without-await', noAsyncWithoutAwait, {
     },
   ],
   invalid: [
+    // Standalone functions are still reported, including exported ones and class methods
+    {
+      code: 'export async function formatName(user) { return user.first + " " + user.last; }',
+      errors: [{ messageId: 'asyncWithoutAwait' }],
+    },
+    {
+      code: 'class Store { async size() { const n = this.items.length; return n; } }',
+      errors: [{ messageId: 'asyncWithoutAwait' }],
+    },
+    // A throw inside a nested function does not make the outer one reject
+    {
+      code: 'async function run() { start(); items.forEach((x) => { if (!x) throw new Error("bad"); }); }',
+      errors: [{ messageId: 'asyncWithoutAwait' }],
+    },
     // An await in a nested function does not belong to the outer one
     {
       code: 'const f = async () => async () => await load();',

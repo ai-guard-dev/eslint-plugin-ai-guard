@@ -3,6 +3,50 @@ import { requireAuthzCheck } from '../../src/rules/security/require-authz-check'
 
 ruleTester.run('require-authz-check', requireAuthzCheck, {
   valid: [
+    // Authorization middleware on the route (shapes from real Express apps)
+    {
+      code: `
+        router.post('/:id/players', authenticateToken, validateMongoId('id'), requireAdmin, async (req, res) => {
+          const t = await Tournament.findById(req.params.id);
+          res.json(t);
+        });
+      `,
+    },
+    {
+      code: `
+        router.delete('/:id', requireRole('admin'), async (req, res) => {
+          await Post.deleteOne({ _id: req.params.id });
+          res.sendStatus(204);
+        });
+      `,
+    },
+    {
+      code: `
+        const manage = [isVerifiedUser, requirePermission('orders.manage')];
+        router.put('/:id', ...manage, async (req, res) => {
+          res.json(await Order.findById(req.params.id));
+        });
+      `,
+    },
+    // Role or ownership checks inside the handler
+    {
+      code: `
+        router.patch('/:id', async (req, res) => {
+          if (!req.user.isAdmin) return res.status(403).end();
+          res.json(await Game.findByIdAndUpdate(req.params.id, req.body));
+        });
+      `,
+    },
+    {
+      code: `
+        router.put('/:id/verify', async (req, res) => {
+          const game = await Game.findById(req.params.id);
+          const isSubmitter = game.submittedBy.toString() === req.user._id.toString();
+          if (isSubmitter) return res.status(403).end();
+          res.json(game);
+        });
+      `,
+    },
     {
       code: `
         router.get('/users/:id', authenticate, (req, res) => {
@@ -90,6 +134,15 @@ ruleTester.run('require-authz-check', requireAuthzCheck, {
     },
   ],
   invalid: [
+    // Authentication alone is not an ownership check
+    {
+      code: `
+        router.get('/:id', authenticateToken, async (req, res) => {
+          res.json(await Invoice.findById(req.params.id));
+        });
+      `,
+      errors: [{ messageId: 'missingAuthz' }],
+    },
     {
       code: `
         router.get('/users/:id', authenticate, (req, res) => {

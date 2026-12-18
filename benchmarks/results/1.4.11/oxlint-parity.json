@@ -1,0 +1,11 @@
+{
+  "aiGuardVersion": "1.4.11",
+  "date": "2026-12-18",
+  "oxlint": "1.93.0",
+  "command": "npm run build && npm run test:oxlint",
+  "eslintFindings": 54,
+  "oxlintFindings": 54,
+  "rulesExercised": "33/33",
+  "identical": true,
+  "note": "Fixture set in tests/fixtures/oxlint, every rule at error. The 1.4.8 run (2 December 2026) gave 55 findings in each."
+}

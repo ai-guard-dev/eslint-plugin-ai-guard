@@ -1,0 +1,34 @@
+{
+  "aiGuardVersion": "1.4.11",
+  "date": "2026-12-18",
+  "measuredAt": "2026-12-18T18:05:03.788Z",
+  "listed": 5000,
+  "answered": 4996,
+  "windows": [
+    {
+      "hours": 6,
+      "packages": 79,
+      "share": 1.58
+    },
+    {
+      "hours": 24,
+      "packages": 266,
+      "share": 5.32
+    },
+    {
+      "hours": 48,
+      "packages": 460,
+      "share": 9.21
+    },
+    {
+      "hours": 72,
+      "packages": 524,
+      "share": 10.49
+    },
+    {
+      "hours": 168,
+      "packages": 740,
+      "share": 14.81
+    }
+  ]
+}

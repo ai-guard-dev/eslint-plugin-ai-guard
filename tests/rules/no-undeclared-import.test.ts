@@ -54,12 +54,25 @@ dir('mono/.git');
 write('mono/package.json', JSON.stringify({ name: 'mono-root', private: true, workspaces: ['packages/*'], devDependencies: { typescript: '*', vitest: '*' } }));
 write('mono/packages/web/package.json', JSON.stringify({ name: '@mono/web', dependencies: { react: '*', '@mono/ui': 'workspace:*' } }));
 
+// Catch-all tsconfig path: every bare import resolves under frontend/ (shape from a real Vite app)
+dir('catchall/.git');
+write('catchall/package.json', JSON.stringify({ name: 'catchall', dependencies: { react: '*' } }));
+write('catchall/tsconfig.json', '{ "compilerOptions": { "paths": { "community/*": ["./community/*"], "*": ["./frontend/*"] } } }');
+write('catchall/frontend/ports/pages/Home.tsx', 'export {};');
+write('catchall/frontend/domain/space.ts', 'export {};');
+
+// Next.js app: server-only and client-only come with next
+dir('nextapp/.git');
+write('nextapp/package.json', JSON.stringify({ name: 'nextapp', dependencies: { next: '*', react: '*' } }));
+
 // A folder that is not an npm project at all
 dir('loose/.git');
 
 const appFile = path.join(root, 'app/src/index.ts');
 const monoFile = path.join(root, 'mono/packages/web/src/app.tsx');
 const looseFile = path.join(root, 'loose/src/script.js');
+const nextFile = path.join(root, 'nextapp/src/lib/data.ts');
+const catchAllFile = path.join(root, 'catchall/frontend/ports/pages/App.tsx');
 
 afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
@@ -116,6 +129,10 @@ ruleTester.run('no-undeclared-import', noUndeclaredImport, {
     // tsconfig paths (direct and through extends), baseUrl, and directory aliases
     { code: 'import Button from "@components/Button"; import shared from "~shared"; import { format } from "@lib/date";', filename: appFile },
     { code: 'import { format } from "src/utils/format"; import { fmt } from "utils/format";', filename: appFile },
+    // Next.js resolves server-only and client-only itself
+    { code: 'import "server-only"; import "client-only";', filename: nextFile },
+    // A catch-all `"*"` path maps bare imports to a source folder
+    { code: 'import Home from "ports/pages/Home.tsx"; import { x } from "domain/space.ts"; import React from "react";', filename: catchAllFile },
     // CommonJS and dynamic forms
     { code: 'const React = require("react"); const p = require.resolve("vitest"); const m = await import("react");', filename: appFile },
     { code: 'const plugin = require(pluginName); const mod = await import(path);', filename: appFile },
@@ -134,6 +151,18 @@ ruleTester.run('no-undeclared-import', noUndeclaredImport, {
     'import anything from "whatever-package";',
   ],
   invalid: [
+    // Without next, server-only must be declared
+    {
+      code: 'import "server-only";',
+      filename: appFile,
+      errors: [{ messageId: 'notInstalled', data: { name: 'server-only' } }],
+    },
+    // The catch-all path does not hide a package that is neither declared nor a local folder
+    {
+      code: 'import thing from "left-padder";',
+      filename: catchAllFile,
+      errors: [{ messageId: 'notInstalled', data: { name: 'left-padder' } }],
+    },
     // Hallucinated or not-yet-installed packages
     {
       code: 'import { z } from "zod";',

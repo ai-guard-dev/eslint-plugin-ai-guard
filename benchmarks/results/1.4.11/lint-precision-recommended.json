@@ -1,0 +1,145 @@
+{
+  "aiGuardVersion": "1.4.11",
+  "date": "2026-12-18",
+  "preset": "recommended",
+  "reviewed": 114,
+  "tp": 33,
+  "fp": 81,
+  "samplePrecision": 28.9,
+  "estimatedPrecisionAllFindings": 8.4,
+  "rules": {
+    "no-await-in-loop": {
+      "total": 83,
+      "reviewed": 10,
+      "tp": 4,
+      "fp": 6,
+      "precision": 40
+    },
+    "no-hardcoded-secret": {
+      "total": 57,
+      "reviewed": 10,
+      "tp": 3,
+      "fp": 7,
+      "precision": 30
+    },
+    "no-async-without-await": {
+      "total": 1104,
+      "reviewed": 10,
+      "tp": 0,
+      "fp": 10,
+      "precision": 0
+    },
+    "require-auth-middleware": {
+      "total": 119,
+      "reviewed": 10,
+      "tp": 0,
+      "fp": 10,
+      "precision": 0
+    },
+    "no-invisible-unicode": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 1,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-unsanitized-html": {
+      "total": 18,
+      "reviewed": 10,
+      "tp": 1,
+      "fp": 5,
+      "precision": 17
+    },
+    "no-undeclared-import": {
+      "total": 227,
+      "reviewed": 10,
+      "tp": 0,
+      "fp": 10,
+      "precision": 0
+    },
+    "no-empty-catch": {
+      "total": 54,
+      "reviewed": 10,
+      "tp": 2,
+      "fp": 8,
+      "precision": 20
+    },
+    "no-sql-string-concat": {
+      "total": 32,
+      "reviewed": 10,
+      "tp": 1,
+      "fp": 9,
+      "precision": 10
+    },
+    "no-tautological-assertion": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 1,
+      "fp": 0,
+      "precision": 100
+    },
+    "require-authz-check": {
+      "total": 43,
+      "reviewed": 10,
+      "tp": 0,
+      "fp": 7,
+      "precision": 0
+    },
+    "no-floating-promise": {
+      "total": 19,
+      "reviewed": 10,
+      "tp": 6,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-broad-exception": {
+      "total": 63,
+      "reviewed": 10,
+      "tp": 10,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-placeholder-implementation": {
+      "total": 4,
+      "reviewed": 4,
+      "tp": 0,
+      "fp": 4,
+      "precision": 0
+    },
+    "no-assertionless-test": {
+      "total": 5,
+      "reviewed": 5,
+      "tp": 0,
+      "fp": 3,
+      "precision": 0
+    },
+    "no-silent-fallback": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 0,
+      "fp": 1,
+      "precision": 0
+    },
+    "no-dead-branch": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 1,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-client-exposed-secret": {
+      "total": 3,
+      "reviewed": 3,
+      "tp": 3,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-unsafe-deserialize": {
+      "total": 4,
+      "reviewed": 4,
+      "tp": 0,
+      "fp": 1,
+      "precision": 0
+    }
+  }
+}

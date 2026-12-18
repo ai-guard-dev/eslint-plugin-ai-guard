@@ -21,6 +21,7 @@
 import { PKG_VERSION } from '../version.js';
 import { FACT_DEP_CHECKS, type DepFinding, type PackageAssessment, type PackageFacts } from './assess.js';
 import { DEPENDENCY_CHECKS } from '../check-catalog.js';
+import { rangeIncludes } from './package-spec.js';
 
 export interface OpenSsfEndpoints {
   osv: string;
@@ -174,6 +175,9 @@ export interface AddOpenSsfOptions {
 function eligible(a: PackageAssessment): a is PackageAssessment & { facts: PackageFacts & { version: string } } {
   if (a.verdict === 'skipped' || a.verdict === 'unchecked') return false;
   if (!a.facts?.version) return false;
+  // Popular npm packages are looked up at `latest`; when the declared range excludes it
+  // (`"next": "^14"`), that is not the version that installs, so there is nothing to look up.
+  if (ecosystemOf(a) === 'npm' && rangeIncludes(a.request.spec ?? null, a.facts.version) === false) return false;
   return !a.findings.some((f) => FACT_DEP_CHECKS.has(f.check));
 }
 

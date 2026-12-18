@@ -56,6 +56,12 @@ router.delete('/posts/:id', requireAuth, async (req, res) => {
 });
 ```
 
+### Also accepted
+
+- Middleware on the route that checks a role, permission or ownership, by name: `requireAdmin`, `requireRole('admin')`, `checkPermission(...)`, `authorize(...)`, `isOwner`. Arrays of middleware passed to the route, directly or through a variable (`router.put('/orders/:id', ...manage, handler)` with `const manage = [auth, requirePermission('orders.manage')]`), are read too. Middleware that only signs the user in, such as `authenticateToken` or `requireAuth`, is not enough.
+- A role check in the handler: `if (!req.user.isAdmin)`, `req.user.role`, `req.user.permissions`.
+- A comparison of the signed-in user with anything else, including through `toString()`: `game.submittedBy.toString() === req.user._id.toString()`.
+
 ## How to fix
 
 After fetching a resource by ID from request params, verify that `resource.ownerId === req.user.id` (or equivalent). Return 403 or 404 if the check fails. Include the ownership constraint directly in your database query when possible.

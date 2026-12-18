@@ -1,0 +1,31 @@
+{
+  "rule": "sha256(\"ai-guard-bench:\" + name), lowest 25 of the eligible candidates",
+  "eligible": 174,
+  "repos": [
+    "MathQuente/euzerei",
+    "alexmarqs/tech-companies-portugal-app",
+    "landont168/stockle",
+    "dhruv465/RestaurantOS",
+    "ergrato-dev/bc-expressjs",
+    "JalelDridi/kora",
+    "211985lxy/aimarkting",
+    "cpa03/basefly",
+    "cman131/EatSomethingSourWhenYoureTired",
+    "Constant-Digital-Holdings-LLC/hamlive-oss",
+    "thangbuiq/chuyenminhke",
+    "wunderlabs-dev/claudebin.com",
+    "mbukosky/SpotifyUnchained",
+    "keiaus/FG-2.0",
+    "rafaelfoster/yuvomi-orchestrator",
+    "tanveerriaz/sg-opus-dev-day",
+    "deadronos/deadronosurllist",
+    "cowglow/halloween-trick-o-treating-opt-in",
+    "mitchellsjohnson/taskvision-backend",
+    "sparshsam/opensprout",
+    "a1exalexander/polly",
+    "tyler16smith/moat-finance",
+    "pixprocoder/pixprocoder",
+    "0xReso/CPZENworking",
+    "filename24/Idle-Factory"
+  ]
+}

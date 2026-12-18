@@ -8,6 +8,14 @@
 
 Flags functions declared with the `async` keyword that never use `await` in their body — including arrow functions and function expressions.
 
+It does not flag functions whose caller needs a promise, where `async` is the simplest way to return one:
+
+- functions passed to a call, such as mocks and stubs: `vi.fn(async () => 1)`, `mock.mockImplementation(async () => rows)`;
+- property values of an object literal that implement a Promise-returning interface: `{ findFirst: async () => null }`;
+- functions that `throw`, where `async` turns the throw into a rejection: `async () => { throw new Error('unavailable') }`.
+
+Standalone functions, exported functions and class methods that never await are still reported.
+
 ## Why it matters
 
 The `async` keyword changes a function's return type to `Promise<T>`. If an `async` function never uses `await`, it's wrapping a synchronous result in a promise unnecessarily. This creates misleading function signatures, forces all callers to `await` a call that doesn't actually do async work, and adds slight overhead.

@@ -54,7 +54,8 @@ import { Button } from '@/components/Button';  // aliases are not packages
 | `@/x`, `~/x`, `#internal`, `$lib/x` | Common aliases and package.json subpath imports |
 | `virtual:x`, `astro:content`, `bun:test`, `npm:x`, `https://…` | Protocol and framework virtual modules |
 | `raw-loader!./x`, `./x.css?inline` | Loader syntax and query suffixes (query is stripped) |
-| tsconfig / jsconfig `paths` keys | Including configs reached through a relative `extends` |
+| tsconfig / jsconfig `paths` keys | Including configs reached through a relative `extends`. A catch-all `"*": ["./src/*"]` key makes `src` a base directory, so `ports/x` resolves when `src/ports` exists |
+| `server-only`, `client-only` in a Next.js project | Next.js provides them itself |
 | `baseUrl` imports and bundler aliases that match a local directory | `components/Button` when `src/components` exists |
 | Files with no package.json above them | Not an npm project |
 

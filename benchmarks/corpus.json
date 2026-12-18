@@ -1,0 +1,27 @@
+{
+  "comment": "Public repositories used by the benchmarks. Each is cloned at the default branch's latest commit on the day of the run; the commit is recorded in the results.",
+  "npmProjects": [
+    "facebook/react", "vercel/next.js", "vitejs/vite", "withastro/astro", "sveltejs/kit",
+    "eslint/eslint", "prettier/prettier", "storybookjs/storybook", "strapi/strapi", "directus/directus",
+    "nestjs/nest", "typeorm/typeorm", "nodejs/undici", "mermaid-js/mermaid", "excalidraw/excalidraw"
+  ],
+  "npmApps": [
+    "vercel/ai-chatbot", "vercel/commerce", "t3-oss/create-t3-app", "steven-tey/novel", "shadcn-ui/taxonomy",
+    "mckaywrigley/chatbot-ui", "hagopj13/node-express-boilerplate", "nextauthjs/next-auth-example", "vercel/nextjs-subscription-payments"
+  ],
+  "pypiApps": [
+    "fastapi/full-stack-fastapi-template", "mealie-recipes/mealie", "paperless-ngx/paperless-ngx",
+    "open-webui/open-webui", "netbox-community/netbox", "zulip/zulip", "getsentry/sentry", "saleor/saleor"
+  ],
+  "crossenvCampaign": {
+    "source": "https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry.html",
+    "names": [
+      "babelcli", "cross-env.js", "crossenv", "d3.js", "fabric-js", "ffmepg", "gruntcli", "http-proxy.js", "jquery.js",
+      "mongose", "mssql-node", "mssql.js", "mysqljs", "node-fabric", "node-opencv", "node-opensl", "node-openssl",
+      "node-sqlite", "node-tkinter", "nodecaffe", "nodefabric", "nodeffmpeg", "nodemailer-js", "nodemailer.js", "nodemssql",
+      "noderequest", "nodesass", "nodesqlite", "opencv.js", "openssl.js", "proxy.js", "shadowsock", "smb", "sqlite.js",
+      "sqliter", "sqlserver", "tkinter"
+    ],
+    "excluded": { "mariadb": "Registered by the same account on 19 July 2017, now owned and published by MariaDB" }
+  }
+}

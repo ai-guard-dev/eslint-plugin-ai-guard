@@ -68,6 +68,16 @@ function client(data: FakeData): { c: OpenSsfClient; requests: string[] } {
 }
 
 describe('OpenSSF data in package checks', () => {
+  it('does not look up a version the declared range would not install ("next": "^14" checked at latest 16)', async () => {
+    const { c, requests } = client({ batch: { 'npm:next@16.0.0': ['GHSA-aaaa-bbbb-cccc'] } });
+    const outside = { ...assessment('next', '16.0.0', { popular: true }), request: { name: 'next', spec: '^14', ecosystem: 'npm' } as PackageAssessment['request'] };
+    const inside = { ...assessment('next', '16.0.0', { popular: true }), request: { name: 'next', spec: '^16.0.0', ecosystem: 'npm' } as PackageAssessment['request'] };
+    const [a, b] = await addOpenSsfFindings([outside, inside], c);
+    expect(a.findings).toEqual([]);
+    expect(b.findings.map((f) => f.check)).toEqual(['known-vulnerability']);
+    expect(requests.filter((u) => u.endsWith('/v1/querybatch'))).toHaveLength(1);
+  });
+
   it('blocks a version listed in the OpenSSF Malicious Packages data (MAL- ids)', async () => {
     const { c } = client({ batch: { 'npm:evil-pkg@1.0.0': ['MAL-2026-1234'] } });
     const [a] = await addOpenSsfFindings([assessment('evil-pkg', '1.0.0')], c);

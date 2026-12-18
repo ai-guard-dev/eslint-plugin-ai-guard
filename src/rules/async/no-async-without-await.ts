@@ -216,6 +216,49 @@ function isFunctionExportedWithHttpMethodName(
 }
 
 /**
+ * The function's caller decides that it must return a promise: it is passed to a call
+ * (`vi.fn(async () => 1)`, `mockImplementation(async () => …)`) or is a property of an
+ * object literal implementing a Promise-returning interface (`{ findFirst: async () => … }`).
+ */
+function mustReturnPromise(
+  node:
+    | TSESTree.FunctionDeclaration
+    | TSESTree.FunctionExpression
+    | TSESTree.ArrowFunctionExpression,
+): boolean {
+  const parent = node.parent;
+  if (!parent) return false;
+  if (
+    (parent.type === AST_NODE_TYPES.CallExpression || parent.type === AST_NODE_TYPES.NewExpression) &&
+    parent.arguments.includes(node as TSESTree.CallExpressionArgument)
+  ) {
+    return true;
+  }
+  return parent.type === AST_NODE_TYPES.Property && parent.value === node && parent.parent?.type === AST_NODE_TYPES.ObjectExpression;
+}
+
+/** A `throw` in this function's own body: `async` turns it into a rejection. */
+function containsOwnThrow(node: TSESTree.Node): boolean {
+  if (node.type === AST_NODE_TYPES.ThrowStatement) return true;
+  if (
+    node.type === AST_NODE_TYPES.FunctionDeclaration ||
+    node.type === AST_NODE_TYPES.FunctionExpression ||
+    node.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+    node.type === AST_NODE_TYPES.ClassBody
+  ) {
+    return false;
+  }
+  for (const [key, value] of Object.entries(node as unknown as Record<string, unknown>)) {
+    if (key === 'parent') continue;
+    const children: unknown[] = Array.isArray(value) ? value : [value];
+    for (const child of children) {
+      if (child && typeof child === 'object' && 'type' in child && containsOwnThrow(child as TSESTree.Node)) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Get the function name for heuristic checks.
  */
 function getFunctionName(
@@ -431,6 +474,15 @@ export const noAsyncWithoutAwait = createRule<[RuleOptions], 'asyncWithoutAwait'
 
       // Check for await
       if (containsAwaitExpression(node.body)) {
+        return;
+      }
+
+      // 6. The caller needs a promise (callbacks, mocks, interface implementations),
+      //    or `async` turns a throw into a rejection.
+      if (mustReturnPromise(node)) {
+        return;
+      }
+      if (node.body.type === AST_NODE_TYPES.BlockStatement && containsOwnThrow(node.body)) {
         return;
       }
 

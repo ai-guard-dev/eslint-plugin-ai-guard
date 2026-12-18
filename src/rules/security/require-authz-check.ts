@@ -17,6 +17,15 @@ const AUTHZ_HELPER_NAMES = [
   'hasAccess',
 ] as const;
 
+/**
+ * Middleware that checks a role, permission or ownership, not just a login:
+ * `requireAdmin`, `requireRole('admin')`, `checkPermission(...)`, `authorize(...)`.
+ */
+const AUTHZ_MIDDLEWARE = /^(?:authori[sz]e\w*|(?:require|ensure|check|verify|has|is|only|restrict(?:To)?|can)\w*(?:admin|role|permission|owner|scope|staff|moderator|access))$/i;
+
+/** Role fields read from the signed-in user: `req.user.isAdmin`, `req.user.role`. */
+const USER_ROLE_FIELDS = new Set(['isadmin', 'admin', 'role', 'roles', 'permissions', 'isstaff', 'ismoderator', 'scopes']);
+
 // ─── Context detection (shared with require-auth-middleware) ──────────────────
 const ELECTRON_PATH_PATTERNS = [
   /[\\/]electron[\\/]/i, /[\\/]electron-main/i, /\bpreload\.js$/, /\bbackground\.js$/,
@@ -122,6 +131,26 @@ function isReqUserPath(path: string[] | null): boolean {
   return hasPathPrefix(path, ['req', 'user']);
 }
 
+function mentionsReqUser(node: TSESTree.Node): boolean {
+  if (node.type === AST_NODE_TYPES.MemberExpression && isReqUserPath(getMemberPath(node))) return true;
+  for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
+    if (key === 'parent') continue;
+    const children = Array.isArray(value) ? value : [value];
+    for (const child of children) {
+      if (child && typeof child === 'object' && 'type' in child && mentionsReqUser(child as TSESTree.Node)) return true;
+    }
+  }
+  return false;
+}
+
+/** Name of a middleware argument: `requireAdmin` or `requireRole('admin')`. */
+function middlewareName(node: TSESTree.Node): string | null {
+  if (node.type === AST_NODE_TYPES.Identifier) return node.name;
+  if (node.type === AST_NODE_TYPES.CallExpression) return middlewareName(node.callee);
+  if (node.type === AST_NODE_TYPES.MemberExpression && node.property.type === AST_NODE_TYPES.Identifier) return node.property.name;
+  return null;
+}
+
 function containsAuthorizationHelper(node: TSESTree.Node): boolean {
   if (
     node.type === AST_NODE_TYPES.CallExpression &&
@@ -175,12 +204,19 @@ function collectBodySignals(node: TSESTree.Node): { hasResourceIdAccess: boolean
       if ((leftIsUser && rightIsResource) || (rightIsUser && leftIsResource)) {
         hasOwnershipCheck = true;
       }
+      // `resource.ownerId.toString() === req.user._id.toString()`, `req.user.isAdmin === true`
+      if (mentionsReqUser(current.left) !== mentionsReqUser(current.right)) {
+        hasOwnershipCheck = true;
+      }
     }
 
     if (current.type === AST_NODE_TYPES.MemberExpression) {
       const path = getMemberPath(current);
       if (isLikelyResourceIdPath(path)) {
         hasResourceIdAccess = true;
+      }
+      if (path && isReqUserPath(path) && path.length === 3 && USER_ROLE_FIELDS.has(path[2].toLowerCase())) {
+        hasOwnershipCheck = true;
       }
     }
 
@@ -241,6 +277,26 @@ export const requireAuthzCheck = createRule({
 
         const routePath = getStaticPathArg(node);
         const hasRouteIdParam = typeof routePath === 'string' && routePath.includes(':');
+
+        // Middleware listed on the route, including arrays spread in (`...manage`).
+        const middleware: TSESTree.Node[] = [];
+        for (const arg of node.arguments.slice(1)) {
+          const target = arg.type === AST_NODE_TYPES.SpreadElement ? arg.argument : arg;
+          if (target.type === AST_NODE_TYPES.ArrayExpression) {
+            for (const el of target.elements) if (el && el.type !== AST_NODE_TYPES.SpreadElement) middleware.push(el);
+            continue;
+          }
+          if (target.type === AST_NODE_TYPES.Identifier) {
+            const variable = context.sourceCode.getScope(node).references.find((r) => r.identifier === target)?.resolved;
+            const def = variable?.defs[0]?.node;
+            if (def?.type === AST_NODE_TYPES.VariableDeclarator && def.init?.type === AST_NODE_TYPES.ArrayExpression) {
+              for (const el of def.init.elements) if (el && el.type !== AST_NODE_TYPES.SpreadElement) middleware.push(el);
+              continue;
+            }
+          }
+          middleware.push(target);
+        }
+        if (middleware.some((m) => AUTHZ_MIDDLEWARE.test(middlewareName(m) ?? ''))) return;
 
         for (const arg of node.arguments) {
           if (

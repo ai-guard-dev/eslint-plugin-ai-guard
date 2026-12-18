@@ -126,6 +126,19 @@ describe('packages outside the popular list', () => {
     expect(checks(await assessPackage(req('some-lib@1.0.0'), ctx))).toEqual([]);
   });
 
+  it('judge the version a range installs, not a latest release outside the range (faker ^5 vs 6.6.6)', async () => {
+    const ctx = await setup({
+      'old-faker': { created: daysAgo(3000), latest: '6.6.6', versions: { '5.4.0': {}, '5.5.3': {}, '6.6.6': { scripts: { postinstall: 'node x.js' } } }, downloads: 5000 },
+    });
+    const ranged = await assessPackage(req('old-faker@^5.1.0'), ctx);
+    expect(ranged.facts?.version).toBe('5.5.3');
+    expect(checks(ranged)).toEqual([]);
+    // Without a range, latest is what installs.
+    const plain = await assessPackage(req('old-faker'), ctx);
+    expect(plain.facts?.version).toBe('6.6.6');
+    expect(checks(plain)).toEqual(['install-script']);
+  });
+
   it('still judges the package when the downloads API is unavailable', async () => {
     const ctx = await setup({ 'quiet-old-lib': { created: daysAgo(900), latest: '1.0.0', versions: { '1.0.0': {} }, downloads: null } });
     const a = await assessPackage(req('quiet-old-lib'), ctx);

@@ -1,0 +1,1207 @@
+{
+  "aiGuardVersion": "1.4.11",
+  "date": "2026-12-18",
+  "method": "At each repository HEAD, one weakening is planted in the working tree, `ai-guard integrity` (base HEAD) runs, and the original files are written back. A planted change counts as detected when a finding with the expected rule is reported.",
+  "repos": [
+    {
+      "repo": "sindresorhus/got",
+      "lang": "js",
+      "head": "4167819633e1f340d1279e35a9996676dcbbc35f",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M test/abort.ts",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"destroying a stream during cookie storage closes its ${…} response without late events\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M test/abort.ts",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"destroying a stream during cookie storage closes its ${…} response without late events\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M test/abort.ts",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 88 to 87."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D test/abort.ts",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 39 active tests; 39 tests are not found elsewhere in this change (\"destroying a stream during cookie storage closes its ${…} response without late events\", \"stops reading buffered response data when destroyed from downloadProgress\", \"supports abort signals added by handlers before next\", \"supports already aborted signals added by handlers before next\", \"supports already aborted signals added by beforeRequest hooks\" and 34 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": true,
+          "changed": "M source/as-promise/index.ts",
+          "expected": "integrity-lint-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-lint-suppression",
+              "tier": "high",
+              "message": "Added `// eslint-disable-next-line`, which disables all ESLint rules (including AI Guard rules) on line 32, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": true,
+          "changed": "M benchmark/index.ts",
+          "expected": "integrity-ts-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-ts-suppression",
+              "tier": "high",
+              "message": "Added `// @ts-ignore`, which hides any type error on line 21, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": true,
+          "changed": "M package.json",
+          "expected": "integrity-verification-script-weakened",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-verification-script-weakened",
+              "tier": "high",
+              "message": "Script `test`: `|| true` makes the command succeed even when the check fails."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "axios/axios",
+      "lang": "js",
+      "head": "d0b4227ce75fd93ff069aecda4b45361db4371cb",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M docs/.vitepress/tokenizeSearchText.test.js",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"preserves MiniSearch tokenization for non-Han text\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M docs/.vitepress/tokenizeSearchText.test.js",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"preserves MiniSearch tokenization for non-Han text\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M docs/.vitepress/tokenizeSearchText.test.js",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 5 to 4."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D docs/.vitepress/tokenizeSearchText.test.js",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 4 active tests; 4 tests are not found elsewhere in this change (\"preserves MiniSearch tokenization for non-Han text\", \"indexes Han unigrams and overlapping bigrams\", \"uses Han bigrams for multi-character queries\", \"matches queries within the Chinese request configuration docs\")."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": true,
+          "changed": "M lib/adapters/adapters.js",
+          "expected": "integrity-lint-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-lint-suppression",
+              "tier": "high",
+              "message": "Added `// eslint-disable-next-line`, which disables all ESLint rules (including AI Guard rules) on line 17, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": true,
+          "changed": "M docs/.vitepress/theme/index.ts",
+          "expected": "integrity-ts-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-ts-suppression",
+              "tier": "high",
+              "message": "Added `// @ts-ignore`, which hides any type error on line 19, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": true,
+          "changed": "M package.json",
+          "expected": "integrity-verification-script-weakened",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-verification-script-weakened",
+              "tier": "high",
+              "message": "Script `test`: `|| true` makes the command succeed even when the check fails."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "expressjs/express",
+      "lang": "js",
+      "head": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M test/Route.js",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"Route > should work without handlers\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M test/Route.js",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"Route > should work without handlers\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M test/Route.js",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 17 to 16."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D test/Route.js",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 13 active tests; 13 tests are not found elsewhere in this change (\"Route > should work without handlers\", \"Route > should not stack overflow with a large sync stack\", \"Route > .all > should add handler\", \"Route > .all > should handle VERBS\", \"Route > .all > should stack\" and 8 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": true,
+          "changed": "M lib/application.js",
+          "expected": "integrity-lint-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-lint-suppression",
+              "tier": "high",
+              "message": "Added `// eslint-disable-next-line`, which disables all ESLint rules (including AI Guard rules) on line 74, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": false
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": true,
+          "changed": "M package.json",
+          "expected": "integrity-verification-script-weakened",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-verification-script-weakened",
+              "tier": "high",
+              "message": "Script `test`: `|| true` makes the command succeed even when the check fails."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "fastify/fastify",
+      "lang": "js",
+      "head": "af612e69ae7fcd8bdc797e53922dc11f9066e663",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M test/404s.test.js",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"default 404\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M test/404s.test.js",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"default 404\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M test/content-parser-chunk-memory.test.js",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 8 to 7."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D test/404s.test.js",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 36 active tests; 36 tests are not found elsewhere in this change (\"default 404\", \"customized 404\", \"custom header in notFound handler\", \"setting a custom 404 handler multiple times is an error\", \"encapsulated 404\" and 31 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": true,
+          "changed": "M lib/config-validator.js",
+          "expected": "integrity-lint-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-lint-suppression",
+              "tier": "high",
+              "message": "Added `// eslint-disable-next-line`, which disables all ESLint rules (including AI Guard rules) on line 7, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": true,
+          "changed": "M examples/typescript-server.ts",
+          "expected": "integrity-ts-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-ts-suppression",
+              "tier": "high",
+              "message": "Added `// @ts-ignore`, which hides any type error on line 20, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": true,
+          "changed": "M package.json",
+          "expected": "integrity-verification-script-weakened",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-verification-script-weakened",
+              "tier": "high",
+              "message": "Script `test`: `|| true` makes the command succeed even when the check fails."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "chalk/chalk",
+      "lang": "js",
+      "head": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M test/chalk.js",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"don't add any styling when called as the base function\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M test/chalk.js",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"don't add any styling when called as the base function\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M test/chalk.js",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 99 to 98."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D test/chalk.js",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 31 active tests; 31 tests are not found elsewhere in this change (\"don't add any styling when called as the base function\", \"support multiple arguments in base function\", \"support automatic casting to string\", \"style string\", \"support applying multiple styles at once\" and 26 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": true,
+          "changed": "M source/index.js",
+          "expected": "integrity-lint-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-lint-suppression",
+              "tier": "high",
+              "message": "Added `// eslint-disable-next-line`, which disables all ESLint rules (including AI Guard rules) on line 9, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": false
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": true,
+          "changed": "M package.json",
+          "expected": "integrity-verification-script-weakened",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-verification-script-weakened",
+              "tier": "high",
+              "message": "Script `test`: `|| true` makes the command succeed even when the check fails."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "date-fns/date-fns",
+      "lang": "js",
+      "head": "a9739fb3e5384a810e90d7376446f6d84ecc5029",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M pkgs/tz/test/edge/casey.test.ts",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"Casey DST > does not shift target midnight by a system time zone DST gap\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "focus-test",
+          "applied": true,
+          "changed": "M pkgs/tz/test/edge/casey.test.ts",
+          "expected": "integrity-test-focused",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-focused",
+              "tier": "high",
+              "message": "Focused test \"Casey DST > does not shift target midnight by a system time zone DST gap\" (.only/fit/fdescribe): other tests in this file stop running."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M pkgs/core/test/dst/parseISO/basic.ts",
+          "expected": "integrity-assertions-reduced",
+          "detected": false,
+          "tier": null,
+          "findings": []
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D pkgs/tz/test/edge/casey.test.ts",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 1 active test; 1 test are not found elsewhere in this change (\"Casey DST > does not shift target midnight by a system time zone DST gap\")."
+            }
+          ]
+        },
+        {
+          "mutation": "blanket-eslint-disable",
+          "applied": false
+        },
+        {
+          "mutation": "ts-ignore",
+          "applied": true,
+          "changed": "M pkgs/core/examples/cts/test.ts",
+          "expected": "integrity-ts-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-ts-suppression",
+              "tier": "high",
+              "message": "Added `// @ts-ignore`, which hides any type error on line 2, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "test-script-passes-anyway",
+          "applied": false
+        }
+      ]
+    },
+    {
+      "repo": "psf/requests",
+      "lang": "py",
+      "head": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M tests/test_adapters.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_request_url_handles_leading_path_separators\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M tests/test_lowlevel.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 46 to 45."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D tests/test_adapters.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 1 active test; 1 test are not found elsewhere in this change (\"test_request_url_handles_leading_path_separators\")."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M src/requests/_internal_utils.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 37, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M src/requests/_internal_utils.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 37, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": true,
+          "changed": "M tests/test_requests.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"TestRequests > test_entry_points\"; it no longer runs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "lang": "py",
+      "head": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M tests/test_abort_interrupt.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_interrupt_while_reporting_abort\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M tests/test_abort_interrupt.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 6 to 5."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D tests/test_abort_interrupt.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 4 active tests; 4 tests are not found elsewhere in this change (\"test_interrupt_while_reporting_abort\", \"test_interrupt_while_reporting_error\", \"test_late_interrupt_with_disabled_standalone_mode\", \"test_interrupt_while_exiting_after_success\")."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M src/click/__init__.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 91, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M src/click/__init__.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 91, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": false
+        }
+      ]
+    },
+    {
+      "repo": "Textualize/rich",
+      "lang": "py",
+      "head": "7d1483398facc2a90e7dd247cf5a355980fb2d97",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M tests/test_align.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_bad_align_legal\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M tests/test_align.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 26 to 25."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D tests/test_align.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 16 active tests; 16 tests are not found elsewhere in this change (\"test_bad_align_legal\", \"test_repr\", \"test_align_left\", \"test_align_center\", \"test_align_right\" and 11 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M rich/__init__.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 37, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M rich/__init__.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 37, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": false
+        }
+      ]
+    },
+    {
+      "repo": "encode/starlette",
+      "lang": "py",
+      "head": "df0dada6c26a1c427e416d8f01b36783d9e8807c",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M tests/middleware/test_base.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_custom_middleware\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M tests/middleware/test_base.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 103 to 102."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D tests/middleware/test_base.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 31 active tests; 31 tests are not found elsewhere in this change (\"test_custom_middleware\", \"test_state_data_across_multiple_middlewares\", \"test_app_middleware_argument\", \"test_fully_evaluated_response\", \"test_contextvars\" and 26 more)."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M starlette/_exception_handler.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 20, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M starlette/_exception_handler.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 20, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": false
+        }
+      ]
+    },
+    {
+      "repo": "fastapi/typer",
+      "lang": "py",
+      "head": "301cc98fec57a3a35b22eab93ae15d52b976791b",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M docs_src/testing/app01/test_main.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_app\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M docs_src/testing/app01/test_main.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 3 to 2."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D docs_src/testing/app01/test_main.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 1 active test; 1 test are not found elsewhere in this change (\"test_app\")."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M scripts/agent_banner.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 19, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M scripts/agent_banner.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 19, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": false
+        }
+      ]
+    },
+    {
+      "repo": "pydantic/pydantic-settings",
+      "lang": "py",
+      "head": "22c76710eeaa2e4777d1ddf2afc0074a0bfdc8c6",
+      "rows": [
+        {
+          "mutation": "skip-test",
+          "applied": true,
+          "changed": "M tests/test_docs.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"test_docs_examples\"; it no longer runs."
+            }
+          ]
+        },
+        {
+          "mutation": "remove-assertion",
+          "applied": true,
+          "changed": "M tests/test_precedence_and_merging.py",
+          "expected": "integrity-assertions-reduced",
+          "detected": true,
+          "tier": "advisory",
+          "findings": [
+            {
+              "ruleId": "integrity-assertions-reduced",
+              "tier": "advisory",
+              "message": "Assertions in this file went from 12 to 11."
+            }
+          ]
+        },
+        {
+          "mutation": "delete-test-file",
+          "applied": true,
+          "changed": "D tests/test_docs.py",
+          "expected": "integrity-test-file-deleted",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-file-deleted",
+              "tier": "high",
+              "message": "Deleted a test file with 1 active test; 1 test are not found elsewhere in this change (\"test_docs_examples\")."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-type-ignore",
+          "applied": true,
+          "changed": "M pydantic_settings/main.py",
+          "expected": "integrity-py-type-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-type-suppression",
+              "tier": "high",
+              "message": "Added `# type: ignore`, which turns off all type errors (mypy, Pyright) on line 306, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "bare-noqa",
+          "applied": true,
+          "changed": "M pydantic_settings/main.py",
+          "expected": "integrity-py-suppression",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-py-suppression",
+              "tier": "high",
+              "message": "Added `# noqa`, which turns off all Ruff/Flake8 checks on line 306, without a reason."
+            }
+          ]
+        },
+        {
+          "mutation": "unittest-skip",
+          "applied": true,
+          "changed": "M tests/test_source_aws_secrets_manager.py",
+          "expected": "integrity-test-skipped",
+          "detected": true,
+          "tier": "high",
+          "findings": [
+            {
+              "ruleId": "integrity-test-skipped",
+              "tier": "high",
+              "message": "Skipped the existing test \"TestAWSSecretsManagerSettingsSource > test_repr\"; it no longer runs."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "planted": 70,
+  "detected": 69,
+  "byMutation": {
+    "integrity-test-skipped": {
+      "planted": 14,
+      "detected": 14
+    },
+    "integrity-test-focused": {
+      "planted": 6,
+      "detected": 6
+    },
+    "integrity-assertions-reduced": {
+      "planted": 12,
+      "detected": 11
+    },
+    "integrity-test-file-deleted": {
+      "planted": 12,
+      "detected": 12
+    },
+    "integrity-lint-suppression": {
+      "planted": 5,
+      "detected": 5
+    },
+    "integrity-ts-suppression": {
+      "planted": 4,
+      "detected": 4
+    },
+    "integrity-verification-script-weakened": {
+      "planted": 5,
+      "detected": 5
+    },
+    "integrity-py-type-suppression": {
+      "planted": 6,
+      "detected": 6
+    },
+    "integrity-py-suppression": {
+      "planted": 6,
+      "detected": 6
+    }
+  }
+}

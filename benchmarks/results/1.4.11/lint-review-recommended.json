@@ -1,0 +1,1307 @@
+{
+ "aiGuardVersion": "1.4.11",
+ "perRule": 10,
+ "labels": "tp = the finding is correct; fp = it is wrong for this code",
+ "items": [
+  {
+   "rule": "no-await-in-loop",
+   "repo": "MathQuente/euzerei",
+   "file": "prisma/seed-ratings.ts",
+   "line": 60,
+   "message": "Sequential `await` inside a for loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "55    }\r\n56  \r\n57    for (const plan of PLANS) {\r\n58      const values = ratingsFor(plan)\r\n59      for (let i = 0; i < values.length; i++) {\r\n60>       await prisma.rating.upsert({\r\n61          where: { userId_igdbId: { userId: users[i].id, igdbId: plan.igdbId } },\r\n62          update: { value: values[i] },\r\n63          create: { userId: users[i].id, igdbId: plan.igdbId, value: values[i] }\r\n64        })\r\n65      }\r",
+   "label": "tp",
+   "note": "independent seed upserts could run in parallel"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "MathQuente/euzerei",
+   "file": "src/repositories/app-settings.repository.ts",
+   "line": 32,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "27      values: Record<string, unknown>,\r\n28      updatedById: string,\r\n29      audit: Omit<AuditEntryInput, 'actorId'>\r\n30    ) {\r\n31      for (const [key, value] of Object.entries(values)) {\r\n32>       await tx.appSetting.upsert({\r\n33          where: { key },\r\n34          create: { key, value: value as Prisma.InputJsonValue, updatedById },\r\n35          update: { value: value as Prisma.InputJsonValue, updatedById }\r\n36        })\r\n37      }\r",
+   "label": "fp",
+   "note": "sequential writes inside a Prisma interactive transaction (tx)"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "MathQuente/euzerei",
+   "file": "prisma/seed-reviews.ts",
+   "line": 223,
+   "message": "Sequential `await` inside a for loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "218        const completedAt =\r\n219          scenario.completions > 0\r\n220            ? new Date(Date.now() - (g * 9 + k + 1) * 86_400_000)\r\n221            : null\r\n222  \r\n223>       const userGame = await prisma.userGame.upsert({\r\n224          where: { userId_igdbId: { userId: user.id, igdbId: game.igdbId } },\r\n225          update: {\r\n226            userGamesStatusId: scenario.statusId,\r\n227            completedAt,\r\n228            endless\r",
+   "label": "tp",
+   "note": "independent seed upserts"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/services/normalized-financial-import.service.ts",
+   "line": 100,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "95  \t\t\t\taccountIdByProviderId,\n96  \t\t\t});\n97  \t\t}\n98  \n99  \t\tfor (const removed of input.transactions.removed) {\n100> \t\t\tawait tx.transaction.updateMany({\n101  \t\t\t\twhere: {\n102  \t\t\t\t\tuserId: input.userId,\n103  \t\t\t\t\tfinancialConnectionId: input.connectionId,\n104  \t\t\t\t\tdataProvider: input.provider,\n105  \t\t\t\t\tproviderTransactionId: removed.providerTransactionId,",
+   "label": "fp",
+   "note": "writes inside a transaction (tx)"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/migrations.ts",
+   "line": 1677,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "1672  \t\t\tdef: '\"forecastInputsUserEdited\" INTEGER NOT NULL DEFAULT 0',\n1673  \t\t},\n1674  \t];\n1675  \tfor (const col of plaidForecastColumns) {\n1676  \t\tif (!plaidAccountCols.includes(col.name)) {\n1677> \t\t\tawait db.$executeRawUnsafe(\n1678  \t\t\t\t`ALTER TABLE \"PlaidAccount\" ADD COLUMN ${col.def}`,\n1679  \t\t\t);\n1680  \t\t}\n1681  \t}\n1682  ",
+   "label": "fp",
+   "note": "ordered schema migration"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/services/transaction-rules-on-import.service.ts",
+   "line": 230,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "225  \t\t\t\tdata: { hidden: true },\n226  \t\t\t});\n227  \t\t}\n228  \n229  \t\tfor (const group of scalarGroups.values()) {\n230> \t\t\tawait tx.transaction.updateMany({\n231  \t\t\t\twhere: { id: { in: group.txIds }, userId },\n232  \t\t\t\tdata: group.data,\n233  \t\t\t});\n234  \t\t}\n235  ",
+   "label": "fp",
+   "note": "writes inside a transaction (tx)"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/main/plaid/scheduler.ts",
+   "line": 78,
+   "message": "Sequential `await` inside a while loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "73  }\n74  \n75  async function waitForSchedulerContext(): Promise<SchedulerContext | null> {\n76  \tconst started = Date.now();\n77  \twhile (!schedulerContext && Date.now() - started < SCHEDULER_READY_WAIT_MS) {\n78> \t\tawait new Promise((resolve) => setTimeout(resolve, 100));\n79  \t}\n80  \treturn schedulerContext;\n81  }\n82  \n83  /** Kick a cached `/transactions/sync` after cloud sign-in — startup often races the session. */",
+   "label": "fp",
+   "note": "polling wait loop; sequential by design"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/utils/rankedLeagueService.js",
+   "line": 69,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "64      rewardsAwardedAt: null,\r\n65    }).select('_id').sort({ startDate: 1 });\r\n66  \r\n67    for (const { _id } of unpaidEndedLeagues) {\r\n68      try {\r\n69>       await payEndedSeason(_id);\r\n70      } catch (err) {\r\n71        console.error('Failed to award ranked season placement points:', err);\r\n72      }\r\n73    }\r\n74  }\r",
+   "label": "tp",
+   "note": "independent seasons paid one by one"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "rafaelfoster/yuvomi-orchestrator",
+   "file": "packages/orchestrator/src/backups/service.ts",
+   "line": 79,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "74  }\r\n75  \r\n76  export async function runBackupForAllTenants(): Promise<void> {\r\n77    const tenants = await prisma.tenant.findMany({ where: { status: \"RUNNING\" } });\r\n78    for (const tenant of tenants) {\r\n79>     await runBackupForTenant(tenant);\r\n80    }\r\n81  }\r\n82  \r\n83  // Reconciles on every read, not just on BACKUP_CRON's once-a-day tick —\r\n84  // Yuvomi's own scheduler writes files on its own schedule (default 2am,\r",
+   "label": "tp",
+   "note": "independent tenants backed up one by one"
+  },
+  {
+   "rule": "no-await-in-loop",
+   "repo": "MathQuente/euzerei",
+   "file": "src/repositories/completion-suggestion.repository.ts",
+   "line": 241,
+   "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.",
+   "context": "236        await tx.userGameStats.updateMany({\r\n237          where: { userGameId },\r\n238          data: { completions: before.completions }\r\n239        })\r\n240        for (const row of before.platformRows) {\r\n241>         await tx.userGamePlatform.update({\r\n242            where: { id: row.id },\r\n243            data: {\r\n244              completions: row.completions,\r\n245              completedAt: row.completedAt ? new Date(row.completedAt) : null\r\n246            }\r",
+   "label": "fp",
+   "note": "writes inside a transaction (tx)"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/scripts/seedDatabase.js",
+   "line": 14,
+   "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead.",
+   "context": "9  // Sample user data\r\n10  const sampleUsers = [\r\n11    {\r\n12      email: 'alice@mahjong.com',\r\n13      displayName: 'alice_mahjong',\r\n14>     password: 'password123',\r\n15      avatar: ''\r\n16    },\r\n17    {\r\n18      email: 'bob@mahjong.com',\r\n19      displayName: 'bob_tiles',\r",
+   "label": "tp",
+   "note": "seed script commits a working password for real user accounts"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "cpa03/basefly",
+   "file": "apps/nextjs/src/lib/logger.test.ts",
+   "line": 92,
+   "message": "Possible hardcoded secret in variable `api_key`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.API_KEY`) instead.",
+   "context": "87  \r\n88    it(\"should redact fields containing 'api_key' in the key name\", async () => {\r\n89      const { logger, mockPino } = createTestLogger();\r\n90  \r\n91      logger.info(\"Test with api_key\", {\r\n92>       api_key: \"sk_live_xxxxyyyyzzzz\",\r\n93        requestId: \"req-456\",\r\n94      });\r\n95  \r\n96      expect(mockPino.info).toHaveBeenCalledTimes(1);\r\n97      const callArg = mockPino.info.mock.calls[0][0] as Record<string, unknown>;\r",
+   "label": "fp",
+   "note": "placeholder value in a test of log redaction"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/main/vault/database-key-provider.test.ts",
+   "line": 118,
+   "message": "Possible hardcoded secret in variable `vaultPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.VAULT_PASSWORD`) instead.",
+   "context": "113  \t\t};\n114  \t\tconst provider = createDatabaseKeyProvider(dir, osCrypto);\n115  \t\tassert.equal(provider.keyStorage(), \"insecure_os_backend\");\n116  \t\tconst created = await provider.getOrCreateKey({\n117  \t\t\tcreateIfMissing: true,\n118> \t\t\tvaultPassword: \"correct-horse-battery\",\n119  \t\t});\n120  \t\tconst reloaded = await provider.getOrCreateKey({\n121  \t\t\tcreateIfMissing: false,\n122  \t\t\tvaultPassword: \"correct-horse-battery\",\n123  \t\t});",
+   "label": "fp",
+   "note": "test password in a test file"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/web/playwright.config.ts",
+   "line": 75,
+   "message": "Possible hardcoded secret in variable `PLAID_SECRET`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PLAID_SECRET`) instead.",
+   "context": "70  \tENCRYPTION_KEY: encryptionKey,\n71  \tSKIP_ENV_VALIDATION: \"true\",\n72  \tMOAT_E2E: \"1\",\n73  \tMOAT_DATABASE_ACTOR_TIMEOUT_MS: \"120000\",\n74  \tPLAID_CLIENT_ID: \"golden-client-id\",\n75> \tPLAID_SECRET: \"golden-secret\",\n76  \tPLAID_ENV: \"sandbox\",\n77  \tPLAID_BASE_PATH: mockBaseUrl,\n78  \tAPI_URL: \"http://127.0.0.1:3101\",\n79  \tNEXT_PUBLIC_API_URL: \"http://localhost:3101\",\n80  \tWEB_ORIGIN: \"http://localhost:3100\",",
+   "label": "fp",
+   "note": "fake e2e credentials in playwright config"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/plaid/golden/preload.ts",
+   "line": 20,
+   "message": "Possible hardcoded secret in variable `GOLDEN_ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.GOLDEN_ENCRYPTION_KEY`) instead.",
+   "context": "15  process.env.PLAID_CLIENT_ID ??= \"golden-client-id\";\n16  process.env.PLAID_SECRET ??= \"golden-secret\";\n17  process.env.PLAID_ENV ??= \"sandbox\";\n18  process.env.AUTH_SECRET ??= \"ci-auth-secret-for-golden-ledger-tests\";\n19  const GOLDEN_ENCRYPTION_KEY =\n20> \t\"0000000000000000000000000000000000000000000000000000000000000000\";\n21  if (!/^[0-9a-fA-F]{64}$/.test(process.env.ENCRYPTION_KEY ?? \"\")) {\n22  \tprocess.env.ENCRYPTION_KEY = GOLDEN_ENCRYPTION_KEY;\n23  }\n24  process.env.WEB_ORIGIN ??= \"http://localhost:3000\";\n25  ",
+   "label": "fp",
+   "note": "all-zero test key in a test preload"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "alexmarqs/tech-companies-portugal-app",
+   "file": "packages/security/src/api-keys.ts",
+   "line": 3,
+   "message": "Possible hardcoded secret in variable `API_KEY_PREFIX`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.API_KEY_PREFIX`) instead.",
+   "context": "1  import { createHash, randomBytes } from \"node:crypto\";\r\n2  \r\n3> export const API_KEY_PREFIX = \"tcp_live_\";\r\n4  const API_KEY_SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;\r\n5  \r\n6  export const hashApiKey = (plaintext: string) =>\r\n7    createHash(\"sha256\").update(plaintext).digest(\"hex\");\r\n8  \r",
+   "label": "fp",
+   "note": "an API key prefix, not a secret"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/lib/env-validation.test.ts",
+   "line": 49,
+   "message": "Possible hardcoded secret in variable `ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ENCRYPTION_KEY`) instead.",
+   "context": "44  function setBaseProductionEnv() {\n45  \tsetNodeEnv(\"production\");\n46  \tprocess.env.AUTH_SECRET = \"test-auth-secret\";\n47  \tprocess.env.CRON_SECRET = \"test-cron-secret\";\n48  \tprocess.env.ENCRYPTION_KEY =\n49> \t\t\"0000000000000000000000000000000000000000000000000000000000000000\";\n50  \tprocess.env.MCP_TOKEN_PEPPER = \"a\".repeat(32);\n51  \tprocess.env.TAX_R2_ACCOUNT_ID = \"test-account-id\";\n52  \tprocess.env.TAX_R2_ACCESS_KEY_ID = \"test-access-key\";\n53  \tprocess.env.TAX_R2_SECRET_ACCESS_KEY = \"test-secret-key\";\n54  \tprocess.env.TAX_R2_BUCKET = \"moat-tax-files\";",
+   "label": "fp",
+   "note": "all-zero key in a test"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/handlers/auth-signup-policy.test.ts",
+   "line": 89,
+   "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead.",
+   "context": "84  \t});\n85  \n86  \tconst registerBody = {\n87  \t\tname: \"New Person\",\n88  \t\temail: \"New.Person@example.com\",\n89> \t\tpassword: \"correct-horse-battery\",\n90  \t};\n91  \n92  \tit(\"register creates a user when SIGNUPS_ENABLED is unset\", async () => {\n93  \t\tconst { db, created } = createDb();\n94  \t\tconst user = await auth.register(apiContext(db), registerBody);",
+   "label": "fp",
+   "note": "test password in a test file"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/scripts/seedDatabase.js",
+   "line": 38,
+   "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead.",
+   "context": "33      avatar: ''\r\n34    },\r\n35    {\r\n36      email: 'eve@mahjong.com',\r\n37      displayName: 'eve_bamboo',\r\n38>     password: 'password123',\r\n39      avatar: ''\r\n40    },\r\n41    {\r\n42      email: 'frank@mahjong.com',\r\n43      displayName: 'frank_circle',\r",
+   "label": "tp",
+   "note": "seed script password"
+  },
+  {
+   "rule": "no-hardcoded-secret",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/scripts/seedDatabase.js",
+   "line": 20,
+   "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead.",
+   "context": "15      avatar: ''\r\n16    },\r\n17    {\r\n18      email: 'bob@mahjong.com',\r\n19      displayName: 'bob_tiles',\r\n20>     password: 'password123',\r\n21      avatar: ''\r\n22    },\r\n23    {\r\n24      email: 'charlie@mahjong.com',\r\n25      displayName: 'charlie_dragon',\r",
+   "label": "tp",
+   "note": "seed script password"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/lib/posthog-flags.test.ts",
+   "line": 63,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "58  \n59  \tit(\"omits person properties when no email resolves\", async () => {\n60  \t\tconst enabled = await evaluateFeatureFlag(\"plaid-investments\", \"user-1\", {\n61  \t\t\tresolveEmail: async () => undefined,\n62  \t\t\tclient: {\n63> \t\t\t\tisFeatureEnabled: async (_flag, _distinctId, options) => {\n64  \t\t\t\t\tassert.equal(options?.personProperties, undefined);\n65  \t\t\t\t\treturn true;\n66  \t\t\t\t},\n67  \t\t\t},\n68  \t\t});",
+   "label": "fp",
+   "note": "async mock for an interface that returns a Promise"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "MathQuente/euzerei",
+   "file": "src/services/admin-security.service.test.ts",
+   "line": 38,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "33    const store: SecurityStore = {\r\n34      scanLoginKeys: vi.fn(async () => scanned(...keys)),\r\n35      counters: vi.fn(async () => counters),\r\n36      handlesByEmailHash: vi.fn(async () => new Map([[EMAIL_A, 'kenzo']])),\r\n37      sessionTotals: vi.fn(async () => ({ sessions: 214, users: 180 })),\r\n38>     oldestSessions: vi.fn(async () => [\r\n39        {\r\n40          id: '7d71976e-7b52-4bee-92f1-a2b198d62431',\r\n41          handle: 'maria.rpg',\r\n42          renewedAt: new Date('2026-11-14T10:00:00.000Z'),\r\n43          expiresAt: new Date('2026-11-21T10:00:00.000Z')\r",
+   "label": "fp",
+   "note": "vi.fn(async) mock returning a Promise"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "MathQuente/euzerei",
+   "file": "src/services/admin-imports.service.test.ts",
+   "line": 62,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "57              j.state === state &&\r\n58              (j.finishedOn ?? 0) >= since\r\n59          ).length\r\n60      ),\r\n61      failedCount: vi.fn(async (store: ImportStore) => counts(store).failed),\r\n62>     workers: vi.fn(async () => 1),\r\n63      isPaused: vi.fn<(store: ImportStore) => Promise<boolean>>(async () => false)\r\n64    }\r\n65    const lookup = { findHandles: vi.fn(async () => handles) }\r\n66    const service = new AdminImportsService(\r\n67      repo as unknown as ImportQueueRepository,\r",
+   "label": "fp",
+   "note": "vi.fn(async) mock"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "cpa03/basefly",
+   "file": "packages/db/seed.test.ts",
+   "line": 28,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "23  } = vi.hoisted(() => {\r\n24    const createSelectChain = (takeFirstResult: unknown) => {\r\n25      const chain: any = {\r\n26        select: vi.fn(() => chain),\r\n27        where: vi.fn(() => chain),\r\n28>       executeTakeFirst: vi.fn(async () => takeFirstResult),\r\n29        execute: vi.fn(async () => []),\r\n30      };\r\n31      return chain;\r\n32    };\r\n33  \r",
+   "label": "fp",
+   "note": "vi.fn(async) mock"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "alexmarqs/tech-companies-portugal-app",
+   "file": "packages/api/src/middleware/api-key.test.ts",
+   "line": 117,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "112      expect((await request(VALID_KEY)).status).toBe(503);\r\n113      expect(fakes.getActiveApiKeyByHash).not.toHaveBeenCalled();\r\n114    });\r\n115  \r\n116    it(\"still rejects unknown keys while the rate limiter errors\", async () => {\r\n117>     fakes.limit[\"tcp:api-rate-limit\"] = async () => {\r\n118        throw new Error(\"Upstash down\");\r\n119      };\r\n120  \r\n121      expect((await request(UNKNOWN_KEY)).status).toBe(401);\r\n122    });\r",
+   "label": "fp",
+   "note": "async stub that throws to reject"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/renderer/src/lib/ipc-api-client.ts",
+   "line": 1891,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "1886  \n1887  \tgetCommunityPrompt: async () => {\n1888  \t\tthrow new Error(\"Community library is not available on desktop\");\n1889  \t},\n1890  \n1891> \tsaveCommunityPromptToLibrary: async () => {\n1892  \t\tthrow new Error(\"Community library is not available on desktop\");\n1893  \t},\n1894  \n1895  \thasPromptAiConnection: () => window.moatDesktop.prompts.hasAiConnection(),\n1896  ",
+   "label": "fp",
+   "note": "async method that throws to reject, interface needs a Promise"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/plaid/transaction-sync-watermarks.test.ts",
+   "line": 245,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "240  \t\t\tcurrency: \"USD\",\n241  \t\t};\n242  \t\tconst fingerprint = fingerprintForPlaidAccount(account);\n243  \t\tconst db = {\n244  \t\t\ttransaction: {\n245> \t\t\t\tgroupBy: async ({ by }: { by: string[] }) => {\n246  \t\t\t\t\tif (by[0] === \"plaidAccountId\") return [];\n247  \t\t\t\t\treturn [\n248  \t\t\t\t\t\t{\n249  \t\t\t\t\t\t\taccountFingerprint: fingerprint,\n250  \t\t\t\t\t\t\t_min: { date: from },",
+   "label": "fp",
+   "note": "async mock of a Prisma method"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "MathQuente/euzerei",
+   "file": "src/services/admin-catalog.service.test.ts",
+   "line": 207,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "202      }\r\n203    })\r\n204  \r\n205    it('a task with pending rows is \"pending\"', async () => {\r\n206      const { service } = setup({\r\n207>       counts: vi.fn(async () => ({\r\n208          total: 10,\r\n209          noCover: 0,\r\n210          noPrecision: 0,\r\n211          modesUnchecked: 87,\r\n212          noSlug: 0,\r",
+   "label": "fp",
+   "note": "vi.fn(async) mock"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/lib/ownership.test.ts",
+   "line": 79,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "74  \n75  \tit(\"allows null linked plaid account ids\", async () => {\n76  \t\tconst db = {\n77  \t\t\thashtag: { count: async () => 0 },\n78  \t\t\tplaidAccount: {\n79> \t\t\t\tfindFirst: async () => {\n80  \t\t\t\t\tthrow new Error(\"should not query\");\n81  \t\t\t\t},\n82  \t\t\t},\n83  \t\t\ttransaction: { findFirst: async () => null },\n84  \t\t\ttransactionRule: { findFirst: async () => null },",
+   "label": "fp",
+   "note": "async stub that throws"
+  },
+  {
+   "rule": "no-async-without-await",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/src/server/services/transaction-split.service.test.ts",
+   "line": 261,
+   "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+   "context": "256  \t\t\t\thashtags.push(created);\n257  \t\t\t\treturn created;\n258  \t\t\t},\n259  \t\t},\n260  \t\ttransactionHashtag: {\n261> \t\t\tasync deleteMany({ where }: { where: { transactionId: string } }) {\n262  \t\t\t\tfor (let index = transactionHashtags.length - 1; index >= 0; index--) {\n263  \t\t\t\t\tif (\n264  \t\t\t\t\t\ttransactionHashtags[index]?.transactionId === where.transactionId\n265  \t\t\t\t\t) {\n266  \t\t\t\t\t\ttransactionHashtags.splice(index, 1);",
+   "label": "fp",
+   "note": "async mock of a Prisma method"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "mbukosky/SpotifyUnchained",
+   "file": "server/routes/spotify.js",
+   "line": 16,
+   "message": "Route `POST /api/spotify/token` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "11    standardHeaders: true,\r\n12    legacyHeaders: false,\r\n13    message: { error: 'Too many token requests, please try again later.' },\r\n14  });\r\n15  \r\n16> router.post('/api/spotify/token', tokenLimiter, exchangeToken);\r\n17  router.post('/api/spotify/refresh', tokenLimiter, refreshToken);\r\n18  \r\n19  export default router;\r\n20  ",
+   "label": "fp",
+   "note": "OAuth token exchange endpoint, public by design"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/users.js",
+   "line": 342,
+   "message": "Route `GET /:id/stats` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "337  });\r\n338  \r\n339  // @route   GET /api/users/:id/stats\r\n340  // @desc    Get statistics for a user\r\n341  // @access  Private\r\n342> router.get('/:id/stats', async (req, res) => {\r\n343    try {\r\n344      const userId = req.params.id;\r\n345  \r\n346      // Get all games where user is involved (submitted or played)\r\n347      const allGames = await Game.find({\r",
+   "label": "fp",
+   "note": "auth applied where the router is mounted (server.js)"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/shop.js",
+   "line": 57,
+   "message": "Route `GET /inventory` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "52  });\r\n53  \r\n54  // GET /api/shop/inventory — current user's purchasedItems + equippedFlair + flairLoadouts.\r\n55  // Owned items are returned even when retired (isActive: false) so owners can still equip or\r\n56  // unequip them; purchases whose ShopItem no longer exists are skipped.\r\n57> router.get('/inventory', async (req, res) => {\r\n58    try {\r\n59      const user = await User.findById(req.user._id)\r\n60        .populate('purchasedItems.item')\r\n61        .select('purchasedItems equippedFlair pointsBalance flairLoadouts');\r\n62      res.json({\r",
+   "label": "fp",
+   "note": "auth applied where the router is mounted (server.js)"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "0xReso/CPZENworking",
+   "file": "cpzenbackend/src/routes/topics.ts",
+   "line": 14,
+   "message": "Route `GET /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "9  \r\n10  // Topic routes\r\n11  router.get('/', TopicController.getAllTopics);\r\n12  router.get('/stats', TopicController.getTopicStats);\r\n13  router.get('/difficulty/:difficulty', TopicController.getTopicsByDifficulty);\r\n14> router.get('/:id', TopicController.getTopicById);\r\n15  \r\n16  export default router; ",
+   "label": "fp",
+   "note": "public read-only catalog route"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "MathQuente/euzerei",
+   "file": "src/http-validation.test.ts",
+   "line": 51,
+   "message": "Route `POST /register-parse` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "46      })\r\n47    )\r\n48    app.patch('/platform-parse', async request => ({\r\n49      patch: UserGamePlatformUpdateBodySchema.parse(request.body)\r\n50    }))\r\n51>   app.post('/register-parse', async request => ({\r\n52      email: RegisterBodySchema.parse(request.body).email\r\n53    }))\r\n54    typed.patch(\r\n55      '/profile',\r\n56      { schema: { body: UpdateUserBodySchema } },\r",
+   "label": "fp",
+   "note": "route inside a test"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "dhruv465/RestaurantOS",
+   "file": "Backend/routes/orderRoute.js",
+   "line": 10,
+   "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "5  \r\n6  const view = [isVerifiedUser, requirePermission('orders.view')];\r\n7  const manage = [isVerifiedUser, requirePermission('orders.manage')];\r\n8  \r\n9  router.route(\"/price\").post(view, previewPrice);\r\n10> router.route(\"/table/:tableId\").get(view, getOrderByTable);\r\n11  router.route(\"/\").post(manage, addOrder);\r\n12  router.route(\"/\").get(view, getOrders);\r\n13  router.route(\"/:id\").get(view, getOrderById);\r\n14  router.route(\"/:orderId/items/:itemId\").delete(manage, deleteItemFromOrder);\r\n15  router.route(\"/:id\").put(manage, updateOrder);\r",
+   "label": "fp",
+   "note": "auth middleware passed through an array variable"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "dhruv465/RestaurantOS",
+   "file": "Backend/routes/orderRoute.js",
+   "line": 11,
+   "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "6  const view = [isVerifiedUser, requirePermission('orders.view')];\r\n7  const manage = [isVerifiedUser, requirePermission('orders.manage')];\r\n8  \r\n9  router.route(\"/price\").post(view, previewPrice);\r\n10  router.route(\"/table/:tableId\").get(view, getOrderByTable);\r\n11> router.route(\"/\").post(manage, addOrder);\r\n12  router.route(\"/\").get(view, getOrders);\r\n13  router.route(\"/:id\").get(view, getOrderById);\r\n14  router.route(\"/:orderId/items/:itemId\").delete(manage, deleteItemFromOrder);\r\n15  router.route(\"/:id\").put(manage, updateOrder);\r\n16  router.post(\"/:id/cancel\", isVerifiedUser, requirePermission('orders.cancel'), cancelOrder);\r",
+   "label": "fp",
+   "note": "auth middleware passed through an array variable"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "alexmarqs/tech-companies-portugal-app",
+   "file": "packages/api/src/app.ts",
+   "line": 23,
+   "message": "Route `GET /api-reference` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "18  \r\n19    // Web-app routes: session auth, same origin, no OpenAPI document.\r\n20    app.route(\"/api/internal\", internalApp);\r\n21  \r\n22    // API reference at /api-reference: serve the Scalar UI for the OpenAPI spec.\r\n23>   app.get(\"/api-reference\", Scalar(scalarConfig));\r\n24  \r\n25    // Not found handler\r\n26    app.notFound(notFoundHandler);\r\n27  \r\n28    // Error handler\r",
+   "label": "fp",
+   "note": "public API reference page"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "MathQuente/euzerei",
+   "file": "src/routes/auth.ts",
+   "line": 373,
+   "message": "Route `GET /google/callback` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "368          error: 'Failed to start OAuth flow'\r\n369        })\r\n370      }\r\n371    })\r\n372  \r\n373>   app.get(\r\n374      '/google/callback',\r\n375      { preHandler: [app.tryAuthenticate] },\r\n376      async (request, reply) => {\r\n377        const query = request.query as {\r\n378          state?: string\r",
+   "label": "fp",
+   "note": "OAuth callback with a Fastify preHandler"
+  },
+  {
+   "rule": "require-auth-middleware",
+   "repo": "rafaelfoster/yuvomi-orchestrator",
+   "file": "packages/orchestrator/src/invites/routes.ts",
+   "line": 54,
+   "message": "Route `GET /:token` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+   "context": "49  });\r\n50  \r\n51  // Mounted at /api/invites — public, token-gated (the activation flow).\r\n52  export const publicInvitesRouter = Router();\r\n53  \r\n54> publicInvitesRouter.get(\"/:token\", async (req, res) => {\r\n55    try {\r\n56      res.json(await inspectInvite(req.params.token));\r\n57    } catch (err) {\r\n58      if (!handleInviteError(err, res)) throw err;\r\n59    }\r",
+   "label": "fp",
+   "note": "public, token-gated invite route, documented as public"
+  },
+  {
+   "rule": "no-invisible-unicode",
+   "repo": "alexmarqs/tech-companies-portugal-app",
+   "file": "packages/core/src/company-names.ts",
+   "line": 11,
+   "message": "Invisible character U+200D (ZERO WIDTH JOINER) in a regular expression. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+   "context": "6  // (\"Automotive 🚘\"). Strip the pictographs wherever the name has to read as\r\n7  // prose — titles, headings, meta descriptions, API names — while leaving real\r\n8  // punctuation intact, so \"E-commerce 🛍️\" stays \"E-commerce\", not \"Ecommerce\".\r\n9  export const normalizeText = (text: string) =>\r\n10    text\r\n11>     .replace(/\\p{Extended_Pictographic}|️|‍/gu, \"\")\r\n12      .replace(/\\s+/g, \" \")\r\n13      .trim();\r\n14  ",
+   "label": "tp",
+   "note": "literal U+FE0F and U+200D inside a regex; harmless here, but an escape would make them visible"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/chat.ts",
+   "line": 132,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "127          this.style.display = 'block';\r\n128          this.style.height = '100%';\r\n129          this.style.minHeight = '0';\r\n130  \r\n131          // Render placeholder while initializing\r\n132>         this.innerHTML = this.getTemplate();\r\n133      }\r\n134  \r\n135      disconnectedCallback(): void {\r\n136          this.disconnect();\r\n137      }\r",
+   "label": "unsure",
+   "note": "template comes from the component's own getTemplate(); cannot tell from the file whether it includes outside data"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 586,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "581      private renderIcon(): void {\r\n582          if (!this._shadowRoot) {\r\n583              logger.warn(`Shadow root is not defined in ${this.constructor.name}, renderIcon()`);\r\n584              return;\r\n585          }\r\n586>         this._shadowRoot.innerHTML = this.getTemplate();\r\n587      }\r\n588  \r\n589      connectedCallback(): void {\r\n590          this.addEventListener('click', this.handleIconClick);\r\n591      }\r",
+   "label": "unsure",
+   "note": "template comes from the component's own getTemplate(); cannot tell from the file whether it includes outside data"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "alexmarqs/tech-companies-portugal-app",
+   "file": "apps/web/src/components/JsonLdScript.tsx",
+   "line": 11,
+   "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "6    graph: ReturnType<typeof generateJsonLdGraph>;\r\n7  }) {\r\n8    return (\r\n9      <script\r\n10        type=\"application/ld+json\"\r\n11>       dangerouslySetInnerHTML={{\r\n12          __html: safeJsonLdStringify(graph),\r\n13        }}\r\n14      />\r\n15    );\r\n16  }\r",
+   "label": "fp",
+   "note": "JSON-LD written through a safe JSON stringifier"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "0xReso/CPZENworking",
+   "file": "cpzenfrontend/src/components/ui/chart.tsx",
+   "line": 79,
+   "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "74      return null\r\n75    }\r\n76  \r\n77    return (\r\n78      <style\r\n79>       dangerouslySetInnerHTML={{\r\n80          __html: Object.entries(THEMES)\r\n81            .map(\r\n82              ([theme, prefix]) => `\r\n83  ${prefix} [data-chart=${id}] {\r\n84  ${colorConfig\r",
+   "label": "fp",
+   "note": "CSS built from the developer's own theme config"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 2503,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "2498  \r\n2499          if (!this.callSign) {\r\n2500              throw new Error('Call sign is not defined in CallSignCell widget, render()');\r\n2501          }\r\n2502  \r\n2503>         this.defaultElement.innerHTML = `\r\n2504              <span class=\"inline-icon\">\r\n2505                  ${this.callSign} ${icon && getIconSvg(icon)}\r\n2506              </span>\r\n2507          `;\r\n2508  \r",
+   "label": "tp",
+   "note": "call sign from server data interpolated into innerHTML without escaping"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/chat.ts",
+   "line": 526,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "521          const reactionsHtml = this.renderReactions(msg);\r\n522          const moderateBtn = this.canModerate()\r\n523              ? `<button class=\"chat-action-btn chat-mod-btn chat-delete-btn\" title=\"Delete message\"><i class=\"bi bi-trash\"></i></button>`\r\n524              : '';\r\n525  \r\n526>         msgEl.innerHTML = `\r\n527              <div class=\"chat-message-actions\">\r\n528                  ${editBtn}\r\n529                  <button class=\"chat-action-btn chat-react-btn\" title=\"React\"><i class=\"bi bi-emoji-smile\"></i></button>\r\n530                  ${moderateBtn}\r\n531              </div>\r",
+   "label": "fp",
+   "note": "user text is passed through escapeHtml before insertion"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 390,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "385          this.defaultElement = this.defaultElement || this.root.querySelector(`#${this.defaultElementId}`);\r\n386      }\r\n387  \r\n388      protected applyTemplate(): void {\r\n389          const template = document.createElement('template');\r\n390>         template.innerHTML = this.getTemplate();\r\n391  \r\n392          if (template.content.querySelector(this.tagName.toLowerCase())) {\r\n393              throw new Error(\r\n394                  `Recursive template detected in ${this.tagName}. A custom element should not contain its own tag in its template.`\r\n395              );\r",
+   "label": "unsure",
+   "note": "template comes from the component's own getTemplate(); cannot tell from the file whether it includes outside data"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/chat.ts",
+   "line": 740,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "735          if (event.message) {\r\n736              const msgEl = this.querySelector(`[data-message-id=\"${event.message.id}\"]`);\r\n737              if (msgEl) {\r\n738                  const reactionsContainer = msgEl.querySelector('.chat-reactions');\r\n739                  if (reactionsContainer) {\r\n740>                     reactionsContainer.innerHTML = this.renderReactions(event.message);\r\n741                      reactionsContainer.querySelectorAll('.chat-reaction').forEach(reaction => {\r\n742                          reaction.addEventListener('click', () => {\r\n743                              const reactionType = (reaction as HTMLElement).dataset['reaction'];\r\n744                              if (reactionType && event.message?.id) {\r\n745                                  void this.toggleReaction(event.message.id, reactionType);\r",
+   "label": "fp",
+   "note": "reactions come from a fixed list of emoji and counts"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 1531,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "1526                  const usageTextElement = this.root.querySelector('.usage-text') as HTMLElement;\r\n1527                  if (!usageTextElement) {\r\n1528                      throw new Error('Usage text element is not defined in widget, render()');\r\n1529                  }\r\n1530  \r\n1531>                 usageTextElement.innerHTML = this.formatUsage(text);\r\n1532              })\r\n1533              .catch(error => {\r\n1534                  logger.error(`Error getting command list in widget: ${error}`);\r\n1535              });\r\n1536      }\r",
+   "label": "unsure",
+   "note": "usage text comes from the server's command list"
+  },
+  {
+   "rule": "no-unsanitized-html",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/chat.ts",
+   "line": 716,
+   "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+   "context": "711          if (!msgEl) return;\r\n712  \r\n713          // Update message text content\r\n714          const contentEl = msgEl.querySelector('.chat-message-content');\r\n715          if (contentEl && event.message.text) {\r\n716>             contentEl.innerHTML = `<span class=\"chat-text\">${this.linkifyText(this.escapeHtml(event.message.text))}</span>`;\r\n717          }\r\n718  \r\n719          // Add or update edited indicator\r\n720          const isEdited =\r\n721              event.message.message_text_updated_at && event.message.message_text_updated_at !== event.message.created_at;\r",
+   "label": "fp",
+   "note": "user text is passed through escapeHtml before insertion"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/i18n/translations/index.ts",
+   "line": 3,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import type { Language } from \"ports/i18n/language.ts\";\r\n2  import en from \"ports/i18n/translations/en.ts\";\r\n3> import de from \"ports/i18n/translations/de.ts\";\r\n4  import es from \"ports/i18n/translations/es.ts\";\r\n5  import { COMMUNITY } from \"domain/community/community-config.ts\";\r\n6  import { fillCommunity } from \"ports/i18n/translations/fill-community.ts\";\r\n7  \r\n8  export type { Translations } from \"ports/i18n/translations/en.ts\";\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/context/i18n/i18n.types.ts",
+   "line": 2,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import type { Language } from \"ports/i18n/language.ts\";\r\n2> import type { Translations } from \"ports/i18n/translations/index.ts\";\r\n3  \r\n4  export type I18nContextApi = {\r\n5    language: Language;\r\n6    setLanguage: (language: Language) => void;\r\n7    t: Translations;\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/RemoveMeDialog.tsx",
+   "line": 2,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import { useState } from \"react\";\r\n2> import { useTranslation } from \"ports/context/i18n/i18n.hook.ts\";\r\n3  import SpaceDialog from \"ports/pages/space/SpaceDialog.tsx\";\r\n4  \r\n5  interface RemoveMeDialogProps {\r\n6    onConfirm: () => Promise<void>;\r\n7    onClose: () => void;\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/LocationForm.tsx",
+   "line": 3,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import { FormEvent, useState } from \"react\";\r\n2  import { useTranslation } from \"ports/context/i18n/i18n.hook.ts\";\r\n3> import SpacePage from \"ports/pages/space/SpacePage.tsx\";\r\n4  import { Icon } from \"ports/pages/space/Icons.tsx\";\r\n5  \r\n6  const LABEL_MAX = 60;\r\n7  const NOTE_MAX = 500;\r\n8  \r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/PinPlacement.tsx",
+   "line": 6,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import { useCallback, useEffect, useMemo, useState } from \"react\";\r\n2  import SpaceMap from \"ports/pages/space/SpaceMap.tsx\";\r\n3  import SpacePinIcon from \"ports/pages/space/SpacePinIcon.tsx\";\r\n4  import { Icon } from \"ports/pages/space/Icons.tsx\";\r\n5  import { COMMUNITY_CENTER, isInsideCommunity } from \"domain/community/community-config.ts\";\r\n6> import { useTranslation } from \"ports/context/i18n/i18n.hook.ts\";\r\n7  import { CENTER_MARKER } from \"ports/pages/space/space-inline-styles.ts\";\r\n8  \r\n9  interface PinPlacementProps {\r\n10    initial?: { lat: number; lng: number };\r\n11    onConfirm: (coords: { lat: number; lng: number }) => void;\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/InviteDialog.tsx",
+   "line": 2,
+   "message": "\"infrastructure\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"infrastructure\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import { FormEvent, useEffect, useState } from \"react\";\r\n2> import { spaceApiFetch, SpaceApiError } from \"infrastructure/api/space-api-client.ts\";\r\n3  import type { SpaceRole } from \"domain/space/space.types.ts\";\r\n4  import { useTranslation } from \"ports/context/i18n/i18n.hook.ts\";\r\n5  import SpaceDialog from \"ports/pages/space/SpaceDialog.tsx\";\r\n6  import { apiErrorMessage } from \"ports/pages/space/api-error-message.ts\";\r\n7  import RoleChoice from \"ports/pages/space/RoleChoice.tsx\";\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/MapHomePage.tsx",
+   "line": 31,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "26  } from \"ports/pages/space/AccessRequestsDialog.tsx\";\r\n27  import DeletePinDialog from \"ports/pages/space/DeletePinDialog.tsx\";\r\n28  import SpacePage from \"ports/pages/space/SpacePage.tsx\";\r\n29  import RemoveMeDialog from \"ports/pages/space/RemoveMeDialog.tsx\";\r\n30  import MenuSheet from \"ports/pages/space/MenuSheet.tsx\";\r\n31> import WelcomeView from \"ports/pages/space/WelcomeView.tsx\";\r\n32  import RulesDialog from \"ports/pages/space/RulesDialog.tsx\";\r\n33  import { hasSeenRules, markRulesSeen } from \"infrastructure/space-cache/rules-seen.ts\";\r\n34  import { Icon, Pumpkin } from \"ports/pages/space/Icons.tsx\";\r\n35  import { apiErrorMessage } from \"ports/pages/space/api-error-message.ts\";\r\n36  import { spacePaths } from \"ports/pages/space/space-routes.ts\";\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/WelcomeView.tsx",
+   "line": 1,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1> import { useTranslation } from \"ports/context/i18n/i18n.hook.ts\";\r\n2  import SpacePage from \"ports/pages/space/SpacePage.tsx\";\r\n3  \r\n4  interface WelcomeViewProps {\r\n5    onAddHouse: () => void;\r\n6    onLookAround: () => void;\r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cpa03/basefly",
+   "file": "apps/nextjs/src/lib/get-dictionary.ts",
+   "line": 1,
+   "message": "\"server-only\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"server-only\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1> import \"server-only\";\r\n2  \r\n3  import type { Locale } from \"~/config/i18n-config\";\r\n4  \r\n5  /**\r\n6   * Dictionary cache configuration\r",
+   "label": "fp",
+   "note": "server-only is resolved by Next.js itself (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-undeclared-import",
+   "repo": "cowglow/halloween-trick-o-treating-opt-in",
+   "file": "frontend/ports/pages/space/SpaceApp.tsx",
+   "line": 6,
+   "message": "\"ports\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"ports\" is the package you meant before installing it, or fix the import if it should be a local module.",
+   "context": "1  import { Navigate, Route, Routes } from \"react-router-dom\";\r\n2  import MapHomePage from \"ports/pages/space/MapHomePage.tsx\";\r\n3  import InviteAcceptPage from \"ports/pages/space/InviteAcceptPage.tsx\";\r\n4  import PrivacyNoticePage from \"ports/pages/space/PrivacyNoticePage.tsx\";\r\n5  import RequestAccessPage from \"ports/pages/space/RequestAccessPage.tsx\";\r\n6> import ShareResourcesPage from \"ports/pages/space/ShareResourcesPage.tsx\";\r\n7  import ClosedPage from \"ports/pages/space/ClosedPage.tsx\";\r\n8  import { hasEventEnded } from \"domain/space/event-end.ts\";\r\n9  import { EVENT_END } from \"ports/pages/space/event-config.ts\";\r\n10  import { DEFAULT_SPACE_SLUG, spacePaths } from \"ports/pages/space/space-routes.ts\";\r\n11  \r",
+   "label": "fp",
+   "note": "tsconfig catch-all \"*\" path alias (fixed after 1.4.11)"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "JalelDridi/kora",
+   "file": "src/chkoun/http.ts",
+   "line": 58,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "53    for (;;) {\n54      const { done, value } = await reader.read();\n55      if (done) break;\n56      size += value.byteLength;\n57      if (size > max) {\n58>       await reader.cancel().catch(() => {});\n59        return null;\n60      }\n61      chunks.push(value);\n62    }\n63    return Buffer.concat(chunks).toString(\"utf8\");",
+   "label": "fp",
+   "note": "best-effort cleanup (cancel or close) where a second error is rightly ignored"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "sparshsam/opensprout",
+   "file": "scripts/mcp-reliability-audit.mjs",
+   "line": 70,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "65    }\r\n66  \r\n67    // Step 1: Search specis\r\n68    let r1 = await go(1, \"Search for monstera specis\", \"search_specis\", { query: \"monstera\" });\r\n69    let sid = null;\r\n70>   if (r1.txt) try { const s = JSON.parse(r1.txt); if (s.length > 0) sid = s[0].id; } catch {}\r\n71  \r\n72    // Step 2: Add plant\r\n73    let r2 = await go(2, 'Add plant \"Living Room Monstera\"', \"add_plant\", {\r\n74      name: \"Living Room Monstera\",\r\n75      specis: \"Monstera deliciosa\",\r",
+   "label": "fp",
+   "note": "audit script; a parse failure leaves the id null and is handled later"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "dhruv465/RestaurantOS",
+   "file": "Frontend/src/hooks/useRealtime.js",
+   "line": 32,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "27  // Floor staff take orders and serve; the kitchen and riders don't need table calls.\r\n28  const isFloor = (user) => can(user, \"orders.manage\") && user.role !== \"Chef\";\r\n29  \r\n30  const chime = typeof Audio !== \"undefined\" ? new Audio(\"/notification-sound.mp3\") : null;\r\n31  const shout = (text, variant, brief) => {\r\n32>   chime?.play().catch(() => {}); // browsers block sound until the user has clicked once on the page\r\n33    enqueueSnackbar(text, {\r\n34      variant,\r\n35      persist: !brief, // calls and ready food stay on screen until someone taps OK\r\n36      autoHideDuration: brief ? 6000 : undefined,\r\n37      action: (key) => React.createElement(\"button\", { onClick: () => closeSnackbar(key), className: \"px-2 font-semibold underline\" }, \"OK\"),\r",
+   "label": "fp",
+   "note": "intentional, with a comment: browsers block audio until the user interacts"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "JalelDridi/kora",
+   "file": "src/pipeline/sync-cli.ts",
+   "line": 50,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "45    try {\n46      await client.connect();\n47      await client.query(\"SELECT 1\");\n48      return client;\n49    } catch (error) {\n50>     await client.end().catch(() => {});\n51      throw error;\n52    }\n53  }\n54  \n55  const retrying = () =>",
+   "label": "fp",
+   "note": "best-effort cleanup (cancel or close) where a second error is rightly ignored"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "JalelDridi/kora",
+   "file": "src/pipeline/sync-cli.ts",
+   "line": 119,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "114        };\n115      },\n116      log: (line) => console.log(line),\n117      host: target.host,\n118    });\n119>   for (const client of opened) await client.end().catch(() => {});\n120    process.exit(code);\n121  }\n122  ",
+   "label": "fp",
+   "note": "best-effort cleanup (cancel or close) where a second error is rightly ignored"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "a1exalexander/polly",
+   "file": "src/components/RoomPage/RoomPage.tsx",
+   "line": 225,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "220                              userData: serverUser,\r\n221                              trigger: 'user_exit',\r\n222                          });\r\n223                      }\r\n224                  })\r\n225>                 .catch(() => {});\r\n226          }\r\n227      }, [router, roomPageService, serverUser, story, roomId, posthog, state]);\r\n228  \r\n229      const removeUserFromRoom = useCallback(async (userId: number) => {\r\n230          if (!roomPageService) {\r",
+   "label": "tp",
+   "note": "a failed data load is swallowed; the user sees nothing and nothing is logged"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/resources/claude-mcpb/server/proxy.cjs",
+   "line": 1806,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "1801  \tinst._zod.pattern = bigint;\n1802  \tinst._zod.parse = (payload, _ctx) => {\n1803  \t\tif (def.coerce)\n1804  \t\t\ttry {\n1805  \t\t\t\tpayload.value = BigInt(payload.value);\n1806> \t\t\t} catch (_) {}\n1807  \t\tif (typeof payload.value === \"bigint\") return payload;\n1808  \t\tpayload.issues.push({\n1809  \t\t\texpected: \"bigint\",\n1810  \t\t\tcode: \"invalid_type\",\n1811  \t\t\tinput: payload.value,",
+   "label": "fp",
+   "note": "failed BigInt coercion is reported by the code that follows"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "scripts/dev.js",
+   "line": 119,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "114          process.exit(0);\r\n115      };\r\n116      process.on('SIGINT', shutdown);\r\n117      process.on('SIGTERM', shutdown);\r\n118      child.on('exit', async code => {\r\n119>         if (mongoHandle) { try { await mongoHandle.stop(); } catch {} }\r\n120          process.exit(code ?? 0);\r\n121      });\r\n122  }\r\n123  \r\n124  (async () => {\r",
+   "label": "fp",
+   "note": "best-effort cleanup (cancel or close) where a second error is rightly ignored"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "sparshsam/opensprout",
+   "file": "apps/web/src/app/(authenticated)/plants/[id]/page.tsx",
+   "line": 116,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "111    useEffect(() => {\r\n112      if (!plant?.species_id || !supabase) return;\r\n113      getSpeciesById(supabase, plant.species_id).then(setSpeciesDetail).catch(() => {});\r\n114      getKnowledgeArticles(supabase, plant.species_id)\r\n115        .then(setKnowledgeArticles)\r\n116>       .catch(() => {});\r\n117    }, [plant?.species_id, supabase]);\r\n118  \r\n119    // Health display\r\n120    const healthLabel = (() => {\r\n121      if (!plant?.health_status || plant.health_status === \"unknown\")\r",
+   "label": "tp",
+   "note": "a failed data load is swallowed; the user sees nothing and nothing is logged"
+  },
+  {
+   "rule": "no-empty-catch",
+   "repo": "sparshsam/opensprout",
+   "file": "apps/web/src/lib/telemetry.tsx",
+   "line": 35,
+   "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+   "context": "30      fetch(url, {\r\n31        method: \"POST\",\r\n32        headers: { \"Content-Type\": \"application/json\" },\r\n33        body: JSON.stringify({ level: \"error\", ...event }),\r\n34        keepalive: true,\r\n35>     }).catch(() => {});\r\n36    }\r\n37  }\r\n38  \r\n39  export function log(level: LogLevel, message: string, data?: unknown) {\r\n40    const method = level === \"error\" ? console.error : level === \"warn\" ? console.warn : console.log;\r",
+   "label": "fp",
+   "note": "fire-and-forget telemetry"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "JalelDridi/kora",
+   "file": "src/pipeline/calendar.ts",
+   "line": 94,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "89      ? \"no footballer has a fame tier yet\"\n90      : \"no answer-ready footballer has a tier A to C\";\n91  }\n92  \n93  export async function readCandidates(db: SqlClient): Promise<Candidate[]> {\n94>   const { rows } = await db.query(CANDIDATES_SQL);\n95    return rows.map((r) => ({ id: String(r.id), tier: String(r.tier) }));\n96  }\n97  \n98  export async function readCalendar(\n99    db: SqlClient,",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/repositories/SqliteDashboardRepository.ts",
+   "line": 91,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "86  \t\tconst { userId, startDate, endDate } = input;\n87  \t\tconst startMs = startDate.getTime();\n88  \t\tconst endMs = endDate?.getTime() ?? null;\n89  \n90  \t\tconst rows = await this.db.$queryRawUnsafe<MonthlyRow[]>(\n91> \t\t\t`\n92  \t\t\tSELECT\n93  \t\t\t\t${TX_MONTH_SQL} AS month,\n94  \t\t\t\tt.type          AS type,\n95  \t\t\t\tSUM(t.amount)   AS total\n96  \t\t\tFROM \"Transaction\" t",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/encrypted-sqlite-connection.ts",
+   "line": 264,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "259  \n260  \tconst rowCounts: Record<string, number> = {};\n261  \tconst tables = sqliteMaster.filter((entry) => entry.type === \"table\");\n262  \tfor (const table of tables) {\n263  \t\tconst row = db\n264> \t\t\t.prepare(`SELECT count(*) AS c FROM \"${table.name}\"`)\n265  \t\t\t.get() as { c: number | bigint };\n266  \t\trowCounts[table.name] = Number(row.c);\n267  \t}\n268  \n269  \tconst schemaFlags: Record<string, string> = {};",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/migrations.ts",
+   "line": 1198,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "1193  \t\t\"allocationPolicy\",\n1194  \t];\n1195  \tfor (const col of retirementPolicyColumns) {\n1196  \t\tif (!retirementPlanCols.includes(col)) {\n1197  \t\t\tawait db.$executeRawUnsafe(\n1198> \t\t\t\t`ALTER TABLE \"RetirementPlan\" ADD COLUMN \"${col}\" TEXT NOT NULL DEFAULT '{}'`,\n1199  \t\t\t);\n1200  \t\t}\n1201  \t}\n1202  \n1203  \tawait db.$executeRaw`",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/main/ipc/spending.ts",
+   "line": 169,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "164  \t\t\tconst startDate = startOfMonth(subMonths(new Date(), months - 1));\n165  \t\t\tconst startMs = startDate.getTime();\n166  \t\t\tconst expenseFilter = sqliteCategoryNamesFilter(input.expenseCategories);\n167  \n168  \t\t\tconst rows = await db.$queryRawUnsafe<RecurringExpenseMonthlyRow[]>(\n169> \t\t\t\t`\n170  \t\t\t\tSELECT\n171  \t\t\t\t\tLOWER(TRIM(t.description)) AS normalized_description,\n172  \t\t\t\t\t${TX_MONTH_SQL} AS month,\n173  \t\t\t\t\tSUM(t.amount) AS monthly_total\n174  \t\t\t\tFROM \"Transaction\" t",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/migrations.ts",
+   "line": 1678,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "1673  \t\t},\n1674  \t];\n1675  \tfor (const col of plaidForecastColumns) {\n1676  \t\tif (!plaidAccountCols.includes(col.name)) {\n1677  \t\t\tawait db.$executeRawUnsafe(\n1678> \t\t\t\t`ALTER TABLE \"PlaidAccount\" ADD COLUMN ${col.def}`,\n1679  \t\t\t);\n1680  \t\t}\n1681  \t}\n1682  \n1683  \tconst plaidItemHoldingsCols = (",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/main/ipc/insights.ts",
+   "line": 635,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "630  \t\t\ttype ActivityRow = {\n631  \t\t\t\ttype: string;\n632  \t\t\t\tcategory_name: string | null;\n633  \t\t\t};\n634  \t\t\tconst rows = await db.$queryRawUnsafe<ActivityRow[]>(\n635> \t\t\t\t`\n636  \t\t\t\tSELECT\n637  \t\t\t\t\tt.type AS type,\n638  \t\t\t\t\tCOALESCE(\n639  \t\t\t\t\t\t(\n640  \t\t\t\t\t\t\tSELECT COALESCE(o2.name, c2.name)",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/migrations.ts",
+   "line": 1704,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "1699  \t\t{ name: \"lastHoldingsSyncAt\", def: `\"lastHoldingsSyncAt\" DATETIME` },\n1700  \t];\n1701  \tfor (const col of plaidItemCapabilityColumns) {\n1702  \t\tif (!plaidItemHoldingsCols.includes(col.name)) {\n1703  \t\t\tawait db.$executeRawUnsafe(\n1704> \t\t\t\t`ALTER TABLE \"PlaidItem\" ADD COLUMN ${col.def}`,\n1705  \t\t\t);\n1706  \t\t}\n1707  \t}\n1708  \n1709  \tawait db.$executeRaw`",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "0xReso/CPZENworking",
+   "file": "cpzenbackend/src/models/User.ts",
+   "line": 65,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "60        .join(', ');\r\n61      \r\n62      const values = [clerkUserId, ...Object.values(updates)];\r\n63      \r\n64      const result = await db.query(\r\n65>       `UPDATE users SET ${setClause}, updated_at = CURRENT_TIMESTAMP\r\n66         WHERE clerk_user_id = $1 \r\n67         RETURNING *`,\r\n68        values\r\n69      );\r\n70      return result.rows[0];\r",
+   "label": "tp",
+   "note": "UPDATE ... SET ${setClause} built from Object.keys(req.body): column names come from the request"
+  },
+  {
+   "rule": "no-sql-string-concat",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/db-sqlite/src/repositories/SqliteBudgetRepository.ts",
+   "line": 163,
+   "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+   "context": "158  \t\tconst { userId, startDate, endDate } = input;\n159  \t\tconst startMs = startDate.getTime();\n160  \t\tconst endMs = endDate.getTime();\n161  \n162  \t\tconst rows = await this.db.$queryRawUnsafe<SpendRow[]>(\n163> \t\t\t`\n164  \t\t\tSELECT\n165  \t\t\t\tt.categoryId               AS category_id,\n166  \t\t\t\tCOALESCE(o.name, c.name, 'Uncategorized') AS category_name,\n167  \t\t\t\tSUM(t.amount)              AS total\n168  \t\t\tFROM \"Transaction\" t",
+   "label": "fp",
+   "note": "constant SQL fragments; values passed as ? parameters"
+  },
+  {
+   "rule": "no-tautological-assertion",
+   "repo": "cpa03/basefly",
+   "file": "apps/nextjs/src/hooks/use-lock-body.test.ts",
+   "line": 34,
+   "message": "This assertion always passes: it checks true, a constant, instead of anything your code produced. AI agents write assertions like `expect(true).toBe(true)` to make a test pass. Assert on the result of the code under test.",
+   "context": "29      vi.stubGlobal(\"window\", undefined);\r\n30      vi.stubGlobal(\"document\", undefined);\r\n31  \r\n32      // When there's no window/document, the hook should return an empty cleanup function\r\n33      // This is tested conceptually - the actual behavior depends on React rendering\r\n34>     expect(true).toBe(true);\r\n35    });\r\n36  });\r\n37  ",
+   "label": "tp",
+   "note": "expect(true).toBe(true) in place of a real check"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 2278,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "2273  });\r\n2274  \r\n2275  // @route   PUT /api/tournaments/:id/drop\r\n2276  // @desc    Drop from a tournament\r\n2277  // @access  Private\r\n2278> router.put('/:id/drop', authenticateToken, validateMongoId('id'), async (req, res) => {\r\n2279    try {\r\n2280      const tournament = await Tournament.findById(req.params.id);\r\n2281  \r\n2282      if (!tournament) {\r\n2283        return res.status(404).json({\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/games.js",
+   "line": 173,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "168  });\r\n169  \r\n170  // @route   GET /api/games/:id\r\n171  // @desc    Get game by ID\r\n172  // @access  Private\r\n173> router.get('/:id', validateMongoId('id'), async (req, res) => {\r\n174    try {\r\n175      const game = await Game.findById(req.params.id)\r\n176        .populate('submittedBy', PLAYER_POPULATE_FIELDS)\r\n177        .populate('players.player', PLAYER_POPULATE_FIELDS)\r\n178        .populate('verifiedBy', PLAYER_POPULATE_FIELDS)\r",
+   "label": "unsure",
+   "note": "cannot tell from the file whether access is scoped to the owner"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/games.js",
+   "line": 498,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "493  });\r\n494  \r\n495  // @route   PATCH /api/games/:id\r\n496  // @desc    Update game scores (admin only)\r\n497  // @access  Private (Admin)\r\n498> router.patch('/:id', validateMongoId('id'), async (req, res) => {\r\n499    try {\r\n500      if (!req.user.isAdmin) {\r\n501        return res.status(403).json({\r\n502          success: false,\r\n503          message: 'Only admins can edit game scores'\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 2351,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "2346  });\r\n2347  \r\n2348  // @route   PUT /api/tournaments/:id/waitlist/drop\r\n2349  // @desc    Drop from tournament waitlist\r\n2350  // @access  Private\r\n2351> router.put('/:id/waitlist/drop', authenticateToken, validateMongoId('id'), async (req, res) => {\r\n2352    try {\r\n2353      const tournament = await Tournament.findById(req.params.id);\r\n2354  \r\n2355      if (!tournament) {\r\n2356        return res.status(404).json({\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 1985,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "1980  });\r\n1981  \r\n1982  // @route   POST /api/tournaments/:id/players\r\n1983  // @desc    Add a player to a tournament (Admin only)\r\n1984  // @access  Private (AdminOnly)\r\n1985> router.post('/:id/players', authenticateToken, validateMongoId('id'), requireAdmin, async (req, res) => {\r\n1986    try {\r\n1987      const { playerId } = req.body;\r\n1988  \r\n1989      if (!playerId) {\r\n1990        return res.status(400).json({\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "rafaelfoster/yuvomi-orchestrator",
+   "file": "packages/orchestrator/src/tenants/routes.ts",
+   "line": 144,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "139      }\r\n140      throw err;\r\n141    }\r\n142  });\r\n143  \r\n144> tenantsRouter.get(\"/:id/logs\", async (req, res) => {\r\n145    try {\r\n146      const tenant = await getTenant(req.params.id);\r\n147      if (!tenant.containerId) return res.status(409).json({ error: \"tenant has no container\" });\r\n148      await streamTenantLogs(tenant.containerId, res);\r\n149    } catch (err) {\r",
+   "label": "unsure",
+   "note": "cannot tell from the file whether access is scoped to the owner"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/games.js",
+   "line": 246,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "241  });\r\n242  \r\n243  // @route   PUT /api/games/:id/verify\r\n244  // @desc    Verify a game\r\n245  // @access  Private (Admin or player in game, but not submitter)\r\n246> router.put('/:id/verify', validateMongoId('id'), async (req, res) => {\r\n247    try {\r\n248      const game = await Game.findById(req.params.id);\r\n249  \r\n250      if (!game) {\r\n251        return res.status(404).json({\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 1866,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "1861  });\r\n1862  \r\n1863  // @route   POST /api/tournaments/:id/signup\r\n1864  // @desc    Sign up for a tournament\r\n1865  // @access  Private\r\n1866> router.post('/:id/signup', authenticateToken, validateMongoId('id'), async (req, res) => {\r\n1867    try {\r\n1868      const tournament = await Tournament.findById(req.params.id)\r\n1869        .populate('createdBy', PLAYER_POPULATE_FIELDS);\r\n1870  \r\n1871      if (!tournament) {\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 1756,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "1751  \r\n1752  // @route   PUT /api/tournaments/:id/repair-active-round\r\n1753  // @desc    Regenerate the active round's pairings — recomputes top4 by UMA for a finals\r\n1754  //          round, or re-runs pairing generation for a regular round (Admin only)\r\n1755  // @access  Private (Admin only)\r\n1756> router.put('/:id/repair-active-round', authenticateToken, validateMongoId('id'), requireAdmin, async (req, res) => {\r\n1757    try {\r\n1758      const tournament = await Tournament.findById(req.params.id);\r\n1759  \r\n1760      if (!tournament) {\r\n1761        return res.status(404).json({\r",
+   "label": "fp",
+   "note": "authorization is applied by role or permission middleware on the route or router, or the route is the user acting on their own record"
+  },
+  {
+   "rule": "require-authz-check",
+   "repo": "rafaelfoster/yuvomi-orchestrator",
+   "file": "packages/orchestrator/src/tenants/routes.ts",
+   "line": 67,
+   "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.",
+   "context": "62    } catch (err) {\r\n63      if (!handleTenantError(err, res)) throw err;\r\n64    }\r\n65  });\r\n66  \r\n67> tenantsRouter.get(\"/:id/status\", async (req, res) => {\r\n68    try {\r\n69      const tenant = await refreshTenantStatus(req.params.id);\r\n70      if (!tenant.containerId) return res.json({ tenant, container: null });\r\n71  \r\n72      const state = await inspectTenantContainer(tenant.containerId);\r",
+   "label": "unsure",
+   "note": "cannot tell from the file whether access is scoped to the owner"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "0xReso/CPZENworking",
+   "file": "cpzenfrontend/src/components/magicui/animated-text-reveal.tsx",
+   "line": 40,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "35            }, repeatDelay);\r\n36          }\r\n37        }\r\n38      };\r\n39  \r\n40>     animate();\r\n41  \r\n42      return () => {\r\n43        if (timeout) clearTimeout(timeout);\r\n44      };\r\n45    }, [isInView, controls, repeatDelay]);\r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentDetail.tsx",
+   "line": 163,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "158  \r\n159        const allVerified = results.every(result => result === true);\r\n160        setAllRoundsHaveGames(allVerified);\r\n161      };\r\n162  \r\n163>     checkAllGamesVerified();\r\n164    }, [currentRoundToEnd]);\r\n165  \r\n166  \r\n167    const handleSignup = async () => {\r\n168      if (!id) return;\r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "thangbuiq/chuyenminhke",
+   "file": "components/common/like-button.tsx",
+   "line": 15,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "10    const [count, setCount] = useState(0);\r\n11    const [liked, setLiked] = useState(false);\r\n12    const [isAnimating, setIsAnimating] = useState(false);\r\n13  \r\n14    useEffect(() => {\r\n15>     fetch(`/api/${slug}/likes`)\r\n16        .then((res) => res.json())\r\n17        .then((data) => setCount(data.count));\r\n18    }, [slug]);\r\n19  \r\n20    const handleLike = async () => {\r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "a1exalexander/polly",
+   "file": "src/components/RoomPage/RoomPage.tsx",
+   "line": 320,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "315      useEffect(() => {\r\n316          const trackVisit = async () => {            \r\n317              await updateRoomVisit(roomId, serverUser.id);\r\n318          };\r\n319          \r\n320>         if (roomId && serverUser.id) trackVisit();\r\n321      // eslint-disable-next-line react-hooks/exhaustive-deps\r\n322      }, [roomId]);\r\n323  \r\n324      useEffect(() => {\r\n325          if (state.room && state.users.length && state.users.every(({ id }) => id !== serverUser.id)) {\r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 1306,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "1301              roundNumber: nextFinalsRoundNumber,\r\n1302              startDate: null,\r\n1303              pairings: [nextFinalsPairing]\r\n1304            });\r\n1305            tournament.markModified('rounds');\r\n1306>           sendRoundPairingNotifications(tournament, nextFinalsRoundNumber);\r\n1307          } else {\r\n1308            tournament.status = 'Completed';\r\n1309          }\r\n1310        } else {\r\n1311          tournament.status = 'Completed';\r",
+   "label": "unsure",
+   "note": "notification helper is async; cannot see whether it catches its own errors"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 1224,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "1219            nextRound.startDate = null;\r\n1220          }\r\n1221          tournament.markModified('rounds');\r\n1222          \r\n1223          // Send notifications to all active players about the new round\r\n1224>         sendRoundPairingNotifications(tournament, nextRoundNumber);\r\n1225        } catch (error) {\r\n1226          console.error('Error generating next round:', error);\r\n1227          // Don't fail the request if round generation fails\r\n1228          // Admin can manually create the round\r\n1229        }\r",
+   "label": "unsure",
+   "note": "notification helper is async; cannot see whether it catches its own errors"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "server/src/routes/tournaments.js",
+   "line": 940,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "935          }\r\n936        } else if (prevLocation) {\r\n937          addressChanged = true;\r\n938        }\r\n939        if (dateChanged || addressChanged) {\r\n940>         sendTournamentUpdateNotifications(tournament);\r\n941        }\r\n942      }\r\n943  \r\n944      await tournament.populate('players.player', PLAYER_POPULATE_FIELDS);\r\n945      await tournament.populate('waitlist.player', PLAYER_POPULATE_FIELDS);\r",
+   "label": "unsure",
+   "note": "notification helper is async; cannot see whether it catches its own errors"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "a1exalexander/polly",
+   "file": "src/components/RoomList/RoomList.tsx",
+   "line": 71,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "66                  last_visited_at: item.last_visited_at,\r\n67              })) || [];\r\n68              dispatch({ type: ActionTypes.RECENTLY_VISITED_ROOMS_FETCHED, payload: recentRoomsData });\r\n69              loading.setFalse();\r\n70          };\r\n71>         getRooms();\r\n72  \r\n73          const channel = realtime(supabase.channel(`realtime:rooms:${publicUserId}`), dispatch, publicUserId);\r\n74  \r\n75          return () => {\r\n76              supabase.removeChannel(channel);\r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "keiaus/FG-2.0",
+   "file": "fg-2.0/src/client/pages/signup/SignupForm.jsx",
+   "line": 68,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "63                              }\r\n64                          }\r\n65  \r\n66                          else {\r\n67                              alert(\"Account created\");\r\n68>                             clearFormData();\r\n69                          }\r\n70  \r\n71  \r\n72                      }\r\n73  \r",
+   "label": "tp",
+   "note": "async call without await or .catch(); a rejection would be unhandled"
+  },
+  {
+   "rule": "no-floating-promise",
+   "repo": "sparshsam/opensprout",
+   "file": "apps/web/src/components/gallery/photo-gallery.tsx",
+   "line": 216,
+   "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+   "context": "211                accept=\"image/*\"\r\n212                className=\"hidden\"\r\n213                disabled={uploading}\r\n214                onChange={(e) => {\r\n215                  const f = e.target.files?.[0];\r\n216>                 if (f) handleUpload(f);\r\n217                  e.target.value = \"\";\r\n218                }}\r\n219              />\r\n220            </label>\r\n221          </div>\r",
+   "label": "unsure",
+   "note": "upload handler may catch its own errors"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentGamesAdmin.tsx",
+   "line": 165,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "160        // Refresh tournament data\r\n161        if (id) {\r\n162          const response = await tournamentsApi.getTournament(id);\r\n163          setTournament(response.data.tournament);\r\n164        }\r\n165>     } catch (err: any) {\r\n166        alert(err.message || 'Failed to delete game');\r\n167      } finally {\r\n168        setDeletingGameId(null);\r\n169      }\r\n170    };\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentDetail.tsx",
+   "line": 349,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "344      try {\r\n345        setActionLoading(true);\r\n346        setActionError(null);\r\n347        const response = await tournamentsApi.addPlayer(id, playerId);\r\n348        setTournament(response.data.tournament);\r\n349>     } catch (err: any) {\r\n350        setActionError(err.message || 'Failed to add player');\r\n351        throw err; // Re-throw so modal can handle it\r\n352      } finally {\r\n353        setActionLoading(false);\r\n354      }\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/DiscardQuiz.tsx",
+   "line": 164,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "159          }, 500);\r\n160        } else {\r\n161          setError('Failed to submit response');\r\n162          setSelectedTile(null);\r\n163        }\r\n164>     } catch (err: any) {\r\n165        console.error('Error submitting response:', err);\r\n166        setError(err.message || 'Failed to submit response');\r\n167        setSelectedTile(null);\r\n168      } finally {\r\n169        setSubmitting(false);\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentDetail.tsx",
+   "line": 266,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "261      try {\r\n262        setActionLoading(true);\r\n263        setActionError(null);\r\n264        const response = await tournamentsApi.startRound(id, roundToStart.roundNumber);\r\n265        setTournament(response.data.tournament);\r\n266>     } catch (err: any) {\r\n267        setActionError(err.message || 'Failed to start round');\r\n268      } finally {\r\n269        setActionLoading(false);\r\n270      }\r\n271    };\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/DiscardQuiz.tsx",
+   "line": 40,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "35          navigate(`/discard-quiz/${response.data.quiz.id}`);\r\n36        } else {\r\n37          setError('Failed to generate quiz');\r\n38          setLoading(false);\r\n39        }\r\n40>     } catch (err: any) {\r\n41        console.error('Error generating quiz:', err);\r\n42        setError(err.message || 'Failed to generate quiz');\r\n43        setLoading(false);\r\n44      }\r\n45    }, [navigate]);\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentDetail.tsx",
+   "line": 194,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "189      try {\r\n190        setActionLoading(true);\r\n191        setActionError(null);\r\n192        const response = await tournamentsApi.drop(id);\r\n193        setTournament(response.data.tournament);\r\n194>     } catch (err: any) {\r\n195        setActionError(err.message || 'Failed to drop from tournament');\r\n196      } finally {\r\n197        setActionLoading(false);\r\n198      }\r\n199    };\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/TournamentGameSubmission.tsx",
+   "line": 105,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "100          // Sort by position (East, South, West, North)\r\n101          pairingPlayers.sort((a: typeof pairingPlayers[0], b: typeof pairingPlayers[0]) => a.position - b.position);\r\n102  \r\n103          setPlayers(pairingPlayers);\r\n104          setLoading(false);\r\n105>       } catch (err: any) {\r\n106          console.error('Failed to load pairing data:', err);\r\n107          setError(err.message || 'Failed to load pairing data');\r\n108          setLoading(false);\r\n109        }\r\n110      };\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "pixprocoder/pixprocoder",
+   "file": "src/app/api/v1/posts/comments/like/[id]/route.ts",
+   "line": 40,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "35      });\r\n36      return apiJson({\r\n37        message: 'Comment like updated successfully',\r\n38        data,\r\n39      });\r\n40>   } catch (error: any) {\r\n41      const unauthorized = authJson(error);\r\n42      if (unauthorized) return unauthorized;\r\n43      const message = error?.message || 'Could not update comment like.';\r\n44      const notFound = message === 'Comment not found';\r\n45      const badRequest =\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "cman131/EatSomethingSourWhenYoureTired",
+   "file": "client/src/pages/RankedLeague.tsx",
+   "line": 29,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "24      try {\r\n25        setLoading(true);\r\n26        setError(null);\r\n27        const response = await rankedLeaguesApi.getCurrent();\r\n28        setLeague(response.data.league);\r\n29>     } catch (err: any) {\r\n30        setError(err.message || 'Failed to load ranked league');\r\n31      } finally {\r\n32        setLoading(false);\r\n33      }\r\n34    };\r",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-broad-exception",
+   "repo": "pixprocoder/pixprocoder",
+   "file": "src/actions/contact.ts",
+   "line": 36,
+   "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+   "context": "31        return { success: false, error: 'Security verification failed.' };\r\n32      }\r\n33  \r\n34      await sendContactEmail({ email, subject, message });\r\n35      return { success: true };\r\n36>   } catch (error: any) {\r\n37      return { success: false, error: error.message || 'Internal server error.' };\r\n38    }\r\n39  }\r\n40  ",
+   "label": "tp",
+   "note": "catch parameter typed any, as the rule describes; the handling itself is reasonable"
+  },
+  {
+   "rule": "no-placeholder-implementation",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/web/src/app/(dashboard)/transactions/edit-transaction-dialog.tsx",
+   "line": 143,
+   "message": "Elision comment \"Other actions\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full.",
+   "context": "138  \t\t\t\t\t\t<div className=\"rounded-md border border-input bg-muted/50 px-3 py-2 text-muted-foreground text-sm\">\n139  \t\t\t\t\t\t\t{(tx.account as string) ?? \"—\"}\n140  \t\t\t\t\t\t</div>\n141  \t\t\t\t\t</div>\n142  \n143> \t\t\t\t\t{/* Other actions */}\n144  \t\t\t\t\t<div className=\"space-y-1.5 pt-3\">\n145  \t\t\t\t\t\t<Label>Other actions</Label>\n146  \t\t\t\t\t\t<div className=\"flex flex-wrap gap-2\">\n147  \t\t\t\t\t\t\t<Button\n148  \t\t\t\t\t\t\t\tdisabled={",
+   "label": "fp",
+   "note": "an ordinary comment (\"Other actions\", \"Unchanged\") read as a placeholder"
+  },
+  {
+   "rule": "no-placeholder-implementation",
+   "repo": "deadronos/deadronosurllist",
+   "file": "src/test/contract/link-router.integration.spec.ts",
+   "line": 263,
+   "message": "Elision comment \"Unchanged\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full.",
+   "context": "258          name: \"Updated Name\",\n259        });\n260  \n261        expect(result.name).toBe(\"Updated Name\");\n262        expect(result.url).toBe(\"https://original.com\"); // Unchanged\n263>       expect(result.comment).toBe(\"Original comment\"); // Unchanged\n264      });\n265    });\n266  \n267    describe(\"delete\", () => {\n268      it(\"should delete link\", async () => {",
+   "label": "fp",
+   "note": "an ordinary comment (\"Other actions\", \"Unchanged\") read as a placeholder"
+  },
+  {
+   "rule": "no-placeholder-implementation",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 955,
+   "message": "`onDisconnected` is a placeholder: its body is empty next to a \"Implement logic to run when the element is disconnected f...\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+   "context": "950      protected onConnected(): void {\r\n951          // Implement logic to run when the element is connected to the DOM\r\n952      }\r\n953  \r\n954      protected onDisconnected(): void {\r\n955>         // Implement logic to run when the element is disconnected from the DOM\r\n956      }\r\n957  \r\n958      // public static async init(store: LiveNetReactiveStore): Promise<void> {\r\n959      //     await this.initElement('stategroup-report', StateGroupReport, store);\r\n960      // }\r",
+   "label": "fp",
+   "note": "empty lifecycle hook in a base class, meant to be overridden"
+  },
+  {
+   "rule": "no-placeholder-implementation",
+   "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
+   "file": "client/src/public/js/lib/widgets.ts",
+   "line": 951,
+   "message": "`onConnected` is a placeholder: its body is empty next to a \"Implement logic to run when the element is connected to t...\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+   "context": "946          this.defaultElement.textContent = this.getReport(callSigns);\r\n947          // this.defaultElement.textContent = Array.from(callSigns).join(', ');\r\n948      }\r\n949  \r\n950      protected onConnected(): void {\r\n951>         // Implement logic to run when the element is connected to the DOM\r\n952      }\r\n953  \r\n954      protected onDisconnected(): void {\r\n955          // Implement logic to run when the element is disconnected from the DOM\r\n956      }\r",
+   "label": "fp",
+   "note": "empty lifecycle hook in a base class, meant to be overridden"
+  },
+  {
+   "rule": "no-assertionless-test",
+   "repo": "mbukosky/SpotifyUnchained",
+   "file": "e2e/tests/archive-browsing.e2e.ts",
+   "line": 465,
+   "message": "Test \"an edition date does not shift west of UTC\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+   "context": "460  // Requirement: Displayed edition dates. Scenario: Date does not shift west of UTC.\r\n461  // The tool sets the time zone per target only (web({ timezoneId })), with no\r\n462  // per-test override, and e2e.config.ts pins UTC for the rest of the suite. A second\r\n463  // target would run every test twice. A script can't move the browser's own zone,\r\n464  // so faking one would prove nothing. wall.test.js covers the local-midnight parse.\r\n465> test(\r\n466    'an edition date does not shift west of UTC',\r\n467    { skip: 'needs America/Los_Angeles; the engine sets time zones per target, not per test' },\r\n468    async () => {},\r\n469  );\r\n470  \r",
+   "label": "fp",
+   "note": "declared skipped with a reason; the body is intentionally empty"
+  },
+  {
+   "rule": "no-assertionless-test",
+   "repo": "filename24/Idle-Factory",
+   "file": "apps/web/tests/e2e/visual.spec.ts",
+   "line": 44,
+   "message": "Test \"문서 라이트\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+   "context": "39      await capture(page, 'home-dark')\r\n40    })\r\n41  })\r\n42  \r\n43  test.describe('시각적 스크린샷 — 문서', () => {\r\n44>   test('문서 라이트', async ({ page }, testInfo) => {\r\n45      const capture = makeCapture(testInfo)\r\n46      await page.goto('/docs')\r\n47      await page.waitForLoadState('networkidle')\r\n48      await capture(page, 'docs-light')\r\n49    })\r",
+   "label": "fp",
+   "note": "visual test; the capture helper takes the screenshot assertion"
+  },
+  {
+   "rule": "no-assertionless-test",
+   "repo": "tyler16smith/moat-finance",
+   "file": "packages/features/src/financial-profile/post-connect-account-polling.test.ts",
+   "line": 275,
+   "message": "Test \"calls onSettled after abort\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+   "context": "270  \t\t});\n271  \n272  \t\tawait waitFor(() => confirmed);\n273  \t});\n274  \n275> \tit(\"calls onSettled after abort\", async () => {\n276  \t\tconst queryClient = new QueryClient({\n277  \t\t\tdefaultOptions: { queries: { retry: false } },\n278  \t\t});\n279  \t\tawait queryClient.fetchQuery({\n280  \t\t\tqueryKey: ONBOARDING_SOURCES_QUERY_KEY,",
+   "label": "unsure",
+   "note": "assertions may happen inside waitFor or helpers"
+  },
+  {
+   "rule": "no-assertionless-test",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop/src/main/remote-mcp/remote-mcp.test.ts",
+   "line": 244,
+   "message": "Test \"a hung connect retries after the handshake timeout\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+   "context": "239  \tclient.start();\n240  \tawait waitFor(() => opened === 1);\n241  \tawait client.stop();\n242  });\n243  \n244> test(\"a hung connect retries after the handshake timeout\", async () => {\n245  \tlet opened = 0;\n246  \tconst client = new RemoteMcpTunnelClient({\n247  \t\tisFeatureEnabled: async () => true,\n248  \t\tisUserEnabled: () => true,\n249  \t\tisVaultUnlocked: () => true,",
+   "label": "unsure",
+   "note": "assertions may happen inside waitFor or helpers"
+  },
+  {
+   "rule": "no-assertionless-test",
+   "repo": "filename24/Idle-Factory",
+   "file": "apps/web/tests/e2e/visual.spec.ts",
+   "line": 27,
+   "message": "Test \"홈 라이트\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+   "context": "22  async function enableDark(page: Page) {\r\n23    await page.evaluate(() => document.documentElement.classList.add('dark'))\r\n24  }\r\n25  \r\n26  test.describe('시각적 스크린샷 — 홈', () => {\r\n27>   test('홈 라이트', async ({ page }, testInfo) => {\r\n28      const capture = makeCapture(testInfo)\r\n29      await page.goto('/')\r\n30      await page.waitForLoadState('networkidle')\r\n31      await capture(page, 'home-light')\r\n32    })\r",
+   "label": "fp",
+   "note": "visual test; the capture helper takes the screenshot assertion"
+  },
+  {
+   "rule": "no-silent-fallback",
+   "repo": "mitchellsjohnson/taskvision-backend",
+   "file": "src/users/sms-settings.operations.ts",
+   "line": 18,
+   "message": "`AWS_SECRET_ACCESS_KEY` falls back to the hardcoded value \"fakeSecretAccessKey\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.AWS_SECRET_ACCESS_KEY) throw new Error(\"AWS_SECRET_ACCESS_KEY is not set\")`.",
+   "context": "13      ? {\r\n14        region: process.env.AWS_REGION || 'us-east-1',\r\n15        endpoint: 'http://localhost:8000',\r\n16        credentials: {\r\n17          accessKeyId: process.env.AWS_ACCESS_KEY_ID || 'fakeMyKeyId',\r\n18>         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || 'fakeSecretAccessKey',\r\n19        },\r\n20      }\r\n21      : {}\r\n22  );\r\n23  import { SmsConfig } from './user-settings.types';\r",
+   "label": "fp",
+   "note": "fake credentials only for a local DynamoDB endpoint"
+  },
+  {
+   "rule": "no-dead-branch",
+   "repo": "sparshsam/opensprout",
+   "file": "apps/mcp/src/__tests__/tools.test.ts",
+   "line": 577,
+   "message": "This condition is always `false` — this branch is dead and never executed. AI tools often generate this as leftover scaffolding. Remove the dead branch entirely.",
+   "context": "572          .select(\"*\")\r\n573          .eq(\"user_id\", userId)\r\n574          .eq(\"active\", true)\r\n575          .is(\"deleted_at\", null);\r\n576  \r\n577>       if (false) query = query.eq(\"plant_id\", \"p1\");\r\n578        await query.order(\"next_due_at\");\r\n579  \r\n580        expect(mockQuery.eq).toHaveBeenCalledWith(\"user_id\", userId);\r\n581      });\r\n582  \r",
+   "label": "tp",
+   "note": "if (false) branch that can never run"
+  },
+  {
+   "rule": "no-client-exposed-secret",
+   "repo": "a1exalexander/polly",
+   "file": "src/utils/voteCipher.ts",
+   "line": 19,
+   "message": "`NEXT_PUBLIC_VOTE_CIPHER_SECRET` uses the `NEXT_PUBLIC_` prefix, so its value is inlined into client JavaScript that anyone can read. Remove the prefix, read the secret only in server code (API route, server action, edge function), and rotate it if it was ever deployed.",
+   "context": "14   * bundle and anyone determined enough can decrypt the values. The goal is only\r\n15   * to keep the numbers from being visible at a glance.\r\n16   */\r\n17  \r\n18  const DEFAULT_SECRET = 'polly-planning-poker-vote-cipher-v1';\r\n19> const SECRET = process.env.NEXT_PUBLIC_VOTE_CIPHER_SECRET || DEFAULT_SECRET;\r\n20  const IV_LENGTH = 12;\r\n21  // Plaintext is padded to a fixed width so that every ciphertext has the same\r\n22  // length; otherwise \"1\" and \"1.25\" would be distinguishable by payload size.\r\n23  const PLAINTEXT_LENGTH = 16;\r\n24  \r",
+   "label": "tp",
+   "note": "a secret read from a NEXT_PUBLIC_ variable is shipped to the browser"
+  },
+  {
+   "rule": "no-client-exposed-secret",
+   "repo": "pixprocoder/pixprocoder",
+   "file": "src/app/api/v1/posts/sync/route.ts",
+   "line": 7,
+   "message": "`NEXT_PUBLIC_POST_SYNC_SECRET` uses the `NEXT_PUBLIC_` prefix, so its value is inlined into client JavaScript that anyone can read. Remove the prefix, read the secret only in server code (API route, server action, edge function), and rotate it if it was ever deployed.",
+   "context": "2  import { syncPosts } from '@/src/lib/posts';\r\n3  \r\n4  export async function POST(req: Request) {\r\n5    const authHeader = req.headers.get('authorization');\r\n6    const secret =\r\n7>     process.env.POST_SYNC_SECRET || process.env.NEXT_PUBLIC_POST_SYNC_SECRET;\r\n8  \r\n9    if (!secret || authHeader !== `Bearer ${secret}`) {\r\n10      return apiJson({\r\n11        statusCode: 401,\r\n12        success: false,\r",
+   "label": "tp",
+   "note": "a secret read from a NEXT_PUBLIC_ variable is shipped to the browser"
+  },
+  {
+   "rule": "no-client-exposed-secret",
+   "repo": "pixprocoder/pixprocoder",
+   "file": "src/scripts/sync-posts.ts",
+   "line": 42,
+   "message": "`NEXT_PUBLIC_POST_SYNC_SECRET` uses the `NEXT_PUBLIC_` prefix, so its value is inlined into client JavaScript that anyone can read. Remove the prefix, read the secret only in server code (API route, server action, edge function), and rotate it if it was ever deployed.",
+   "context": "37      `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/posts/sync`,\r\n38      {\r\n39        method: 'POST',\r\n40        headers: {\r\n41          'Content-Type': 'application/json',\r\n42>         Authorization: `Bearer ${process.env.NEXT_PUBLIC_POST_SYNC_SECRET}`,\r\n43        },\r\n44        body: JSON.stringify({ posts }),\r\n45      },\r\n46    );\r\n47    console.log(response);\r",
+   "label": "tp",
+   "note": "a secret read from a NEXT_PUBLIC_ variable is shipped to the browser"
+  },
+  {
+   "rule": "no-unsafe-deserialize",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/desktop-mcp-tunnel/src/tunnel.test.ts",
+   "line": 268,
+   "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate or sanitize the input before parsing to prevent deserialization of unexpected data.",
+   "context": "263  });\n264  \n265  test(\"synchronous desktop reply resolves before the timeout\", async () => {\n266  \tconst bridge = new TunnelRequestBridge(5_000);\n267  \tbridge.attachDesktop((data) => {\n268> \t\tconst frame = JSON.parse(data) as { type?: string; requestId?: string };\n269  \t\tif (frame.type !== \"mcp_request\" || !frame.requestId) return;\n270  \t\tbridge.receive(\n271  \t\t\tJSON.stringify({\n272  \t\t\t\ttype: \"mcp_response\",\n273  \t\t\t\trequestId: frame.requestId,",
+   "label": "fp",
+   "note": "test code parsing its own frame"
+  },
+  {
+   "rule": "no-unsafe-deserialize",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/pages/api/webhook/plaid.ts",
+   "line": 160,
+   "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate or sanitize the input before parsing to prevent deserialization of unexpected data.",
+   "context": "155  \t\treturn res.status(401).json({ error: \"Invalid webhook signature\" });\n156  \t}\n157  \n158  \tlet payload: PlaidWebhookPayload;\n159  \ttry {\n160> \t\tpayload = JSON.parse(rawBody) as PlaidWebhookPayload;\n161  \t} catch {\n162  \t\treturn res.status(400).json({ error: \"Invalid JSON\" });\n163  \t}\n164  \n165  \treturn withServiceDatabaseActor(",
+   "label": "unsure",
+   "note": "webhook body is parsed after reading the raw body; cannot see whether the signature is checked first"
+  },
+  {
+   "rule": "no-unsafe-deserialize",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/pages/api/webhooks/mx.ts",
+   "line": 82,
+   "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate or sanitize the input before parsing to prevent deserialization of unexpected data.",
+   "context": "77  \t\t}\n78  \t\tthrow error;\n79  \t}\n80  \tlet payload: Record<string, unknown>;\n81  \ttry {\n82> \t\tpayload = JSON.parse(rawBody) as Record<string, unknown>;\n83  \t} catch {\n84  \t\treturn res.status(400).json({ error: \"Invalid JSON\" });\n85  \t}\n86  \n87  \treturn withServiceDatabaseActor(",
+   "label": "unsure",
+   "note": "webhook body is parsed after reading the raw body; cannot see whether the signature is checked first"
+  },
+  {
+   "rule": "no-unsafe-deserialize",
+   "repo": "tyler16smith/moat-finance",
+   "file": "apps/api/pages/api/webhooks/finicity.ts",
+   "line": 89,
+   "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate or sanitize the input before parsing to prevent deserialization of unexpected data.",
+   "context": "84  \t\treturn res.status(401).json({ error: \"Invalid webhook signature\" });\n85  \t}\n86  \n87  \tlet payload: Record<string, unknown>;\n88  \ttry {\n89> \t\tpayload = JSON.parse(rawBody) as Record<string, unknown>;\n90  \t} catch {\n91  \t\treturn res.status(400).json({ error: \"Invalid JSON\" });\n92  \t}\n93  \n94  \treturn withServiceDatabaseActor(",
+   "label": "unsure",
+   "note": "webhook body is parsed after reading the raw body; cannot see whether the signature is checked first"
+  }
+ ]
+}
