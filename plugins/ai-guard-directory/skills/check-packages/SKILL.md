@@ -15,13 +15,13 @@ Arguments: `$ARGUMENTS` (one or more package names, optionally with versions, su
 From the project root, with Bash (the user's normal permission prompt applies):
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps <package> [package...] --json
+npx --yes eslint-plugin-ai-guard@1.4.11 verify-deps <package> [package...] --json
 ```
 
 For Python packages (pip, uv, Poetry, pipx), add `--pypi`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps --pypi <package> [package...] --json
+npx --yes eslint-plugin-ai-guard@1.4.11 verify-deps --pypi <package> [package...] --json
 ```
 
 If the project already has AI Guard installed, `npx ai-guard verify-deps <package> --json` is the same. Never run a bare `npx ai-guard` in a project without it: that name is an unrelated npm package.
@@ -47,5 +47,5 @@ If the command fails (no network, registry error), say the package was not check
 To check every dependency a change adds to `package.json`, `requirements*.txt`, `pyproject.toml` or `Pipfile`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.10 verify-deps --json
+npx --yes eslint-plugin-ai-guard@1.4.11 verify-deps --json
 ```
