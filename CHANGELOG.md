@@ -22,7 +22,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed — supply chain of this repository
 - Every GitHub Action in this repository's workflows is pinned to a commit SHA; workflows install with `npm ci` and start from read-only token permissions.
-- New OpenSSF Scorecard workflow (`scorecard.yml`) and README badge.
+- New OpenSSF Scorecard workflow (`scorecard.yml`) and README badge; OpenSSF Best Practices badge (passing, [project 18352](https://www.bestpractices.dev/projects/18352)).
 - `release.yml` can publish to npm with provenance through npm trusted publishing; off until it is configured (see CONTRIBUTING.md, Releasing).
 - CodeQL code scanning and Dependabot updates (GitHub Actions, the package, the Claude Code plugin runtime); write token permissions moved from workflow level to the jobs that need them.
 - Claude Code plugin runtime: `@typescript-eslint/parser` 8.76.0.
