@@ -79,6 +79,21 @@ describe('init-context', () => {
     });
   });
 
+  describe('OpenSSF guide credit', () => {
+    const guideUrl =
+      'https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions';
+
+    it.each([
+      ['claude', generateClaudeFile],
+      ['cursor', generateCursorFile],
+      ['copilot', generateCopilotFile],
+    ])('credits the OpenSSF guide in the %s file', (_agent, generate) => {
+      const content = generate('1.2.3', ALL_CATEGORIES);
+      expect(content).toContain('OpenSSF Security-Focused Guide for AI Code Assistant Instructions');
+      expect(content).toContain(guideUrl);
+    });
+  });
+
   // ── Category parsing ─────────────────────────────────────────────────────
 
   describe('parseCategories', () => {

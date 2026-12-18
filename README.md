@@ -819,6 +819,12 @@ Visit [getaiguard.dev](https://getaiguard.dev) to explore interactive documentat
 
 ---
 
+## Acknowledgements
+
+The instructions `ai-guard init-context` writes for coding agents draw on the [OpenSSF Security-Focused Guide for AI Code Assistant Instructions](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions) from the OpenSSF Best Practices Working Group. AI Guard's checks then verify, without a model in the loop, what those instructions ask for.
+
+---
+
 ## Contributing
 
 We welcome contributions, new rule ideas, bug reports, and false-positive reports!

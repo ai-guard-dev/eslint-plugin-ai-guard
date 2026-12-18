@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added — credit to the OpenSSF guide
+The instruction files `init-context` writes (CLAUDE.md, .cursorrules, .github/copilot-instructions.md) now credit the [OpenSSF Security-Focused Guide for AI Code Assistant Instructions](https://best.openssf.org/Security-Focused-Guide-for-AI-Code-Assistant-Instructions), which they draw on. The README credits it too.
+
 ### Added — `verify` checks Python code
 `ai-guard verify`, the Claude Code Stop hook and the MCP `ai_guard_verify_change` tool now check the Python code a change adds, not only its tests and configs. Same built-in tokenizer as the integrity checks: no Python installation, nothing executed. Only lines the change added or edited count. See [verify → Python checks](./docs/cli/verify.md#python-checks).
 - **Blocking:** `placeholder-implementation` (stub bodies marked TODO/"not implemented yet", top-level functions that only raise `NotImplementedError`, `# ... rest of the code unchanged` elisions), `empty-except` (`except:`/`except Exception:` with only `pass`), `hardcoded-secret` (same heuristics as the ESLint rule), `sql-string-format`, `shell-injection`, `eval-dynamic`.
