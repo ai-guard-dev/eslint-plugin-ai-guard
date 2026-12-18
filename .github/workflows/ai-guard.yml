@@ -7,15 +7,17 @@ on:
     branches: [main]
 
 permissions:
-  security-events: write
   contents: read
-  checks: write
-  pull-requests: write
 
 jobs:
   ai-guard-scan:
     name: AI Guard Scan
     runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+      checks: write
+      pull-requests: write
 
     steps:
       - name: Checkout
