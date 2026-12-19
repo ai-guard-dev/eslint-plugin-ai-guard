@@ -49,12 +49,13 @@
 
 ### Results on real projects
 
-Measured on 12 November 2026 with 1.4.6. Methods, raw numbers and the commands to reproduce them: [docs/evidence.md](./docs/evidence.md).
+Measured on 18 December 2026 with 1.4.11. Methods, raw numbers and the commands to reproduce them: [docs/evidence.md](./docs/evidence.md) and [benchmarks/](./benchmarks/).
 
-- **0 of 1,361** real dependencies blocked (763 from 15 large open-source projects, 598 from 9 apps)
-- **34 of 36** names from the 2017 crossenv malware campaign blocked
-- **3.0%** of the 5,000 most-downloaded packages had a latest release under a day old, the window the fresh-release check covers
+- **0 of 2,064** real dependencies blocked (from 15 large open-source projects, 9 JavaScript apps and 8 Python apps)
+- **37 of 37** names from the 2017 crossenv malware campaign blocked
+- **69 of 70** test weakenings planted in 12 real repositories reported by `ai-guard integrity`
 - **33 of 33** rules give identical results in ESLint and Oxlint, checked in CI
+- **33 of 114** reviewed lint findings on 25 AI-assisted apps were right. The biggest sources of false positives are fixed on `main` for the next release; see [docs/benchmarks.md](./docs/benchmarks.md)
 
 It is engineered to detect reliability bugs, async hazards, security vulnerabilities, and code-scaffolding defects frequently introduced during AI-assisted development (GitHub Copilot, Cursor, Claude Code, Gemini Code Assist, etc.).
 
@@ -675,11 +676,21 @@ npx eslint . --fix
 
 ---
 
-## Benchmarks & Empirical Evaluation
+## Benchmarks
 
-AI Guard has been empirically evaluated across multiple benchmarks comparing runtime scan performance, coverage gaps vs. standard tooling, and detection accuracy across real-world codebases.
+Every number below was measured with the published 1.4.11 package on public repositories chosen before the run. The scripts, corpus and raw results, including each reviewed lint finding with its label, are in [benchmarks/](./benchmarks/).
 
-### 1. What AI Guard Catches vs. Conventional Linters
+| What was measured | Result |
+| :--- | :--- |
+| Real dependencies blocked (15 large projects, 9 JavaScript apps, 8 Python apps) | **0 of 2,064** |
+| 2017 crossenv malware names blocked | **37 of 37** |
+| Planted test weakenings reported by `ai-guard integrity` (12 repositories) | **69 of 70** |
+| Rules identical in ESLint and Oxlint | **33 of 33** |
+| Reviewed lint findings that were right (25 AI-assisted apps, `recommended` preset) | **33 of 114** |
+
+Lint precision is the weak spot. One rule, `no-async-without-await`, made 60% of all findings, mostly mocks and stubs that must return a promise. It and two other rules are fixed on `main`: on the same apps, `no-async-without-await` drops from 1,104 findings to 154. Per-rule numbers and what is still not fixed: [docs/benchmarks.md](./docs/benchmarks.md). Package and integrity details: [docs/evidence.md](./docs/evidence.md).
+
+### What AI Guard catches that conventional linters do not
 
 Conventional linters either omit AI-specific hazards entirely or require heavyweight TypeScript type-checking (`parserOptions.project`) that significantly slows down CI:
 
@@ -694,7 +705,7 @@ Conventional linters either omit AI-specific hazards entirely or require heavywe
 | **Missing Route Authorization Checks** | [`require-authz-check`](./docs/rules/require-authz-check.md) | ❌ None | ❌ None |
 | **Dynamic `eval()` / `new Function()`** | [`no-eval-dynamic`](./docs/rules/no-eval-dynamic.md) | `no-eval` *(blanket ban)* | ❌ None |
 | **Unsafe `JSON.parse(req.body)`** | [`no-unsafe-deserialize`](./docs/rules/no-unsafe-deserialize.md) | ❌ None | ❌ None |
-| **Async Without Await** | [`no-async-without-await`](./docs/rules/no-async-without-await.md) | ❌ None | `require-await` |
+| **Async Without Await** | [`no-async-without-await`](./docs/rules/no-async-without-await.md) | `require-await` | `require-await` *(type-aware)* |
 | **Sequential Await in Loop** | [`no-await-in-loop`](./docs/rules/no-await-in-loop.md) | `no-await-in-loop` *(no fix)* | ❌ None |
 | **Dead Code Branches (`if (true)`)** | [`no-dead-branch`](./docs/rules/no-dead-branch.md) | ❌ None | ❌ None |
 | **Secrets exposed to the browser** (`NEXT_PUBLIC_*_SECRET`) | [`no-client-exposed-secret`](./docs/rules/no-client-exposed-secret.md) | ❌ None | ❌ None |
@@ -709,50 +720,11 @@ Conventional linters either omit AI-specific hazards entirely or require heavywe
 
 ---
 
-### 2. Runtime Performance
-
-Benchmark: scanning 196 TypeScript / JavaScript files (`algorithm-automata-simulator`, Windows 11, Node.js 20, median of 3 runs):
-
-| Tool / Mode | Scan Time | Configuration Overhead |
-| :--- | :---: | :--- |
-| **`ai-guard run --strict`** | **~1.8s** | **Zero config** (18 AST heuristic rules, no `tsconfig.json` needed) |
-| `eslint .` (recommended) | ~2.5s | Core syntax rules only (misses floating promises & secrets) |
-| `eslint .` (type-aware `@typescript-eslint`) | **~8–12s** | Requires full TS compiler graph binding (**4x–6x slower**) |
-
-AI Guard executes **4x–6x faster** than type-aware linting suites because it leverages deterministic AST heuristics rather than reconstructing the full TypeScript symbol graph.
-
----
-
-### 3. Empirical Bug Detection & Precision Study
-
-Two comprehensive empirical benchmark evaluations were conducted to measure real-world precision and detection yields:
-
-#### A. Accuracy & False Positive Audit (4 Real-World Repositories, 378 Files)
-
-| Category | Findings | True Positives | False Positive Rate |
-| :--- | :---: | :---: | :---: |
-| **Security** (`no-hardcoded-secret`, `no-eval-dynamic`, etc.) | 15 | 15 | **0%** |
-| **Reliability** (`no-empty-catch`, broad exceptions) | 53 | 53 | **0%** |
-| **Async Stability** (`no-floating-promise`, async callbacks) | 43 | ~40 | **~7%** |
-| **AI Patterns** (duplicate logic, dead branches) | 58 | 43 | **26%** *(reduced in v1.2.8+)* |
-
-#### B. Dual-Mode Detection Study (48 Call Sites & Real Production Target)
-
-Audited across a controlled multi-file test corpus (13 files, 48 call sites) and a real-world Express + MongoDB production application (`Truvita New`):
-
-- **High Precision:** **100% precision** on type-aware exclusive findings (26 of 26 verified True Positives; 0 false alarms on synchronous controls).
-- **Critical Detection:** Detected **1 critical database startup race condition** in production (`server/index.ts connectDB()`) where an unawaited connection call allowed requests to hit the database before initialization.
-- **Single-File Actionability:** **100%** of findings were resolvable locally at the call site (`await`, `.catch()`, or `void`).
-
-For the complete methodology, raw findings, and benchmark harness, see [**`docs/benchmarks.md`**](./docs/benchmarks.md).
-
----
-
 ## Performance & Philosophy
 
-- **Zero LLM Overhead:** AI Guard does not call external APIs, does not incur token costs, and does not add LLM latency. A scan of 100+ files executes in milliseconds.
+- **Zero LLM Overhead:** AI Guard calls no AI model, has no token costs and adds no LLM latency. The lint rules and integrity checks run offline; only the opt-in package checks query the npm and PyPI registries and OSV.
 - **100% Deterministic:** Every finding is derived strictly from Abstract Syntax Tree analysis. No probabilistic drift, no non-deterministic hallucinated findings.
-- **Low False Positives:** Built with precision-first design. Context-sensitive rules are configured at `warn` or `off` in the recommended preset so developers are never blocked by noise.
+- **Precision is measured, not assumed:** context-sensitive rules are at `warn` or `off` in the recommended preset, and precision on real AI-assisted apps is published per rule in [docs/benchmarks.md](./docs/benchmarks.md), including the rules that are still noisy.
 - **Self-Scanning:** AI Guard enforces its own rules on its own codebase in CI using the `strict` preset.
 
 ---

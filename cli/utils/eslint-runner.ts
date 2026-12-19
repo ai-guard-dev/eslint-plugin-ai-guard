@@ -378,8 +378,8 @@ const SECURITY_RULES = enabledRules(securityConfig.rules);
  * - ACTIONABLE: every finding has a concrete, single-file fix
  * - NO NOISE: excludes context-dependent rules (auth middleware, await-in-loop)
  *
- * Benchmark evidence: These rules ran at 100% precision across 378 files (4 repos)
- * with 0% FP rate on security rules and <7% on async stability.
+ * Per-rule precision on real AI-assisted apps is measured in benchmarks/ and
+ * published in docs/benchmarks.md.
  */
 // AGENT_RULES is defined in and imported from src/configs/agent.ts as the single source of truth.
 
