@@ -43,7 +43,7 @@ const FALSE_POSITIVE_VALUES = new Set([
  * These are excluded to reduce false positives (H5).
  */
 const NON_SECRET_NAME_SUFFIXES =
-  /(?:hash|hashed|digest|checksum|encrypted|encoded|hmac|bcrypt|argon|salted)$/i;
+  /(?:hash|hashed|digest|checksum|encrypted|encoded|hmac|bcrypt|argon|salted|prefix|suffix|pattern|regex|format|length|len)$/i;
 
 /**
  * Last word of a name that describes a secret instead of holding one:
@@ -93,7 +93,8 @@ export const noHardcodedSecret = createRule({
   },
   defaultOptions: [],
   create(context) {
-    const inTestFile = isTestFile(context.physicalFilename || context.filename);
+    const filename = context.physicalFilename || context.filename;
+    const inTestFile = isTestFile(filename) || TEST_CONFIG_FILE.test(filename.replace(/\\/g, '/'));
 
     /**
      * @param quoted the name is a string key (`{ 'api-key': … }`, `o['api-key']`):
@@ -181,8 +182,12 @@ export function isHardcodedSecret(name: string, value: string, opts: { quoted?: 
   if (isProse(value)) return false;
   // AUTH_TOKEN: 'auth_token', ForgotPassword: 'forgot-password' — a storage key or route
   if (spellsOwnName(name, value)) return false;
-  // Test fixtures ('password123'); generated-looking keys are still reported
-  if (opts.inTestFile && !KNOWN_KEY_PREFIX.test(value) && (value.length < 20 || /\s/.test(value))) return false;
+  // '0000…0000': too few distinct characters to be a key. A provider-format
+  // placeholder ('ghp_xxxx…') in application code is still reported: it marks
+  // where a real key is expected. In tests it is a fixture.
+  if (isLowVarietyValue(value) && (opts.inTestFile || !KNOWN_KEY_PREFIX.test(value))) return false;
+  // Test fixtures ('password123', 'correct-horse-battery'); generated-looking keys are still reported
+  if (opts.inTestFile && !KNOWN_KEY_PREFIX.test(value) && !looksGenerated(value)) return false;
   return true;
 }
 
@@ -200,6 +205,25 @@ function looksLikeCredential(value: string): boolean {
 
 /** Provider key formats: OpenAI/Stripe `sk-`/`sk_`, AWS `AKIA`, GitHub `ghp_`, Slack `xoxb-`, Google `AIza`, JWTs. */
 const KNOWN_KEY_PREFIX = /^(?:sk|pk|rk)[-_]|^AKIA[0-9A-Z]|^gh[pousr]_|^github_pat_|^xox[abposr]-|^AIza|^eyJ[\w-]+\./;
+
+/** Test-runner configuration and setup files hold fake credentials for local runs. */
+const TEST_CONFIG_FILE = /(?:^|\/)(?:(?:playwright|cypress|vitest|jest)(?:\.[\w-]+)?\.config|(?:jest|vitest)\.setup|setup-?tests|test-?setup)\.[cm]?[jt]s$/i;
+
+/**
+ * At most 4 distinct characters once a provider prefix (`sk_live_`) is
+ * removed: all zeros, `xxxx`, `xxxxyyyyzzzz`. Real keys and passwords of 8 or
+ * more characters almost never repeat that much.
+ */
+function isLowVarietyValue(value: string): boolean {
+  const body = value.replace(/^(?:[a-z]{2,4}[-_])?(?:live|test|prod)?[-_]?/i, '');
+  if (body.length < 8) return new Set(value).size <= 2;
+  return new Set(body.toLowerCase()).size <= 4;
+}
+
+/** Length 20 or more, no whitespace, and both letters and digits: looks machine-generated. */
+function looksGenerated(value: string): boolean {
+  return value.length >= 20 && !/\s/.test(value) && /\d/.test(value) && /[a-z]/i.test(value);
+}
 
 /** Two or more words separated by whitespace: a message or label. */
 function isProse(value: string): boolean {

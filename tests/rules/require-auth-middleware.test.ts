@@ -304,3 +304,79 @@ describe('require-auth-middleware option validation', () => {
     ).toThrow(/require-auth-middleware: invalid regular expression in "internalPathPatterns": "\("/);
   });
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('require-auth-middleware (1.4.11 benchmark)', requireAuthMiddleware, {
+  valid: [
+    // Auth middleware passed through a const array (RestaurantOS)
+    {
+      code: `
+        const view = [isVerifiedUser, requirePermission('orders.view')];
+        router.route('/table/:tableId').get(view, getOrderByTable);
+        router.get('/orders', view, getOrders);
+      `,
+    },
+    // Routes defined inside a test file
+    { code: `app.post('/register-parse', async (request) => ({ ok: true }));`, filename: '/repo/src/http-validation.test.ts' },
+    { code: `app.post('/things', handler);`, filename: '/repo/tests/api/things.ts' },
+    // OAuth callbacks, wherever the segment appears
+    { code: `app.get('/google/callback', handler);` },
+    { code: `router.get('/providers/github/oauth', handler);` },
+    // API reference pages
+    { code: `app.get('/api-reference', Scalar(config));` },
+    // Handler reads req.user: auth ran where the router is mounted
+    {
+      code: `
+        router.get('/inventory', async (req, res) => {
+          const user = await User.findById(req.user._id);
+          res.json(user);
+        });
+      `,
+    },
+    { code: `router.get('/me', (req, res) => { const { id } = req.user; res.json({ id }); });` },
+  ],
+  invalid: [
+    // A let-bound array can be reassigned; it is not followed
+    {
+      code: `
+        let view = [isVerifiedUser];
+        router.get('/orders', view, getOrders);
+      `,
+      errors: [{ messageId: 'missingAuth' }],
+    },
+    // A const array without any auth middleware
+    {
+      code: `
+        const mw = [validateBody, rateLimit];
+        router.post('/orders', mw, createOrder);
+      `,
+      errors: [{ messageId: 'missingAuth' }],
+    },
+    // A handler that only checks req.user may be enforcing auth itself: still reported
+    {
+      code: `router.get('/orders', (req, res) => { if (!req.user) return res.status(401).end(); res.json([]); });`,
+      errors: [{ messageId: 'missingAuth' }],
+    },
+    // "callbacks" is not "callback"; a file named like a test helper is not a test
+    { code: `router.post('/callbacks', handler);`, errors: [{ messageId: 'missingAuth' }] },
+    { code: `router.post('/webhookery', handler);`, errors: [{ messageId: 'missingAuth' }] },
+    { code: `router.post('/orders', handler);`, filename: '/repo/src/testing-utils.ts', errors: [{ messageId: 'missingAuth' }] },
+  ],
+});
+
+ruleTester.run('require-auth-middleware (route chains)', requireAuthMiddleware, {
+  valid: [
+    { code: `router.route('/orders').get(requireAuth, getOrders).post(requireAuth, addOrder);` },
+    { code: `router.route('/health').get(probe);` },
+    { code: `router.route('/webhook-verification').post(verifyWebhook);` },
+  ],
+  invalid: [
+    // The path comes from .route(); a chain with no middleware was never reported before
+    { code: `router.route('/orders').get(getOrders);`, errors: [{ messageId: 'missingAuth', data: { method: 'GET', path: '/orders' } }] },
+    {
+      code: `router.route('/orders').get(requireAuth, getOrders).post(addOrder);`,
+      errors: [{ messageId: 'missingAuth', data: { method: 'POST', path: '/orders' } }],
+    },
+  ],
+});

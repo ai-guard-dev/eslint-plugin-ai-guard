@@ -125,3 +125,57 @@ ruleTester.run('no-sql-string-concat', noSqlStringConcat, {
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-sql-string-concat (constant fragments)', noSqlStringConcat, {
+  valid: [
+    // Named SQL fragment constants, imported or local
+    { code: `import { TX_MONTH_SQL } from './sql'; db.$queryRawUnsafe(\`SELECT \${TX_MONTH_SQL} AS month FROM t WHERE userId = ?\`, userId);` },
+    { code: `const ORDER = 'created_at DESC'; db.query(\`SELECT * FROM users ORDER BY \${ORDER}\`);` },
+    { code: `const CANDIDATES_SQL = 'SELECT id FROM ' + 'players WHERE tier IS NOT NULL'; db.query(CANDIDATES_SQL);` },
+    // Column names from a const list in the same file
+    {
+      code: `
+        const columns = ['allocationPolicy', 'riskPolicy'];
+        for (const col of columns) {
+          db.$executeRawUnsafe(\`ALTER TABLE "Plan" ADD COLUMN "\${col}" TEXT\`);
+        }
+      `,
+    },
+    {
+      code: `
+        const cols = [{ name: 'a', def: '"a" TEXT' }, { name: 'b', def: '"b" DATETIME' }];
+        for (const col of cols) {
+          db.$executeRawUnsafe(\`ALTER TABLE "Item" ADD COLUMN \${col.def}\`);
+        }
+      `,
+    },
+    // Placeholder lists
+    { code: `const ph = ids.map(() => '?').join(', '); db.query(\`SELECT * FROM t WHERE id IN (\${ph})\`, ids);` },
+    { code: `db.query(\`SELECT * FROM t WHERE id IN (\${ids.map((_, i) => \`$\${i + 1}\`).join(', ')})\`, ids);` },
+    // A choice between two constants
+    { code: `db.query(\`SELECT * FROM t ORDER BY created_at \${asc ? 'ASC' : 'DESC'}\`);` },
+  ],
+  invalid: [
+    // Column names built from input keys (the true positive in the benchmark sample)
+    {
+      code: `
+        const setClause = Object.keys(updates).map((key, i) => \`\${key} = $\${i + 2}\`).join(', ');
+        db.query(\`UPDATE users SET \${setClause} WHERE id = $1\`, values);
+      `,
+      errors: [{ messageId: 'sqlStringConcat' }],
+    },
+    // A let binding can change
+    { code: `let order = 'ASC'; db.query(\`SELECT * FROM t ORDER BY id \${order}\`);`, errors: [{ messageId: 'sqlStringConcat' }] },
+    // A loop over a list that is not a const literal
+    {
+      code: `for (const col of req.body.columns) { db.query(\`ALTER TABLE t ADD COLUMN \${col} TEXT\`); }`,
+      errors: [{ messageId: 'sqlStringConcat' }],
+    },
+    // A map callback that uses the element, not only the index
+    { code: `db.query(\`SELECT * FROM t WHERE name IN (\${names.map((n) => \`'\${n}'\`).join(',')})\`);`, errors: [{ messageId: 'sqlStringConcat' }] },
+    // camelCase is not a constant name
+    { code: `import { tableName } from './cfg'; db.query(\`SELECT * FROM \${tableName}\`);`, errors: [{ messageId: 'sqlStringConcat' }] },
+  ],
+});

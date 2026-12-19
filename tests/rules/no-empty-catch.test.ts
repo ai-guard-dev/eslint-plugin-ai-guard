@@ -294,3 +294,33 @@ ruleTester.run('no-empty-catch', noEmptyCatch, {
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-empty-catch (best-effort cleanup)', noEmptyCatch, {
+  valid: [
+    { code: `async function f() { try { await client.query('SELECT 1'); } catch (error) { await client.end().catch(() => {}); throw error; } }` },
+    { code: `async function f(reader) { await reader.cancel().catch(() => {}); }` },
+    { code: `async function f() { for (const c of opened) await c.end().catch(() => {}); }` },
+    { code: `async function f() { try { await mongo.stop(); } catch {} }` },
+    { code: `try { fs.unlinkSync(tmp); } catch {}` },
+    { code: `fetch('/log', { method: 'POST', body, keepalive: true }).catch(() => {});` },
+    { code: `chime?.play().catch(() => {}); // browsers block sound until the user has clicked once` },
+    { code: `try { payload = JSON.parse(raw); } catch {} // the caller reports a missing payload` },
+  ],
+  invalid: [
+    // A data load that fails silently: still reported
+    { code: `getArticles(id).then(setArticles).catch(() => {});`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    // A comment on the line above describes the statement, not the swallowed error
+    { code: `// load the articles\ngetArticles(id).then(setArticles).catch(() => {});`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    // A tool directive at the end of the line is not an explanation (eslint-disable-line is covered in tests/cli/inline-suppressions.test.ts)
+    { code: `getArticles(id).catch(() => {}); // prettier-ignore`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    { code: `try { run(); } catch (e) {} // @ts-expect-error`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    // A TODO at the end of the line explains nothing
+    { code: `getArticles(id).catch(() => {}); // TODO handle`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    // try blocks that do more than clean up
+    { code: `async function f() { try { await save(); await db.close(); } catch {} }`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+    // fetch without keepalive is an ordinary request
+    { code: `fetch('/api/data').catch(() => {});`, errors: [{ messageId: 'emptyCatch', suggestions: 1 }] },
+  ],
+});

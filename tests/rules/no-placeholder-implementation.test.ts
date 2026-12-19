@@ -195,3 +195,33 @@ tsRuleTester.run('no-placeholder-implementation (TypeScript)', noPlaceholderImpl
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-placeholder-implementation (1.4.11 benchmark)', noPlaceholderImplementation, {
+  valid: [
+    // A JSX section label followed by the section
+    { code: 'const A = () => (\n  <div>\n    {/* Other actions */}\n    <div className="actions" />\n  </div>\n);', ...jsx },
+    // A note at the end of a line of code
+    { code: 'it("keeps fields", () => {\n  expect(result.url).toBe(original);\n  expect(result.comment).toBe(comment); // Unchanged\n});' },
+  ],
+  invalid: [
+    // A JSX elision marker before the closing tag still counts
+    { code: 'const A = () => (\n  <div>\n    <Header />\n    {/* other components */}\n  </div>\n);', ...jsx, errors: [{ messageId: 'elidedCode' }] },
+    // On its own line at the end of a block it is still an elision
+    { code: 'function save() {\n  validate();\n  // unchanged\n}', errors: [{ messageId: 'elidedCode' }] },
+  ],
+});
+
+tsRuleTester.run('no-placeholder-implementation (protected hooks)', noPlaceholderImplementation, {
+  valid: [
+    { code: 'class Widget extends HTMLElement {\n  protected onConnected(): void {\n    // Implement logic to run when the element is connected to the DOM\n  }\n}' },
+  ],
+  invalid: [
+    // A public method with only a stub comment is still a stub
+    {
+      code: 'class Widget {\n  public render(): void {\n    // TODO: implement this\n  }\n}',
+      errors: [{ messageId: 'stubBody' }],
+    },
+  ],
+});

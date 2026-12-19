@@ -67,6 +67,8 @@ card.innerHTML = DOMPurify.sanitize(`<h2>${user.name}</h2>`);
 
 Values the rule cannot follow (function parameters, props, API results) are reported. That is intentional: those are where XSS comes from.
 
+Serializers named as safe are treated as sanitizers too: `safeJsonLdStringify(graph)`, `safeHtml(...)`, `safeStringify(...)` (names starting with `safeJson`, `safeHtml`, `safeStringify`, `safeSerialize`, `safeMarkup` or `safeText`).
+
 ## How to fix
 
 1. Prefer text: `textContent`, `innerText`, or JSX text, so the browser never parses the value as HTML.

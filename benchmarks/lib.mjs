@@ -50,12 +50,12 @@ export function cloneSparse(repo, patterns, sub = 'repos') {
   const dir = path.join(WORK, sub, repo.replace('/', '__'));
   if (!fs.existsSync(path.join(dir, '.git'))) {
     fs.mkdirSync(path.dirname(dir), { recursive: true });
-    const c = run('git', ['clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout', `https://github.com/${repo}.git`, dir]);
+    const c = run('git', ['-c', 'core.longpaths=true', 'clone', '--quiet', '--depth', '1', '--filter=blob:none', '--no-checkout', `https://github.com/${repo}.git`, dir]);
     if (c.status !== 0) throw new Error(`clone ${repo} failed: ${c.stderr}`);
     if (patterns) {
       run('git', ['-C', dir, 'sparse-checkout', 'set', '--no-cone', ...patterns]);
     }
-    const co = run('git', ['-C', dir, 'checkout', '--quiet']);
+    const co = run('git', ['-C', dir, '-c', 'core.longpaths=true', 'checkout', '--quiet']);
     if (co.status !== 0) throw new Error(`checkout ${repo} failed: ${co.stderr}`);
   }
   const commit = run('git', ['-C', dir, 'rev-parse', 'HEAD']).stdout.trim();
@@ -67,7 +67,7 @@ export function cloneHistory(repo, depth = 400) {
   const dir = path.join(WORK, 'history', repo.replace('/', '__'));
   if (!fs.existsSync(path.join(dir, '.git'))) {
     fs.mkdirSync(path.dirname(dir), { recursive: true });
-    const c = run('git', ['clone', '--quiet', '--depth', String(depth), `https://github.com/${repo}.git`, dir]);
+    const c = run('git', ['-c', 'core.longpaths=true', 'clone', '--quiet', '--depth', String(depth), `https://github.com/${repo}.git`, dir]);
     if (c.status !== 0) throw new Error(`clone ${repo} failed: ${c.stderr}`);
   }
   return dir;

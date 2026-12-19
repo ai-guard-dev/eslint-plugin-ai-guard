@@ -55,7 +55,7 @@ Measured on 18 December 2026 with 1.4.11. Methods, raw numbers and the commands 
 - **37 of 37** names from the 2017 crossenv malware campaign blocked
 - **69 of 70** test weakenings planted in 12 real repositories reported by `ai-guard integrity`
 - **33 of 33** rules give identical results in ESLint and Oxlint, checked in CI
-- **33 of 114** reviewed lint findings on 25 AI-assisted apps were right. The biggest sources of false positives are fixed on `main` for the next release; see [docs/benchmarks.md](./docs/benchmarks.md)
+- **33 of 114** reviewed lint findings on 23 AI-assisted apps were right. Fixes on `main` for the next release cut findings on the same apps from 1,839 to 530 while keeping every finding judged right; see [docs/benchmarks.md](./docs/benchmarks.md)
 
 It is engineered to detect reliability bugs, async hazards, security vulnerabilities, and code-scaffolding defects frequently introduced during AI-assisted development (GitHub Copilot, Cursor, Claude Code, Gemini Code Assist, etc.).
 
@@ -686,9 +686,9 @@ Every number below was measured with the published 1.4.11 package on public repo
 | 2017 crossenv malware names blocked | **37 of 37** |
 | Planted test weakenings reported by `ai-guard integrity` (12 repositories) | **69 of 70** |
 | Rules identical in ESLint and Oxlint | **33 of 33** |
-| Reviewed lint findings that were right (25 AI-assisted apps, `recommended` preset) | **33 of 114** |
+| Reviewed lint findings that were right (23 AI-assisted apps, `recommended` preset) | **33 of 114** |
 
-Lint precision is the weak spot. One rule, `no-async-without-await`, made 60% of all findings, mostly mocks and stubs that must return a promise. It and two other rules are fixed on `main`: on the same apps, `no-async-without-await` drops from 1,104 findings to 154. Per-rule numbers and what is still not fixed: [docs/benchmarks.md](./docs/benchmarks.md). Package and integrity details: [docs/evidence.md](./docs/evidence.md).
+Lint precision is the weak spot. One rule, `no-async-without-await`, made 60% of all findings, mostly mocks and stubs that must return a promise. Fixes on `main` for the next release cut findings on the same apps from 1,839 to 530; every finding the review judged right is still reported. Per-rule numbers and what is still not fixed: [docs/benchmarks.md](./docs/benchmarks.md). Package and integrity details: [docs/evidence.md](./docs/evidence.md).
 
 ### What AI Guard catches that conventional linters do not
 

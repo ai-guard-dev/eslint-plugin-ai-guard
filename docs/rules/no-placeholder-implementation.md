@@ -79,6 +79,12 @@ Each detector has guards against common legitimate code:
 | `sampleQuestions`, `placeholderText`, an empty `mockUsers = []` | Not mock-prefixed, or not data |
 | Tests, `__mocks__/`, `mocks/`, fixtures, Storybook stories, seed scripts, examples, demos | Placeholders and mock data belong there (elision comments are still reported in tests, since they delete test cases) |
 
+Also not flagged, since the 1.4.11 benchmark:
+
+- a short label at the end of a line of code, such as `expect(result.url).toBe(original); // Unchanged`;
+- a JSX section label followed by the section: `{/* Other actions */}` before `<div>`. Before a closing tag it is still an elision;
+- an empty `protected` method with a comment, which is a hook for subclasses: `protected onConnected(): void { // Implement logic to run on connect }`.
+
 ## How to fix
 
 - **Elision:** restore the missing code from version control (`git diff` shows what was removed) or write it out in full.

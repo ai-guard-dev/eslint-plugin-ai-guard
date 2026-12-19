@@ -75,6 +75,17 @@ Common builder-chain hints include methods like `raw()`, `query()`, `execute()`,
 
 If the same dynamic SQL is sent through a non-builder sink, it is still reported.
 
+## Constant fragments are not reported
+
+SQL built only from values the code fixes itself is not injection, so these are not reported:
+
+- named constants, local or imported: `` `SELECT ${TX_MONTH_SQL} AS month FROM t` `` (SCREAMING_CASE names), and `const` bindings whose value is a literal or built from literals;
+- loop variables over a `const` array literal, and their constant properties: `` for (const col of COLUMNS) db.query(`ALTER TABLE t ADD COLUMN ${col.def}`) ``;
+- placeholder lists: `ids.map(() => '?').join(', ')`, `` ids.map((_, i) => `$${i + 1}`).join() ``, `Array(n).fill('?').join()`;
+- a choice between two constants: `` `ORDER BY id ${asc ? 'ASC' : 'DESC'}` ``.
+
+Column names taken from input keys (`` Object.keys(updates).map((k) => `${k} = ?`) ``), `let` bindings and loops over anything other than a `const` literal are still reported.
+
 ## How to fix
 
 Always use **parameterized queries** (also called prepared statements). Pass user-controlled values as parameters, never interpolated into the query string. Every major database driver supports this:

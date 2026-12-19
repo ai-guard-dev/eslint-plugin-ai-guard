@@ -124,3 +124,18 @@ tsRuleTester.run('no-assertionless-test (TypeScript)', noAssertionlessTest, {
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-assertionless-test (skip and todo options)', noAssertionlessTest, {
+  valid: [
+    { code: "test('needs another time zone', { skip: 'engine sets zones per target' }, async () => {});", filename: testFile },
+    { code: "test('later', { todo: true }, () => {});", filename: testFile },
+  ],
+  invalid: [
+    // skip: false runs the test
+    { code: "test('runs', { skip: false }, () => { render(); });", filename: testFile, errors: [{ messageId: 'noAssertions' }] },
+    // other options do not skip
+    { code: "test('slow', { timeout: 5000 }, () => { render(); });", filename: testFile, errors: [{ messageId: 'noAssertions' }] },
+  ],
+});

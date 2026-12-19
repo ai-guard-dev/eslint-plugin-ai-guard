@@ -60,6 +60,16 @@ try {
 }
 ```
 
+## Best-effort cleanup
+
+These empty handlers are not reported:
+
+- releasing something, where a second error would only hide the first: `await client.end().catch(() => {})`, `reader.cancel().catch(() => {})`, `try { await server.close(); } catch {}` (methods such as `end`, `close`, `cancel`, `stop`, `destroy`, `disconnect`, `abort`, `kill`, `release`, `dispose`, `unlink`, `rm`);
+- a telemetry beacon: `fetch(url, { keepalive: true }).catch(() => {})`;
+- an empty handler explained by a comment at the end of the same line: `audio.play().catch(() => {}); // browsers block autoplay until the user clicks`.
+
+A comment on the line above does not count, because it usually describes the statement, not the swallowed error. `load().then(setData).catch(() => {})` is still reported.
+
 ## No automatic fix
 
 This rule has no automatic fix, on purpose. A fix that filled the block with a comment would make the finding disappear while the error is still swallowed, and an AI agent running `--fix` would do exactly that.

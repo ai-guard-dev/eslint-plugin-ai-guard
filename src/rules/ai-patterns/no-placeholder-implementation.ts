@@ -49,8 +49,28 @@ function isElisionComment(comment: TSESTree.Comment, sourceCode: Readonly<TSESLi
   const strength = isElisionText(comment);
   if (strength === 'strong') return true;
   if (strength !== 'weak') return false;
+  // A note at the end of a line of code annotates that line:
+  // `expect(result.url).toBe(original); // Unchanged`
+  const previous = sourceCode.getTokenBefore(comment, { includeComments: false });
+  // (An opening brace before it, as in `{/* … */}` or `{ // …`, is not code.)
+  if (previous && previous.loc.end.line === comment.loc.start.line && !['{', '(', '['].includes(previous.value)) return false;
   // A weak marker is an elision only when nothing follows it in the block.
-  const next = sourceCode.getTokenAfter(comment, { includeComments: false });
+  let next = sourceCode.getTokenAfter(comment, { includeComments: false });
+  // `{/* Other actions */}` in JSX: look past the braces of the comment's own
+  // container. A following element (`<div>`) is code; a closing tag (`</div>`) is not.
+  const container = sourceCode.getNodeByRangeIndex(comment.range[0]);
+  if (next?.value === '}' && (container?.type === AST_NODE_TYPES.JSXEmptyExpression || container?.type === AST_NODE_TYPES.JSXExpressionContainer)) {
+    // Whitespace between JSX children is a JSXText token
+    const afterBrace = sourceCode.getTokenAfter(next, {
+      includeComments: false,
+      filter: (t) => !(t.type === AST_TOKEN_TYPES.JSXText && t.value.trim() === ''),
+    });
+    if (afterBrace?.value === '<') {
+      const tagStart = sourceCode.getTokenAfter(afterBrace, { includeComments: false });
+      return tagStart?.value === '/';
+    }
+    next = afterBrace;
+  }
   return next === null || CLOSING_TOKENS.has(next.value);
 }
 
@@ -154,6 +174,11 @@ function getEnclosingClass(fn: FunctionNode): TSESTree.ClassDeclaration | TSESTr
   const cls = classBody?.parent;
   if (cls?.type === AST_NODE_TYPES.ClassDeclaration || cls?.type === AST_NODE_TYPES.ClassExpression) return cls;
   return null;
+}
+
+function isProtectedMethod(fn: FunctionNode): boolean {
+  const member = fn.parent;
+  return member?.type === AST_NODE_TYPES.MethodDefinition && member.accessibility === 'protected';
 }
 
 /** Base classes legitimately throw "not implemented" to force an override. */
@@ -296,6 +321,9 @@ export const noPlaceholderImplementation = createRule<[], MessageIds>({
 
       const what = describeTrivialBody(body);
       if (!what) return;
+      // An empty `protected` method is a hook for subclasses:
+      // `protected onConnected(): void { // Implement logic to run on connect }`
+      if (body.body.length === 0 && isProtectedMethod(fn)) return;
       const comments = sourceCode.getCommentsInside(body);
       const stubComment = comments.find((c) => STUB_COMMENT_PATTERN.test(c.value) && !isElisionComment(c, sourceCode));
       if (!stubComment) return;

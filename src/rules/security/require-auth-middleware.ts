@@ -61,10 +61,23 @@ const PUBLIC_ROUTE_SEGMENTS = new Set([
   // static and well-known files
   'public', 'assets', 'static', 'favicon', 'robots', 'sitemap', '.well-known',
   // API documentation
-  'docs', 'api-docs', 'swagger', 'openapi',
+  'docs', 'api-docs', 'swagger', 'openapi', 'api-reference', 'reference', 'redoc', 'scalar',
   // GraphQL endpoints handle auth in resolvers/context
   'graphql',
 ]);
+
+/**
+ * Segments that make a route public wherever they appear: OAuth providers
+ * redirect to `/auth/google/callback` or `/google/callback` before any
+ * session exists.
+ */
+const PUBLIC_ANYWHERE_SEGMENTS = new Set(['callback', 'oauth', 'oauth2']);
+
+/** Test files define throwaway routes to exercise handlers. */
+const TEST_FILE_PATTERNS = [
+  /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$/i,
+  /[\\/](?:__tests__|__mocks__|tests?|e2e)[\\/]/i,
+];
 
 /** `/api`, `/api/v2`, `/v1` — stripped before matching the first segment. */
 const API_PREFIX_PATTERN = /^\/(?:api(?:\/v\d+)?|v\d+)(?=\/|$)/i;
@@ -198,6 +211,48 @@ export const requireAuthMiddleware = createRule({
       return {}; // User-defined internal path
     }
 
+    if (TEST_FILE_PATTERNS.some((p) => p.test(filePath))) {
+      return {}; // Routes in tests exercise handlers; they are never served
+    }
+
+    const sourceCode = context.sourceCode ?? context.getSourceCode();
+
+    /**
+     * Middleware passed through a variable: `const view = [isVerifiedUser,
+     * requirePermission('orders.view')]` then `router.get('/x', view, h)`.
+     * Only a `const` initialised with an array or a single middleware is
+     * followed, one level deep.
+     */
+    function isAuthArg(arg: TSESTree.Node): boolean {
+      if (isAuthMiddleware(arg, allAuthNames)) return true;
+      if (arg.type !== AST_NODE_TYPES.Identifier) return false;
+      const init = resolveConstInit(arg);
+      return init !== null && init.type !== AST_NODE_TYPES.Identifier && isAuthMiddleware(init, allAuthNames);
+    }
+
+    function resolveConstInit(id: TSESTree.Identifier): TSESTree.Node | null {
+      let scope: ReturnType<typeof sourceCode.getScope> | null = sourceCode.getScope(id);
+      while (scope) {
+        const variable = scope.set.get(id.name);
+        if (variable) {
+          const def = variable.defs[0];
+          if (
+            variable.defs.length === 1 &&
+            def?.type === 'Variable' &&
+            def.parent?.type === AST_NODE_TYPES.VariableDeclaration &&
+            def.parent.kind === 'const' &&
+            def.node.type === AST_NODE_TYPES.VariableDeclarator &&
+            def.node.init
+          ) {
+            return def.node.init;
+          }
+          return null;
+        }
+        scope = scope.upper;
+      }
+      return null;
+    }
+
     // ── Route analysis ────────────────────────────────────────────────────
 
     // Track blanket auth per router object (router.use(protect),
@@ -249,10 +304,13 @@ export const requireAuthMiddleware = createRule({
         const method = (callee.property as TSESTree.Identifier).name;
         const args = node.arguments;
 
-        // First argument should be the route path
-        if (args.length < 2) return;
-        const pathArg = args[0];
-        const pathStr = getPathString(pathArg);
+        // `router.route('/x').get(mw, handler)`: the path is in `.route()` and
+        // every argument but the last is middleware. Otherwise the first
+        // argument is the path.
+        const chainPath = getRouteChainPath(callee.object);
+        if (chainPath === undefined && args.length < 2) return;
+        if (args.length < 1) return;
+        const pathStr = chainPath === undefined ? getPathString(args[0]) : chainPath;
 
         // Skip routes covered by router-level auth registered earlier
         if (isCoveredByBlanketAuth(getRouterObjectName(node), pathStr)) return;
@@ -266,19 +324,24 @@ export const requireAuthMiddleware = createRule({
 
         // Check if any argument between the path and the final handler is an
         // auth middleware. For Fastify this includes the route options object.
-        const middlewareArgs = args.slice(1, -1);
-        const hasAuth = middlewareArgs.some((arg) => isAuthMiddleware(arg, allAuthNames));
+        const middlewareArgs = args.slice(chainPath === undefined ? 1 : 0, -1);
+        const hasAuth = middlewareArgs.some((arg) => isAuthArg(arg));
+        if (hasAuth) return;
 
-        if (!hasAuth) {
-          context.report({
-            node,
-            messageId: 'missingAuth',
-            data: {
-              method: method.toUpperCase(),
-              path: pathStr || '<dynamic>',
-            },
-          });
-        }
+        // A handler that reads `req.user` without checking it relies on auth
+        // that already ran, typically where the router is mounted
+        // (`app.use('/api/shop', protect, shopRouter)` in another file).
+        const handler = args[args.length - 1];
+        if (handlerReadsAuthenticatedUser(handler)) return;
+
+        context.report({
+          node,
+          messageId: 'missingAuth',
+          data: {
+            method: method.toUpperCase(),
+            path: pathStr || '<dynamic>',
+          },
+        });
       },
     };
   },
@@ -355,6 +418,25 @@ function isRouterProducingCall(call: TSESTree.CallExpression): boolean {
   }
   // A chained route definition: app.route('/x').get(h).post(h)
   return HTTP_METHODS.has(method) && isRouteDefinition(call);
+}
+
+/**
+ * For a route chain receiver (`router.route('/x')`, or `router.route('/x').get(h)`
+ * when `.post()` is chained after it), the path given to `.route()`; `null` if
+ * that path is dynamic; `undefined` when the receiver is not a route chain.
+ */
+function getRouteChainPath(receiver: TSESTree.Node): string | null | undefined {
+  let current: TSESTree.Node = receiver;
+  while (current.type === AST_NODE_TYPES.CallExpression && current.callee.type === AST_NODE_TYPES.MemberExpression) {
+    const prop = current.callee.property;
+    if (prop.type === AST_NODE_TYPES.Identifier && prop.name === 'route') {
+      const first = current.arguments[0];
+      return first ? getPathString(first) : null;
+    }
+    if (prop.type !== AST_NODE_TYPES.Identifier || !HTTP_METHODS.has(prop.name)) return undefined;
+    current = current.callee.object;
+  }
+  return undefined;
 }
 
 /** Fastify lifecycle hooks that run before the handler and can enforce auth. */
@@ -548,6 +630,71 @@ function getPathString(node: TSESTree.Node): string | null {
   return null;
 }
 
+/**
+ * Whether a route handler dereferences the authenticated user: `req.user._id`,
+ * `req.user.id`, `request.user!.sub`, or destructures from `req.user`. A bare
+ * `if (!req.user)` check does not count: that handler may be enforcing auth
+ * itself, or may be public with optional auth.
+ */
+function handlerReadsAuthenticatedUser(handler: TSESTree.Node | undefined): boolean {
+  if (
+    !handler ||
+    (handler.type !== AST_NODE_TYPES.ArrowFunctionExpression && handler.type !== AST_NODE_TYPES.FunctionExpression)
+  ) {
+    return false;
+  }
+  const reqParam = handler.params[0];
+  if (!reqParam || reqParam.type !== AST_NODE_TYPES.Identifier) return false;
+  const reqName = reqParam.name;
+  let found = false;
+  const visit = (node: TSESTree.Node | null | undefined, depth: number): void => {
+    if (!node || found || depth > 60) return;
+    if (
+      node.type === AST_NODE_TYPES.MemberExpression &&
+      !node.computed &&
+      node.object.type === AST_NODE_TYPES.MemberExpression &&
+      isReqUser(node.object, reqName)
+    ) {
+      found = true;
+      return;
+    }
+    if (node.type === AST_NODE_TYPES.TSNonNullExpression && node.expression.type === AST_NODE_TYPES.MemberExpression && isReqUser(node.expression, reqName)) {
+      found = true;
+      return;
+    }
+    if (
+      node.type === AST_NODE_TYPES.VariableDeclarator &&
+      node.id.type === AST_NODE_TYPES.ObjectPattern &&
+      node.init?.type === AST_NODE_TYPES.MemberExpression &&
+      isReqUser(node.init, reqName)
+    ) {
+      found = true;
+      return;
+    }
+    for (const key of Object.keys(node) as (keyof typeof node)[]) {
+      if (key === 'parent') continue;
+      const value = node[key] as unknown;
+      if (Array.isArray(value)) {
+        for (const child of value) if (child && typeof child === 'object' && 'type' in child) visit(child as TSESTree.Node, depth + 1);
+      } else if (value && typeof value === 'object' && 'type' in value) {
+        visit(value as TSESTree.Node, depth + 1);
+      }
+    }
+  };
+  visit(handler.body, 0);
+  return found;
+}
+
+function isReqUser(node: TSESTree.MemberExpression, reqName: string): boolean {
+  return (
+    !node.computed &&
+    node.object.type === AST_NODE_TYPES.Identifier &&
+    node.object.name === reqName &&
+    node.property.type === AST_NODE_TYPES.Identifier &&
+    node.property.name === 'user'
+  );
+}
+
 function isPublicRoute(pathStr: string): boolean {
   const trimmed = pathStr.trim();
   // Root and SPA fallbacks
@@ -558,9 +705,13 @@ function isPublicRoute(pathStr: string): boolean {
   // `/api` or `/api/v1` on its own is an API index, not a known public route
   if (rest === '' || rest === '/') return false;
 
-  const firstSegment = rest.slice(1).split('/')[0].toLowerCase();
+  const segments = rest.slice(1).split('/').map((seg) => seg.toLowerCase());
+  if (segments.some((seg) => PUBLIC_ANYWHERE_SEGMENTS.has(seg))) return true;
+  const firstSegment = segments[0];
   // favicon.ico → favicon, robots.txt → robots, openapi.json → openapi
   const baseName = firstSegment.replace(/\.[a-z0-9]+$/, '');
+  // `/webhook-verification`, `/webhooks_stripe`: webhooks are verified by signature
+  if (/^webhooks?[-_]/.test(firstSegment)) return true;
   return PUBLIC_ROUTE_SEGMENTS.has(firstSegment) || PUBLIC_ROUTE_SEGMENTS.has(baseName);
 }
 

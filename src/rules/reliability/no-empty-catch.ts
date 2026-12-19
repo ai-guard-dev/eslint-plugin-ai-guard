@@ -42,6 +42,22 @@ export const noEmptyCatch = createRule({
       return null;
     }
 
+    /**
+     * A comment at the end of the same line explains the empty handler from
+     * just outside it: `chime.play().catch(() => {}); // autoplay is blocked`.
+     * A comment on the line above is not enough: it usually describes the
+     * statement ("// load articles"), not the swallowed error. TODO-style
+     * comments do not count.
+     */
+    function hasTrailingExplanation(node: TSESTree.Node): boolean {
+      let statement: TSESTree.Node = node;
+      while (statement.parent && !/Statement$|Declaration$/.test(statement.type)) statement = statement.parent;
+      const line = node.loc.end.line;
+      return sourceCode
+        .getCommentsAfter(statement)
+        .some((c) => c.loc.start.line === line && isExplanation(c.value));
+    }
+
     /** 'ok' when the block has statements or an explaining comment. */
     function emptiness(body: TSESTree.BlockStatement): 'ok' | 'empty' | 'placeholder' {
       if (body.body.length > 0) return 'ok';
@@ -86,6 +102,7 @@ export const noEmptyCatch = createRule({
         if (handler.body.type !== AST_NODE_TYPES.BlockStatement) return;
         const state = emptiness(handler.body);
         if (state === 'ok') return;
+        if (state === 'empty' && (isBestEffortCall(callee.object) || hasTrailingExplanation(node))) return;
         const fix = handlerRethrowFix(handler);
         context.report({
           node: handler,
@@ -97,6 +114,7 @@ export const noEmptyCatch = createRule({
       CatchClause(node) {
         const state = emptiness(node.body);
         if (state === 'ok') return;
+        if (state === 'empty' && (tryOnlyCleansUp(node.parent) || hasTrailingExplanation(node))) return;
         const placeholderOnly = state === 'placeholder';
 
         const fix = rethrowFix(node);
@@ -109,5 +127,67 @@ export const noEmptyCatch = createRule({
     };
   },
 });
+
+/**
+ * Tool directives (`eslint-disable-line`, `@ts-expect-error`, `istanbul ignore`)
+ * are instructions to a tool, not a reason for the reader.
+ */
+const DIRECTIVE_COMMENT = /^\s*(?:eslint[\s-]|eslint$|oxlint-|biome-|@ts-|ts-|prettier-|istanbul\s|c8\s|v8\s|ai-guard|jshint|jscs|global\s|exported\s|noqa|type:\s*ignore)/i;
+
+function isExplanation(text: string): boolean {
+  return text.trim().length > 0 && !PLACEHOLDER_COMMENT.test(text) && !DIRECTIVE_COMMENT.test(text);
+}
+
+/**
+ * Methods that release or stop something. When releasing fails there is
+ * usually nothing left to do, and in an error path a second error would hide
+ * the first: `await client.end().catch(() => {})`.
+ */
+const CLEANUP_METHODS = new Set([
+  'end', 'close', 'cancel', 'stop', 'destroy', 'disconnect', 'abort', 'kill', 'quit',
+  'release', 'dispose', 'terminate', 'unsubscribe', 'unlink', 'rm', 'rmdir', 'unwatch',
+  'removeListener', 'off', 'closeSync', 'unlinkSync', 'rmSync',
+]);
+
+function cleanupMethodOf(node: TSESTree.Node): string | null {
+  let current = node;
+  if (current.type === AST_NODE_TYPES.AwaitExpression) current = current.argument;
+  if (current.type === AST_NODE_TYPES.ChainExpression) current = current.expression;
+  if (current.type !== AST_NODE_TYPES.CallExpression) return null;
+  const callee = current.callee;
+  if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.computed || callee.property.type !== AST_NODE_TYPES.Identifier) {
+    return null;
+  }
+  return CLEANUP_METHODS.has(callee.property.name) ? callee.property.name : null;
+}
+
+/** `x.close().catch(...)`, or `fetch(url, { keepalive: true }).catch(...)` (a telemetry beacon). */
+function isBestEffortCall(node: TSESTree.Node): boolean {
+  if (cleanupMethodOf(node)) return true;
+  if (node.type !== AST_NODE_TYPES.CallExpression) return false;
+  if (node.callee.type !== AST_NODE_TYPES.Identifier || node.callee.name !== 'fetch') return false;
+  const options = node.arguments[1];
+  return (
+    options?.type === AST_NODE_TYPES.ObjectExpression &&
+    options.properties.some(
+      (p) =>
+        p.type === AST_NODE_TYPES.Property &&
+        p.key.type === AST_NODE_TYPES.Identifier &&
+        p.key.name === 'keepalive' &&
+        p.value.type === AST_NODE_TYPES.Literal &&
+        p.value.value === true,
+    )
+  );
+}
+
+/** `try { await db.close(); } catch {}`: the try block only releases something. */
+function tryOnlyCleansUp(tryStatement: TSESTree.Node | undefined): boolean {
+  if (tryStatement?.type !== AST_NODE_TYPES.TryStatement) return false;
+  const statements = tryStatement.block.body;
+  return (
+    statements.length > 0 &&
+    statements.every((st) => st.type === AST_NODE_TYPES.ExpressionStatement && cleanupMethodOf(st.expression) !== null)
+  );
+}
 
 export default noEmptyCatch;

@@ -64,6 +64,14 @@ const settled = await Promise.allSettled(
 );
 ```
 
+## Sequential by design
+
+Not reported, besides the retry, fallback and pacing loops described above:
+
+- writes on a transaction client (`tx`, `trx`, `transaction`): `await tx.order.update(...)`, Knex `await trx('items').insert(row)`. Statements on one transaction run one at a time on its connection, so `Promise.all` would not make them parallel;
+- polling waits: `while (!ready) await new Promise((r) => setTimeout(r, 100))`;
+- schema migrations (files under `migrations/` or named `migrations.ts`), which must apply their steps in order.
+
 ## Editor suggestion (no automatic fix)
 
 For simple independent loops, editors offer a suggestion that rewrites the loop with `Promise.all`. It is never applied by `eslint --fix`: running iterations in parallel changes their order and how many run at once (connection pools, rate limits, migrations), so a person has to decide.

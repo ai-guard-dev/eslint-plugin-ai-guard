@@ -52,6 +52,8 @@ it('creates a user', async () => {
 - Files using `@playwright/test`, where actions auto-wait and fail on their own
 - Files that are not test files
 
+Tests skipped or marked todo through an options object are not flagged either: `test('name', { skip: 'reason' }, fn)`, `test('name', { todo: true }, fn)`.
+
 ## Configuration
 
 This rule has no options.

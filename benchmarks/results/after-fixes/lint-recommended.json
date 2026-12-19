@@ -1,26 +1,26 @@
 {
   "aiGuardVersion": "1.4.11",
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "preset": "recommended",
   "repos": 25,
   "filesScanned": 6786,
-  "findings": 756,
-  "findingsPer1000Files": 111.4,
+  "findings": 610,
+  "findingsPer1000Files": 89.9,
   "byRule": {
     "no-async-without-await": 154,
-    "require-auth-middleware": 128,
-    "no-await-in-loop": 95,
-    "no-empty-catch": 78,
+    "no-await-in-loop": 79,
     "no-broad-exception": 64,
-    "no-hardcoded-secret": 62,
+    "require-auth-middleware": 60,
+    "no-empty-catch": 60,
+    "no-hardcoded-secret": 40,
     "no-undeclared-import": 37,
-    "no-sql-string-concat": 32,
     "no-floating-promise": 24,
     "require-authz-check": 23,
-    "no-unsanitized-html": 22,
-    "no-placeholder-implementation": 18,
-    "no-assertionless-test": 5,
+    "no-unsanitized-html": 21,
+    "no-sql-string-concat": 16,
+    "no-placeholder-implementation": 14,
     "no-unsafe-deserialize": 4,
+    "no-assertionless-test": 4,
     "no-silent-fallback": 3,
     "no-client-exposed-secret": 3,
     "no-tautological-assertion": 2,
@@ -32,14 +32,14 @@
       "repo": "MathQuente/euzerei",
       "commit": "06f428c9b3cd14e23e385ecf016ea907a9258860",
       "filesScanned": 405,
-      "durationMs": 105638,
-      "issues": 68,
+      "durationMs": 10504,
+      "issues": 53,
       "parserErrors": 0,
       "byRule": {
         "no-async-without-await": 35,
-        "no-hardcoded-secret": 13,
-        "no-await-in-loop": 11,
-        "require-auth-middleware": 9
+        "no-await-in-loop": 9,
+        "no-hardcoded-secret": 7,
+        "require-auth-middleware": 2
       },
       "findings": [
         {
@@ -78,34 +78,6 @@
           "message": "Sequential `await` inside a for loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "src/controllers/auth.controller.test.ts",
-          "line": 70,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `newPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
-        },
-        {
-          "file": "src/error-handler.test.ts",
-          "line": 26,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /boom` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "src/http-validation.test.ts",
-          "line": 48,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /platform-parse` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "src/http-validation.test.ts",
-          "line": 51,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /register-parse` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
           "file": "src/jwt.panel.test.ts",
           "line": 96,
           "rule": "no-hardcoded-secret",
@@ -125,27 +97,6 @@
           "rule": "no-hardcoded-secret",
           "severity": 2,
           "message": "Possible hardcoded secret in variable `SECRET_JWT_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.SECRET_JWT_KEY`) instead."
-        },
-        {
-          "file": "src/origin-guard.test.ts",
-          "line": 16,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /games` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "src/repositories/app-settings.repository.ts",
-          "line": 32,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "src/repositories/completion-suggestion.repository.ts",
-          "line": 241,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
           "file": "src/repositories/login-attempts.repository.ts",
@@ -275,24 +226,10 @@
         },
         {
           "file": "src/routes/auth.ts",
-          "line": 373,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /google/callback` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "src/routes/auth.ts",
           "line": 437,
           "rule": "require-auth-middleware",
           "severity": 1,
           "message": "Route `GET /discord` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "src/routes/auth.ts",
-          "line": 472,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /discord/callback` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "src/routes/completion-suggestions.ts",
@@ -335,20 +272,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "src/routes/panel-auth.test.ts",
-          "line": 188,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `newPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
-        },
-        {
-          "file": "src/routes/panel-auth.test.ts",
-          "line": 224,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `newPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
         },
         {
           "file": "src/routes/panel-auth.ts",
@@ -442,32 +365,11 @@
           "message": "Possible hardcoded secret in variable `secret`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.SECRET`) instead."
         },
         {
-          "file": "src/services/auth.service.test.ts",
-          "line": 1786,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `NEW_PASSWORD`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
-        },
-        {
-          "file": "src/services/auth.service.test.ts",
-          "line": 2548,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `newPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
-        },
-        {
           "file": "src/services/panel-auth.service.test.ts",
           "line": 47,
           "rule": "no-hardcoded-secret",
           "severity": 2,
           "message": "Possible hardcoded secret in variable `secret`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.SECRET`) instead."
-        },
-        {
-          "file": "src/services/panel-auth.service.test.ts",
-          "line": 340,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `newPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.NEW_PASSWORD`) instead."
         },
         {
           "file": "src/services/platform-account-link.test.ts",
@@ -510,13 +412,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "src/utils/hybrid-rate-limit-store.test.ts",
-          "line": 38,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /plain` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         }
       ]
     },
@@ -524,24 +419,14 @@
       "repo": "alexmarqs/tech-companies-portugal-app",
       "commit": "891b77489ead84557aa747dd342576d191de9552",
       "filesScanned": 267,
-      "durationMs": 46500,
-      "issues": 12,
+      "durationMs": 5902,
+      "issues": 9,
       "parserErrors": 0,
       "byRule": {
         "no-async-without-await": 8,
-        "require-auth-middleware": 1,
-        "no-invisible-unicode": 1,
-        "no-hardcoded-secret": 1,
-        "no-unsanitized-html": 1
+        "no-invisible-unicode": 1
       },
       "findings": [
-        {
-          "file": "packages/api/src/app.ts",
-          "line": 23,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /api-reference` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
         {
           "file": "packages/api/src/middleware/api-key.test.ts",
           "line": 26,
@@ -578,13 +463,6 @@
           "message": "Invisible character U+200D (ZERO WIDTH JOINER) in a regular expression. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional."
         },
         {
-          "file": "packages/security/src/api-keys.ts",
-          "line": 3,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `API_KEY_PREFIX`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.API_KEY_PREFIX`) instead."
-        },
-        {
           "file": "packages/workflows/src/workflows/sync-companies.ts",
           "line": 185,
           "rule": "no-async-without-await",
@@ -611,13 +489,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "apps/web/src/components/JsonLdScript.tsx",
-          "line": 11,
-          "rule": "no-unsanitized-html",
-          "severity": 1,
-          "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML."
         }
       ]
     },
@@ -625,7 +496,7 @@
       "repo": "landont168/stockle",
       "commit": "5555f6c021a6ef39a2e958af509996cedabe4334",
       "filesScanned": 49,
-      "durationMs": 22083,
+      "durationMs": 2805,
       "issues": 7,
       "parserErrors": 0,
       "byRule": {
@@ -689,14 +560,14 @@
       "repo": "dhruv465/RestaurantOS",
       "commit": "8d53102c9e4fe156cf44bca7ee12093d1537d417",
       "filesScanned": 163,
-      "durationMs": 33106,
-      "issues": 50,
+      "durationMs": 4202,
+      "issues": 16,
       "parserErrors": 0,
       "byRule": {
-        "require-auth-middleware": 41,
+        "require-auth-middleware": 8,
         "no-await-in-loop": 3,
-        "no-empty-catch": 3,
         "no-async-without-await": 2,
+        "no-empty-catch": 2,
         "no-hardcoded-secret": 1
       },
       "findings": [
@@ -723,241 +594,31 @@
         },
         {
           "file": "Backend/routes/categoryRoutes.js",
-          "line": 14,
+          "line": 16,
           "rule": "require-auth-middleware",
           "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/categoryRoutes.js",
-          "line": 17,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/categoryRoutes.js",
-          "line": 18,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
+          "message": "Route `GET /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "Backend/routes/itemRoutes.js",
-          "line": 36,
+          "line": 35,
           "rule": "require-auth-middleware",
           "severity": 1,
-          "message": "Route `POST /upload-image` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
+          "message": "Route `GET /popular-dishes` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "Backend/routes/itemRoutes.js",
-          "line": 37,
+          "line": 39,
           "rule": "require-auth-middleware",
           "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/itemRoutes.js",
-          "line": 40,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/itemRoutes.js",
-          "line": 41,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/kdsRoute.js",
-          "line": 8,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /tickets` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/kdsRoute.js",
-          "line": 9,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /tickets/:id/status` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/kdsRoute.js",
-          "line": 10,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /tickets/:id/priority` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/modifierGroupRoute.js",
-          "line": 10,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/modifierGroupRoute.js",
-          "line": 11,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 9,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 10,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 11,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 12,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 13,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 14,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 15,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 17,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/move` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 18,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/accept` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 19,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/release` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 20,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /:id/customer` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 21,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/decline` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/orderRoute.js",
-          "line": 22,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/merge` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/paymentRoute.js",
-          "line": 8,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/paymentRoute.js",
-          "line": 9,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/reservationRoute.js",
-          "line": 11,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/reservationRoute.js",
-          "line": 12,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /waitlist` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/reservationRoute.js",
-          "line": 13,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /waitlist` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/reservationRoute.js",
-          "line": 14,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /waitlist/:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/settingsRoute.js",
-          "line": 6,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
+          "message": "Route `GET /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "Backend/routes/userRoute.js",
-          "line": 13,
+          "line": 10,
           "rule": "require-auth-middleware",
           "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/userRoute.js",
-          "line": 14,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
+          "message": "Route `GET /setup` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "Backend/routes/userRoute.js",
@@ -988,27 +649,6 @@
           "message": "Route `POST /forget-device` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
-          "file": "Backend/routes/userRoute.js",
-          "line": 23,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/userRoute.js",
-          "line": 24,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "Backend/routes/userRoute.js",
-          "line": 25,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH <dynamic>` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
           "file": "Backend/scripts/seed.js",
           "line": 24,
           "rule": "no-hardcoded-secret",
@@ -1030,13 +670,6 @@
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "Frontend/src/hooks/useRealtime.js",
-          "line": 32,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
           "file": "Frontend/src/components/Auth/PinSignIn.jsx",
           "line": 51,
           "rule": "no-empty-catch",
@@ -1056,7 +689,7 @@
       "repo": "ergrato-dev/bc-expressjs",
       "commit": "9a8e6a47cf462826b176cd78f4f64b33d7b5ba37",
       "filesScanned": 52,
-      "durationMs": 18247,
+      "durationMs": 2352,
       "issues": 28,
       "parserErrors": 0,
       "byRule": {
@@ -1267,13 +900,12 @@
       "repo": "JalelDridi/kora",
       "commit": "9905cec844bf09f17257da96e139b238f73dd5a6",
       "filesScanned": 416,
-      "durationMs": 94083,
-      "issues": 38,
+      "durationMs": 12250,
+      "issues": 24,
       "parserErrors": 0,
       "byRule": {
         "no-async-without-await": 14,
-        "no-empty-catch": 13,
-        "no-sql-string-concat": 5,
+        "no-empty-catch": 4,
         "no-hardcoded-secret": 3,
         "no-await-in-loop": 3
       },
@@ -1300,20 +932,6 @@
           "message": "Possible hardcoded secret in variable `ADMIN_PASSWORD`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ADMIN_PASSWORD`) instead."
         },
         {
-          "file": "src/admin/calendar.ts",
-          "line": 134,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "src/admin/calendar.ts",
-          "line": 263,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
           "file": "src/admin/github/fake.ts",
           "line": 222,
           "rule": "no-async-without-await",
@@ -1326,20 +944,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "src/admin/github/http.ts",
-          "line": 141,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/admin/home.ts",
-          "line": 37,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
           "file": "src/app/admin/chkoun/actions.ts",
@@ -1356,25 +960,11 @@
           "message": "Possible hardcoded secret in variable `secret`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.SECRET`) instead."
         },
         {
-          "file": "src/app/api/cron/nightly/route.ts",
-          "line": 62,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
           "file": "src/chkoun/guess.test.ts",
           "line": 67,
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "src/chkoun/http.ts",
-          "line": 58,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
         },
         {
           "file": "src/chkoun/kv.ts",
@@ -1447,27 +1037,6 @@
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
         },
         {
-          "file": "src/db/pg.ts",
-          "line": 20,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/db/pg.ts",
-          "line": 43,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/pipeline/calendar.ts",
-          "line": 94,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
           "file": "src/pipeline/calendar.ts",
           "line": 167,
           "rule": "no-empty-catch",
@@ -1490,38 +1059,10 @@
         },
         {
           "file": "src/pipeline/sync-cli.ts",
-          "line": 50,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/pipeline/sync-cli.ts",
-          "line": 88,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/pipeline/sync-cli.ts",
           "line": 119,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "src/pipeline/sync-cli.ts",
-          "line": 119,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/pipeline/sync.db.test.ts",
-          "line": 215,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
           "file": "src/pipeline/sync.ts",
@@ -1536,13 +1077,6 @@
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "src/app/admin/page.tsx",
-          "line": 109,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
         }
       ]
     },
@@ -1550,11 +1084,11 @@
       "repo": "211985lxy/aimarkting",
       "commit": "edd2a4f1c43d2415f3102f25775df976a9f92321",
       "filesScanned": 413,
-      "durationMs": 108533,
-      "issues": 55,
+      "durationMs": 13509,
+      "issues": 52,
       "parserErrors": 0,
       "byRule": {
-        "no-empty-catch": 24,
+        "no-empty-catch": 21,
         "no-await-in-loop": 12,
         "no-hardcoded-secret": 5,
         "no-floating-promise": 5,
@@ -1568,13 +1102,6 @@
         {
           "file": ".agents/skills/brainstorming/scripts/helper.js",
           "line": 28,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": ".agents/skills/brainstorming/scripts/helper.js",
-          "line": 117,
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
@@ -1610,13 +1137,6 @@
         {
           "file": "mingyuan/apps/web/.agents/skills/brainstorming/scripts/helper.js",
           "line": 28,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "mingyuan/apps/web/.agents/skills/brainstorming/scripts/helper.js",
-          "line": 117,
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
@@ -1757,13 +1277,6 @@
         {
           "file": "mingyuan/apps/web/src/app/api/voices/[id]/route.ts",
           "line": 26,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "mingyuan/apps/web/src/hooks/use-audio-recorder.ts",
-          "line": 97,
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
@@ -1956,11 +1469,11 @@
       "repo": "cpa03/basefly",
       "commit": "ef8023c20d83eb24b465073a390b490234341997",
       "filesScanned": 484,
-      "durationMs": 85172,
-      "issues": 17,
+      "durationMs": 10911,
+      "issues": 16,
       "parserErrors": 1,
       "byRule": {
-        "no-hardcoded-secret": 11,
+        "no-hardcoded-secret": 10,
         "no-async-without-await": 3,
         "no-undeclared-import": 2,
         "no-tautological-assertion": 1
@@ -2007,13 +1520,6 @@
           "rule": "no-hardcoded-secret",
           "severity": 2,
           "message": "Possible hardcoded secret in variable `accessToken`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ACCESS_TOKEN`) instead."
-        },
-        {
-          "file": "apps/nextjs/src/lib/logger.test.ts",
-          "line": 92,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `api_key`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.API_KEY`) instead."
         },
         {
           "file": "apps/nextjs/src/lib/logger.test.ts",
@@ -2091,15 +1597,15 @@
       "repo": "cman131/EatSomethingSourWhenYoureTired",
       "commit": "0561e69ffe52d4f0c083145bcbb3a613df893721",
       "filesScanned": 222,
-      "durationMs": 51289,
-      "issues": 124,
+      "durationMs": 7621,
+      "issues": 95,
       "parserErrors": 0,
       "byRule": {
         "no-broad-exception": 42,
-        "require-auth-middleware": 36,
         "require-authz-check": 13,
-        "no-hardcoded-secret": 9,
+        "require-auth-middleware": 9,
         "no-floating-promise": 8,
+        "no-hardcoded-secret": 7,
         "no-await-in-loop": 7,
         "no-async-without-await": 6,
         "no-empty-catch": 2,
@@ -2170,13 +1676,6 @@
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
         },
         {
-          "file": "server/src/middleware/auth.test.js",
-          "line": 1,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `JWT_SECRET`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.JWT_SECRET`) instead."
-        },
-        {
           "file": "server/src/routes/decisionQuizzes.js",
           "line": 29,
           "rule": "require-auth-middleware",
@@ -2189,20 +1688,6 @@
           "rule": "require-authz-check",
           "severity": 1,
           "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified."
-        },
-        {
-          "file": "server/src/routes/decisionQuizzes.js",
-          "line": 107,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /generate/random` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/decisionQuizzes.js",
-          "line": 321,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /:id/response` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/decisionQuizzes.js",
@@ -2227,31 +1712,10 @@
         },
         {
           "file": "server/src/routes/discardQuizzes.js",
-          "line": 115,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /generate/random` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/discardQuizzes.js",
-          "line": 330,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /:id/response` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/discardQuizzes.js",
           "line": 330,
           "rule": "require-authz-check",
           "severity": 1,
           "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified."
-        },
-        {
-          "file": "server/src/routes/games.js",
-          "line": 125,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /pending-verification` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/games.js",
@@ -2269,38 +1733,10 @@
         },
         {
           "file": "server/src/routes/games.js",
-          "line": 246,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /:id/verify` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/games.js",
-          "line": 357,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /:id/comments` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/games.js",
           "line": 357,
           "rule": "require-authz-check",
           "severity": 1,
           "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified."
-        },
-        {
-          "file": "server/src/routes/games.js",
-          "line": 498,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PATCH /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/games.js",
-          "line": 638,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE /:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/games.js",
@@ -2308,20 +1744,6 @@
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "server/src/routes/points.js",
-          "line": 40,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /me` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/points.js",
-          "line": 64,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /me/history` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/points.js",
@@ -2336,69 +1758,6 @@
           "rule": "require-auth-middleware",
           "severity": 1,
           "message": "Route `GET /current` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/rankedLeagues.js",
-          "line": 34,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /current/join` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 57,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /inventory` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 77,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /purchase` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 99,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /equip` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 140,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /loadouts` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 172,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /loadouts/:loadoutId` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 219,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE /loadouts/:loadoutId` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 243,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /loadouts/:loadoutId/apply` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/shop.js",
-          "line": 272,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `POST /seed` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/tournaments.js",
@@ -2492,39 +1851,11 @@
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "server/src/routes/tournaments.signup.test.js",
-          "line": 8,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `JWT_SECRET`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.JWT_SECRET`) instead."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 33,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /profile` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 179,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /notification-preferences` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
           "file": "server/src/routes/users.js",
           "line": 268,
           "rule": "require-auth-middleware",
           "severity": 1,
           "message": "Route `GET /search` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 312,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `GET /notifications` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/users.js",
@@ -2557,30 +1888,9 @@
         {
           "file": "server/src/routes/users.js",
           "line": 493,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /notifications/:notificationId/view` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 493,
           "rule": "require-authz-check",
           "severity": 1,
           "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 550,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `PUT /notifications/view-all` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 599,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE /notifications/:notificationId` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/users.js",
@@ -2588,13 +1898,6 @@
           "rule": "require-authz-check",
           "severity": 1,
           "message": "Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified."
-        },
-        {
-          "file": "server/src/routes/users.js",
-          "line": 641,
-          "rule": "require-auth-middleware",
-          "severity": 1,
-          "message": "Route `DELETE /notifications` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
           "file": "server/src/routes/users.js",
@@ -2980,35 +2283,20 @@
       "repo": "Constant-Digital-Holdings-LLC/hamlive-oss",
       "commit": "596524256ccce5ce839f945356c39414ad6ab08f",
       "filesScanned": 27,
-      "durationMs": 25919,
-      "issues": 27,
+      "durationMs": 3695,
+      "issues": 23,
       "parserErrors": 0,
       "byRule": {
         "no-unsanitized-html": 14,
         "no-async-without-await": 4,
-        "no-empty-catch": 3,
-        "no-placeholder-implementation": 2,
         "no-undeclared-import": 2,
-        "no-broad-exception": 2
+        "no-broad-exception": 2,
+        "no-empty-catch": 1
       },
       "findings": [
         {
           "file": "scripts/dev.js",
           "line": 102,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "scripts/dev.js",
-          "line": 112,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "scripts/dev.js",
-          "line": 119,
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
@@ -3113,20 +2401,6 @@
         },
         {
           "file": "client/src/public/js/lib/widgets.ts",
-          "line": 951,
-          "rule": "no-placeholder-implementation",
-          "severity": 1,
-          "message": "`onConnected` is a placeholder: its body is empty next to a \"Implement logic to run when the element is connected to t...\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet."
-        },
-        {
-          "file": "client/src/public/js/lib/widgets.ts",
-          "line": 955,
-          "rule": "no-placeholder-implementation",
-          "severity": 1,
-          "message": "`onDisconnected` is a placeholder: its body is empty next to a \"Implement logic to run when the element is disconnected f...\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet."
-        },
-        {
-          "file": "client/src/public/js/lib/widgets.ts",
           "line": 1103,
           "rule": "no-unsanitized-html",
           "severity": 1,
@@ -3187,7 +2461,7 @@
       "repo": "thangbuiq/chuyenminhke",
       "commit": "076bcea3d292dcbfd7f2938ced1f71fd239caf5c",
       "filesScanned": 47,
-      "durationMs": 17048,
+      "durationMs": 2523,
       "issues": 6,
       "parserErrors": 0,
       "byRule": {
@@ -3245,7 +2519,7 @@
       "repo": "wunderlabs-dev/claudebin.com",
       "commit": "598ad2947a289464608d1293f60609ef81d47fe2",
       "filesScanned": 222,
-      "durationMs": 43898,
+      "durationMs": 5272,
       "issues": 7,
       "parserErrors": 0,
       "byRule": {
@@ -3309,15 +2583,13 @@
       "repo": "mbukosky/SpotifyUnchained",
       "commit": "07e1406818ce5f07f242b34bbd739a33112203cd",
       "filesScanned": 83,
-      "durationMs": 31639,
-      "issues": 14,
+      "durationMs": 3951,
+      "issues": 12,
       "parserErrors": 0,
       "byRule": {
         "require-auth-middleware": 6,
         "no-empty-catch": 4,
-        "no-await-in-loop": 2,
-        "no-hardcoded-secret": 1,
-        "no-assertionless-test": 1
+        "no-await-in-loop": 2
       },
       "findings": [
         {
@@ -3391,13 +2663,6 @@
           "message": "Route `POST /api/spotify/refresh` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
-          "file": "vitest.config.js",
-          "line": 9,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `SPOTIFY_CLIENT_SECRET`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.SPOTIFY_CLIENT_SECRET`) instead."
-        },
-        {
           "file": "client/src/components/Archive.jsx",
           "line": 72,
           "rule": "no-empty-catch",
@@ -3410,13 +2675,6 @@
           "rule": "no-empty-catch",
           "severity": 2,
           "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
-          "file": "e2e/tests/archive-browsing.e2e.ts",
-          "line": 465,
-          "rule": "no-assertionless-test",
-          "severity": 1,
-          "message": "Test \"an edition date does not shift west of UTC\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes."
         }
       ]
     },
@@ -3424,7 +2682,7 @@
       "repo": "keiaus/FG-2.0",
       "commit": "53332ce043178f602f1d03dc97f56b537d5a51d3",
       "filesScanned": 31,
-      "durationMs": 20802,
+      "durationMs": 2189,
       "issues": 4,
       "parserErrors": 0,
       "byRule": {
@@ -3466,7 +2724,7 @@
       "repo": "rafaelfoster/yuvomi-orchestrator",
       "commit": "c7a7c7456ae36441fa223ca8584fd92a84599891",
       "filesScanned": 96,
-      "durationMs": 31714,
+      "durationMs": 3725,
       "issues": 21,
       "parserErrors": 0,
       "byRule": {
@@ -3630,7 +2888,7 @@
       "repo": "tanveerriaz/sg-opus-dev-day",
       "commit": "0f47da929156fcdfd1c2e7482436d79a2e3c8ce7",
       "filesScanned": 49,
-      "durationMs": 22452,
+      "durationMs": 3031,
       "issues": 7,
       "parserErrors": 0,
       "byRule": {
@@ -3694,14 +2952,12 @@
       "repo": "deadronos/deadronosurllist",
       "commit": "35bf170446a703c8e553f1ecd7cc07423fb5f9f5",
       "filesScanned": 186,
-      "durationMs": 36946,
-      "issues": 7,
+      "durationMs": 4836,
+      "issues": 5,
       "parserErrors": 0,
       "byRule": {
         "no-undeclared-import": 4,
-        "no-empty-catch": 1,
-        "no-async-without-await": 1,
-        "no-placeholder-implementation": 1
+        "no-async-without-await": 1
       },
       "findings": [
         {
@@ -3733,25 +2989,11 @@
           "message": "\"k6\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"k6\" is the package you meant before installing it, or fix the import if it should be a local module."
         },
         {
-          "file": "scripts/test-pg-conn.js",
-          "line": 30,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
           "file": "src/server/auth.mock.ts",
           "line": 9,
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "src/test/contract/link-router.integration.spec.ts",
-          "line": 263,
-          "rule": "no-placeholder-implementation",
-          "severity": 1,
-          "message": "Elision comment \"Unchanged\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full."
         }
       ]
     },
@@ -3759,7 +3001,7 @@
       "repo": "cowglow/halloween-trick-o-treating-opt-in",
       "commit": "5ce2fc49b64458155fda41d0761cfb8f43d5e799",
       "filesScanned": 149,
-      "durationMs": 37564,
+      "durationMs": 4838,
       "issues": 24,
       "parserErrors": 0,
       "byRule": {
@@ -3942,7 +3184,7 @@
       "repo": "mitchellsjohnson/taskvision-backend",
       "commit": "6d53ef59ae191b5254ccfcafed6e557e261c7241",
       "filesScanned": 75,
-      "durationMs": 31629,
+      "durationMs": 4444,
       "issues": 18,
       "parserErrors": 0,
       "byRule": {
@@ -4087,14 +3329,14 @@
       "repo": "sparshsam/opensprout",
       "commit": "a170d9fc6bdf670a65a5d0385ef9947aa77c5df7",
       "filesScanned": 115,
-      "durationMs": 49174,
-      "issues": 39,
+      "durationMs": 5960,
+      "issues": 37,
       "parserErrors": 0,
       "byRule": {
         "no-undeclared-import": 13,
         "no-async-without-await": 8,
-        "no-empty-catch": 8,
-        "no-await-in-loop": 6,
+        "no-empty-catch": 7,
+        "no-await-in-loop": 5,
         "no-floating-promise": 3,
         "no-dead-branch": 1
       },
@@ -4158,13 +3400,6 @@
         {
           "file": "apps/web/src/lib/data/db.ts",
           "line": 120,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/web/src/lib/data/db.ts",
-          "line": 201,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
@@ -4303,13 +3538,6 @@
           "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result."
         },
         {
-          "file": "apps/web/src/lib/telemetry.tsx",
-          "line": 35,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
-        },
-        {
           "file": "scripts/generate-icons.mjs",
           "line": 12,
           "rule": "no-undeclared-import",
@@ -4378,7 +3606,7 @@
       "repo": "a1exalexander/polly",
       "commit": "e62f7ecf42767506ad576a14bd492817434b034a",
       "filesScanned": 106,
-      "durationMs": 38014,
+      "durationMs": 3872,
       "issues": 14,
       "parserErrors": 0,
       "byRule": {
@@ -4494,19 +3722,18 @@
       "repo": "tyler16smith/moat-finance",
       "commit": "cf5f7ff54d4774626dfe09c07b7da15e1050a796",
       "filesScanned": 2414,
-      "durationMs": 314273,
-      "issues": 135,
+      "durationMs": 36265,
+      "issues": 100,
       "parserErrors": 1,
       "byRule": {
-        "no-await-in-loop": 40,
         "no-async-without-await": 33,
-        "no-sql-string-concat": 26,
-        "no-hardcoded-secret": 13,
-        "no-empty-catch": 10,
+        "no-await-in-loop": 29,
+        "no-sql-string-concat": 15,
+        "no-empty-catch": 9,
         "require-auth-middleware": 6,
         "no-unsafe-deserialize": 4,
         "no-assertionless-test": 2,
-        "no-placeholder-implementation": 1
+        "no-hardcoded-secret": 2
       },
       "findings": [
         {
@@ -4545,39 +3772,11 @@
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "apps/api/src/server/handlers/auth-signup-policy.test.ts",
-          "line": 89,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead."
-        },
-        {
-          "file": "apps/api/src/server/handlers/dashboard.ts",
-          "line": 223,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
           "file": "apps/api/src/server/handlers/rule.ts",
           "line": 177,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/api/src/server/lib/encryption-bytes.test.ts",
-          "line": 19,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ENCRYPTION_KEY`) instead."
-        },
-        {
-          "file": "apps/api/src/server/lib/env-validation.test.ts",
-          "line": 49,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ENCRYPTION_KEY`) instead."
         },
         {
           "file": "apps/api/src/server/lib/posthog-flags.test.ts",
@@ -4592,13 +3791,6 @@
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/api/src/server/plaid/golden/preload.ts",
-          "line": 20,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `GOLDEN_ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.GOLDEN_ENCRYPTION_KEY`) instead."
         },
         {
           "file": "apps/api/src/server/service-db.ts",
@@ -4617,13 +3809,6 @@
         {
           "file": "apps/api/src/server/services/category.service.ts",
           "line": 306,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/api/src/server/services/desktop-backup.service.ts",
-          "line": 464,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
@@ -4657,39 +3842,11 @@
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "apps/api/src/server/services/normalized-financial-import.service.ts",
-          "line": 100,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
           "file": "apps/api/src/server/services/prompt.service.ts",
           "line": 779,
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "apps/api/src/server/services/tax-llm-config.test.ts",
-          "line": 19,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `TAX_LLM_ENCRYPTION_KEY_v1`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.TAX_LLM_ENCRYPTION_KEY_V1`) instead."
-        },
-        {
-          "file": "apps/api/src/server/services/taxes-file-storage.test.ts",
-          "line": 78,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ENCRYPTION_KEY`) instead."
-        },
-        {
-          "file": "apps/api/src/server/services/taxes-file-storage.test.ts",
-          "line": 84,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ENCRYPTION_KEY`) instead."
         },
         {
           "file": "apps/api/src/server/services/transaction-rules-on-import.service.ts",
@@ -4699,25 +3856,11 @@
           "message": "Sequential `await` inside a for loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
-          "file": "apps/api/src/server/services/transaction-rules-on-import.service.ts",
-          "line": 230,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
           "file": "apps/api/src/server/services/transfer-pairing.service.ts",
           "line": 268,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/desktop/src/main/agent-gateway/index.ts",
-          "line": 202,
-          "rule": "no-empty-catch",
-          "severity": 2,
-          "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty."
         },
         {
           "file": "apps/desktop/src/main/cloud-backup/engine.ts",
@@ -4776,13 +3919,6 @@
           "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
-          "file": "apps/desktop/src/main/ipc/insights.ts",
-          "line": 635,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
           "file": "apps/desktop/src/main/ipc/spending.ts",
           "line": 106,
           "rule": "no-sql-string-concat",
@@ -4809,13 +3945,6 @@
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/desktop/src/main/plaid/scheduler.ts",
-          "line": 78,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a while loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
           "file": "apps/desktop/src/main/plaid/scheduler.ts",
@@ -4851,20 +3980,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "apps/desktop/src/main/vault/database-key-provider.test.ts",
-          "line": 118,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `vaultPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.VAULT_PASSWORD`) instead."
-        },
-        {
-          "file": "apps/desktop/src/main/vault/database-key-provider.test.ts",
-          "line": 122,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `vaultPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.VAULT_PASSWORD`) instead."
         },
         {
           "file": "apps/desktop/src/main/vault/safe-storage-repair.ts",
@@ -4958,20 +4073,6 @@
           "message": "Route `ALL /mcp` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain."
         },
         {
-          "file": "apps/web/playwright.config.ts",
-          "line": 51,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `GOLDEN_ENCRYPTION_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.GOLDEN_ENCRYPTION_KEY`) instead."
-        },
-        {
-          "file": "apps/web/playwright.config.ts",
-          "line": 75,
-          "rule": "no-hardcoded-secret",
-          "severity": 2,
-          "message": "Possible hardcoded secret in variable `PLAID_SECRET`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PLAID_SECRET`) instead."
-        },
-        {
           "file": "apps/web/src/lib/http-api-client.ts",
           "line": 317,
           "rule": "no-async-without-await",
@@ -4984,13 +4085,6 @@
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "infra/tax-llm/src/worker/index.ts",
-          "line": 378,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a while loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         },
         {
           "file": "packages/data-access/src/category-overrides.test.ts",
@@ -5042,109 +4136,11 @@
           "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 605,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 606,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1197,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1198,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1527,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1677,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1678,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1703,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/migrations.ts",
-          "line": 1704,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteBudgetRepository.ts",
-          "line": 163,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteBudgetRepository.ts",
-          "line": 214,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteBudgetRepository.ts",
-          "line": 258,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
           "file": "packages/db-sqlite/src/repositories/SqliteCategoryRepository.ts",
           "line": 281,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteDashboardRepository.ts",
-          "line": 36,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteDashboardRepository.ts",
-          "line": 91,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
           "file": "packages/db-sqlite/src/repositories/SqlitePlaidItemRepository.ts",
@@ -5173,13 +4169,6 @@
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "packages/db-sqlite/src/repositories/SqliteTransactionRepository.ts",
-          "line": 288,
-          "rule": "no-sql-string-concat",
-          "severity": 1,
-          "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead."
         },
         {
           "file": "packages/db-sqlite/src/repositories/SqliteTransactionRepository.ts",
@@ -5364,13 +4353,6 @@
           "message": "Possible hardcoded secret in variable `RECONNECT_ACCESS_TOKEN_B`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.RECONNECT_ACCESS_TOKEN_B`) instead."
         },
         {
-          "file": "apps/web/src/app/(dashboard)/transactions/edit-transaction-dialog.tsx",
-          "line": 143,
-          "rule": "no-placeholder-implementation",
-          "severity": 1,
-          "message": "Elision comment \"Other actions\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full."
-        },
-        {
           "file": "packages/features/src/prompts/prompt-library-page.tsx",
           "line": 649,
           "rule": "no-async-without-await",
@@ -5460,7 +4442,7 @@
       "repo": "pixprocoder/pixprocoder",
       "commit": "97bd59d5bc455ac4a49cedc8537a4ed8db20e18a",
       "filesScanned": 121,
-      "durationMs": 35087,
+      "durationMs": 4234,
       "issues": 16,
       "parserErrors": 0,
       "byRule": {
@@ -5587,7 +4569,7 @@
       "repo": "0xReso/CPZENworking",
       "commit": "52ab7dd7c753a78430fcdb5ef617f1ac05821189",
       "filesScanned": 116,
-      "durationMs": 32353,
+      "durationMs": 3608,
       "issues": 6,
       "parserErrors": 0,
       "byRule": {
@@ -5645,13 +4627,13 @@
       "repo": "filename24/Idle-Factory",
       "commit": "7710be396e17e1efd71cabc124e003fa88c6437c",
       "filesScanned": 478,
-      "durationMs": 89017,
-      "issues": 12,
+      "durationMs": 10386,
+      "issues": 10,
       "parserErrors": 0,
       "byRule": {
         "no-async-without-await": 7,
-        "no-await-in-loop": 3,
-        "no-assertionless-test": 2
+        "no-assertionless-test": 2,
+        "no-await-in-loop": 1
       },
       "findings": [
         {
@@ -5678,13 +4660,6 @@
         {
           "file": "apps/bot/src/services/market.ts",
           "line": 619,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
-        },
-        {
-          "file": "apps/bot/src/services/weeklySettlement.ts",
-          "line": 461,
           "rule": "no-await-in-loop",
           "severity": 1,
           "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
@@ -5730,13 +4705,6 @@
           "rule": "no-async-without-await",
           "severity": 1,
           "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic."
-        },
-        {
-          "file": "packages/game-services/src/reward.ts",
-          "line": 131,
-          "rule": "no-await-in-loop",
-          "severity": 1,
-          "message": "Sequential `await` inside a for...of loop — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional."
         }
       ]
     }

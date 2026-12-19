@@ -274,3 +274,48 @@ ruleTester.run('no-await-in-loop', noAwaitInLoop, {
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-await-in-loop (1.4.11 benchmark)', noAwaitInLoop, {
+  valid: [
+    // Writes on one transaction client run one at a time anyway
+    {
+      code: `
+        async function save(tx, values) {
+          for (const [key, value] of Object.entries(values)) {
+            await tx.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+          }
+        }
+      `,
+    },
+    { code: `async function f(trx, rows) { for (const row of rows) { await trx('items').insert(row); } }` },
+    // A polling wait
+    {
+      code: `
+        async function waitForReady() {
+          while (!ready) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        }
+      `,
+    },
+    // Schema migrations run in order
+    {
+      code: `async function migrate(db, cols) { for (const col of cols) { await db.$executeRawUnsafe(col.sql); } }`,
+      filename: '/repo/packages/db/src/migrations.ts',
+    },
+  ],
+  invalid: [
+    // Independent fetches on an ordinary client are still reported
+    {
+      code: `async function load(db, ids) { for (const id of ids) { await db.user.findUnique({ where: { id } }); } }`,
+      errors: [{ messageId: 'awaitInLoop', suggestions: 1 }],
+    },
+    // A Promise that does not wait on a timer is not a pacing wait
+    {
+      code: `async function f(items) { for (const item of items) { await new Promise((resolve) => send(item, resolve)); } }`,
+      errors: [{ messageId: 'awaitInLoop' }],
+    },
+  ],
+});

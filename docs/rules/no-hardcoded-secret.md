@@ -63,6 +63,14 @@ if (!stripeKey) {
 const secret = await secretsManager.getSecretValue({ SecretId: 'prod/stripe/key' });
 ```
 
+## Placeholder values and test fixtures
+
+Not reported:
+
+- values with almost no variety, such as an all-zero key (`'0000…0000'`). In application code a provider-format placeholder (`'ghp_xxxx…'`) is still reported, because it marks where a real key is expected;
+- in test files and test-runner configuration (`playwright.config.*`, `cypress.config.*`, `vitest.config.*`, `jest.config.*`, `jest.setup.*`, `setupTests.*`): fixtures such as `'password123'` or `'correct-horse-battery'`. Values that look generated (20 or more characters mixing letters and digits) and provider-format keys are still reported there;
+- names that describe a secret's shape rather than hold one: `API_KEY_PREFIX`, `TOKEN_LENGTH`, `SECRET_PATTERN`, `KEY_FORMAT`.
+
 ## Safe autofix
 
 This rule supports a safe autofix for hardcoded string values that match secret-like variable/property names.

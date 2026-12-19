@@ -7,7 +7,7 @@ The scripts, the corpus and every raw result, including each reviewed finding wi
 ## Method
 
 - **Corpus:** public repositories with an agent instruction file (`CLAUDE.md`, `.cursorrules` or `AGENTS.md`) and an Express, Next.js, Prisma or Mongoose dependency, found by GitHub code search. Of those between 800 KB and 25 MB, the 25 with the lowest `sha256("ai-guard-bench:" + name)` were taken, so the choice cannot be tuned to the results.
-- **Scan:** `ai-guard run --preset recommended` on each, without installing dependencies: 6,321 files, 1,839 findings.
+- **Scan:** `ai-guard run --preset recommended` on each, without installing dependencies. In the 1.4.11 run two of the 25 apps could not be checked out on Windows (file paths over 260 characters; the harness now sets `core.longpaths`), so the 1.4.11 results cover **23 apps**: 6,321 files, 1,839 findings.
 - **Review:** up to 10 findings per rule, chosen by hash, each judged with the surrounding code: right (the finding is correct for this code), wrong, or unsure (the file alone does not decide it). Unsure findings are left out of precision.
 
 ## Results
@@ -33,23 +33,31 @@ The raw results also cover the rules with 5 or fewer findings.
 
 ## What the review found, and what is fixed
 
-Fixed on `main` for the next release. A rescan of the same apps with the fixed build ([results/after-fixes](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks/results/after-fixes)) gives:
+Fixed on `main` for the next release. Rescanning the same 23 apps with the fixed build ([results/after-fixes](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks/results/after-fixes)) gives **530 findings instead of 1,839**:
 
 | Rule | 1.4.11 | With the fixes | What was wrong |
 | --- | ---: | ---: | --- |
-| `no-async-without-await` | 1,104 | 154 | Mocks (`vi.fn(async () => 1)`), objects implementing a Promise-returning interface, and stubs that throw |
+| `no-async-without-await` | 1,104 | 148 | Mocks (`vi.fn(async () => 1)`), objects implementing a Promise-returning interface, and stubs that throw |
 | `no-undeclared-import` | 227 | 37 | A catch-all `"*"` tsconfig path, and Next.js's own `server-only` and `client-only` |
+| `require-auth-middleware` | 119 | 51 | Middleware passed through a `const` array, handlers that use `req.user` (auth applied where the router is mounted), routes in tests, OAuth callbacks |
+| `no-await-in-loop` | 83 | 67 | Writes inside a database transaction, polling waits, schema migrations |
+| `no-hardcoded-secret` | 57 | 35 | All-zero keys, passphrase fixtures in tests and test-runner config, `API_KEY_PREFIX` |
+| `no-empty-catch` | 54 | 39 | Best-effort cleanup (`client.end().catch(() => {})`), telemetry beacons, a reason given at the end of the line |
 | `require-authz-check` | 43 | 23 | Role and permission middleware such as `requireAdmin` was not recognised |
+| `no-sql-string-concat` | 32 | 16 | SQL built from named constants, `const` column lists and `?` placeholder lists |
+| `no-unsanitized-html` | 18 | 17 | A serializer named `safeJsonLdStringify` |
+| `no-assertionless-test` | 5 | 4 | A test skipped through `{ skip: 'reason' }` |
+| `no-placeholder-implementation` | 4 | 0 | Labels such as `// Unchanged` and `{/* Other actions */}`, empty `protected` hooks |
 
-The rescan found a few more files than the 1.4.11 run (6,786 against 6,321), so compare the rules, not the totals.
+Checked against the reviewed sample: all **33 of 33** findings judged right are still reported, and **65 of the 81** judged wrong are gone. The fix to how `require-auth-middleware` reads `router.route('/x').get(...)` chains also adds 4 findings that 1.4.11 missed: chains with no middleware, which are now reported like `router.get('/x', handler)`.
 
-Not fixed yet:
+These fixes were made from the reviewed sample, so that sample can no longer measure their precision fairly. The next published precision number will come from a fresh sample after the release.
 
-- `require-auth-middleware` flags routes whose authentication is applied where the router is mounted, often in another file.
-- `no-empty-catch` reports best-effort cleanup such as `client.end().catch(() => {})`.
-- `no-hardcoded-secret` reports placeholder credentials in test files.
+Still not fixed, because the file alone does not show the answer:
 
-Precision will be measured again on the same corpus after the next release.
+- `require-auth-middleware`: public routes with no marker (a read-only catalog, an OAuth token exchange), and routers whose authentication is applied where they are mounted when the handler never touches `req.user`.
+- `no-sql-string-concat`: table names read from the database's own schema (`sqlite_master`), and fragments returned by a helper function.
+- `no-empty-catch`: a parse attempt whose failure the following code handles.
 
 ## What AI Guard does not replace
 

@@ -214,3 +214,15 @@ describe('no-unsanitized-html messages', () => {
     expect(noUnsanitizedHtml.meta.messages.jsonHtml).toContain(expected);
   });
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-unsanitized-html (safe serializers)', noUnsanitizedHtml, {
+  valid: [
+    { code: 'function Ld({ graph }) { return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(graph) }} />; }', ...jsx },
+  ],
+  invalid: [
+    // "safety" is not a sanitizer
+    { code: 'function A({ html }) { return <div dangerouslySetInnerHTML={{ __html: safetyBanner(html) }} />; }', ...jsx, errors: 1 },
+  ],
+});

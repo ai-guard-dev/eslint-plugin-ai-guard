@@ -5,11 +5,26 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed — false positives found by the 1.4.11 benchmark
-The [1.4.11 benchmark](./docs/benchmarks.md) ran the `recommended` preset over 25 public AI-assisted applications and reviewed a sample of the findings by hand. These fixes come from that review.
+The [1.4.11 benchmark](./docs/benchmarks.md) ran the `recommended` preset over 25 public AI-assisted applications (23 in the 1.4.11 run; see below) and reviewed a sample of the findings by hand. These fixes come from that review.
 - `no-async-without-await` no longer reports functions whose caller needs a promise: callbacks passed to a call (`vi.fn(async () => 1)`), object-literal properties that implement a Promise-returning interface, and functions that `throw` so they reject. It was 60% of all findings in the benchmark, and none of the 10 sampled were right.
 - `require-authz-check` accepts role and permission middleware on the route (`requireAdmin`, `requireRole('admin')`, `authorize(...)`, arrays of middleware spread into the route), role checks on `req.user` in the handler, and comparisons with the signed-in user through `toString()`.
 - `no-undeclared-import` reads a catch-all `"*"` tsconfig path as a base directory, and knows that Next.js provides `server-only` and `client-only`.
 - Package checks judge the version a range installs. A range that excludes the newest release (`"faker": "^5.1.0"`, latest 6.6.6) was judged at the newest release, and OSV was asked about it. Popular packages whose declared range excludes `latest` (`"next": "^14"`) are no longer looked up in OSV at the wrong version.
+
+- `require-auth-middleware` follows middleware passed through a `const` (`const view = [isVerifiedUser, requirePermission('orders.view')]`), skips handlers that dereference `req.user` (auth ran where the router is mounted), routes in test files, OAuth `callback` routes, `webhook-…` routes and API reference pages.
+- `require-auth-middleware` reads route chains correctly. In `router.route('/x').get(mw, handler)` it took the first middleware for the path and ignored it as middleware, and it never reported a chain without middleware. Such chains are now reported like `router.get('/x', handler)`.
+- `no-sql-string-concat` no longer reports SQL built only from constants: SCREAMING_CASE and `const` fragments, loop variables over a `const` array literal, `?`/`$n` placeholder lists and choices between two constants. Values from input are still reported. It was 1 right in 10 in the sample.
+- `no-empty-catch` accepts best-effort cleanup (`client.end().catch(() => {})`, `try { await server.close() } catch {}`), `fetch(url, { keepalive: true })` beacons and an empty handler explained by a comment at the end of the same line.
+- `no-hardcoded-secret` ignores values with almost no variety (an all-zero key), passphrase fixtures in tests and in test-runner configuration (`playwright.config.*` and similar), and names such as `API_KEY_PREFIX`. Provider-format placeholders in application code (`'ghp_xxxx…'`) are still reported.
+- `no-await-in-loop` treats writes on a transaction client (`tx`, `trx`) as sequential by design, recognises `await new Promise((r) => setTimeout(r, ms))` polling waits, and skips schema migration files.
+- `no-placeholder-implementation` no longer reads a label at the end of a line of code (`// Unchanged`), a JSX section label followed by the section (`{/* Other actions */}`), or an empty `protected` hook as placeholders.
+- `no-assertionless-test` and the integrity checks treat `test('t', { skip: 'reason' }, fn)` and `{ todo: true }` as skipped and todo tests.
+- `no-unsanitized-html` treats serializers named `safeJson…`, `safeHtml…`, `safeStringify…` and similar as sanitizers.
+
+On the same 23 apps, findings drop from 1,839 to 530, every finding the review judged right is still reported (33 of 33), and 65 of the 81 judged wrong are gone. Because these fixes were made from that sample, it no longer measures precision fairly; a fresh sample is needed for the next published number.
+
+### Fixed — benchmark harness
+- Two of the 25 benchmark apps failed to check out on Windows (file paths over 260 characters), so the published 1.4.11 lint numbers cover 23 apps, not 25. Clones now set `core.longpaths`.
 
 ## [1.4.11] — 2026-12-18
 

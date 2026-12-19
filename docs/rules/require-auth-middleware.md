@@ -87,6 +87,13 @@ adminRouter.use(requireAuth); // applies to all routes below
 adminRouter.post('/delete-user', async (req, res) => { /* ... */ });
 ```
 
+## Not reported
+
+- Middleware passed through a `const`: `const view = [isVerifiedUser, requirePermission('orders.view')]; router.get('/orders', view, getOrders)`. A `let` binding can be reassigned and is not followed.
+- Route chains are read correctly: in `router.route('/orders').get(requireAuth, getOrders)` the path comes from `.route()` and every argument but the handler is middleware. (Before, a chain with no middleware was never reported.)
+- Handlers that dereference the authenticated user (`req.user.id`, `const { id } = req.user`). That only works when authentication already ran, typically where the router is mounted in another file. A handler that only checks `if (!req.user)` is still reported.
+- Routes in test files, OAuth `callback` routes wherever the segment appears, `webhook-…` routes and API reference pages (`/api-reference`, `/redoc`, `/scalar`).
+
 ## How to fix
 
 Add your authentication middleware before the route handler, or register it on the router with `router.use(auth)` / `fastify.addHook('onRequest', …)` before the routes it should cover. If your middleware has a project-specific name, add it to `authMiddlewareNames` instead of disabling the rule.

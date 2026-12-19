@@ -49,6 +49,9 @@ const TIMER_FUNCTION_NAMES = new Set([
   'wait',
 ]);
 
+/** Names of a transaction-scoped client: Prisma `tx`, Knex `trx`, `transaction`. */
+const TRANSACTION_CLIENT_NAMES = /^(?:tx|trx|txn|tran|transaction|transactionClient|trxClient)$/i;
+
 const MUTATION_METHOD_NAMES = new Set([
   'push',
   'pop',
@@ -334,6 +337,36 @@ function analyzeIntent(loopNode: LoopNode): IntentAnalysis {
         checkIdentifierName(node.name);
       }
 
+      // `await new Promise((r) => setTimeout(r, 100))`: a polling or pacing wait
+      if (
+        node.type === AST_NODE_TYPES.AwaitExpression &&
+        node.argument.type === AST_NODE_TYPES.NewExpression &&
+        node.argument.callee.type === AST_NODE_TYPES.Identifier &&
+        node.argument.callee.name === 'Promise'
+      ) {
+        walkNode(node.argument, (inner) => {
+          if (inner.type === AST_NODE_TYPES.CallExpression) {
+            const name = getCalleeName(inner.callee)?.toLowerCase();
+            if (name && TIMER_FUNCTION_NAMES.has(name)) hasControlAwait = true;
+          }
+        }, false);
+      }
+
+      // `await tx.order.update(...)`: statements on one transaction run one
+      // at a time on its connection; Promise.all would not make them parallel
+      if (
+        node.type === AST_NODE_TYPES.AwaitExpression &&
+        node.argument.type === AST_NODE_TYPES.CallExpression &&
+        node.argument.callee.type === AST_NODE_TYPES.MemberExpression
+      ) {
+        // Through member and call links: `tx.order.update`, Knex `trx('items').insert`
+        let base: TSESTree.Node = node.argument.callee.object;
+        while (base.type === AST_NODE_TYPES.MemberExpression || base.type === AST_NODE_TYPES.CallExpression) {
+          base = base.type === AST_NODE_TYPES.MemberExpression ? base.object : base.callee;
+        }
+        if (base.type === AST_NODE_TYPES.Identifier && TRANSACTION_CLIENT_NAMES.test(base.name)) hasSequentialDependency = true;
+      }
+
       if (node.type === AST_NODE_TYPES.AwaitExpression &&
         node.argument.type === AST_NODE_TYPES.CallExpression
       ) {
@@ -572,6 +605,9 @@ export const noAwaitInLoop = createRule({
     // Tests, seed scripts, mocks, fixtures, examples
     const isTestFile = isNonProductionFile(filename);
 
+    // Schema migrations apply their steps in order
+    const isMigrationFile = /(?:^|\/)migrations?\/|(?:^|\/)migrations?\.[cm]?[jt]s$/.test(filePath);
+
     const isSimulationFile =
       SIMULATION_NAME_REGEX.test(fileBasename) ||
       filePath.includes('/simulation/') ||
@@ -580,7 +616,7 @@ export const noAwaitInLoop = createRule({
       filePath.includes('/fixtures/');
 
     // Suppress entirely for test and simulation files
-    if (isTestFile || isSimulationFile) {
+    if (isTestFile || isSimulationFile || isMigrationFile) {
       return {};
     }
 

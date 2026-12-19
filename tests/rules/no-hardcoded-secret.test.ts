@@ -177,3 +177,29 @@ ruleTester.run('no-hardcoded-secret', noHardcodedSecret, {
     },
   ],
 });
+
+// ─── False positives found by the 1.4.11 benchmark ───────────────────────────
+
+ruleTester.run('no-hardcoded-secret (1.4.11 benchmark)', noHardcodedSecret, {
+  valid: [
+    // Placeholder values with almost no variety
+    { code: `const encryptionKey = '0000000000000000000000000000000000000000000000000000000000000000';` },
+    { code: `const logData = { api_key: 'sk_live_xxxxyyyyzzzz' };`, filename: '/repo/src/lib/logger.test.ts' },
+    // Passphrase fixtures in tests
+    { code: `const input = { vaultPassword: 'correct-horse-battery' };`, filename: '/repo/src/vault/key-provider.test.ts' },
+    // Fake credentials in test-runner configuration
+    { code: `const env = { PLAID_SECRET: 'golden-secret' };`, filename: '/repo/apps/web/playwright.config.ts' },
+    // A prefix, not a key
+    { code: `export const API_KEY_PREFIX = 'tcp_live_';` },
+  ],
+  invalid: [
+    // Seed data with a real-looking password outside tests
+    { code: `const user = { password: 'password123' };`, output: `const user = { password: process.env.PASSWORD };`, filename: '/repo/server/src/users.js', errors: [{ messageId: 'hardcodedSecret' }] },
+    // A generated-looking key in a test file is still reported
+    { code: `const apiKey = 'a8f5f167f44f4964e6c998dee827110c4d2b';`, output: `const apiKey = process.env.API_KEY;`, filename: '/repo/src/client.test.ts', errors: [{ messageId: 'hardcodedSecret' }] },
+    // A provider placeholder in application code marks where a real key goes
+    { code: `const accessToken = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';`, output: `const accessToken = process.env.ACCESS_TOKEN;`, errors: [{ messageId: 'hardcodedSecret' }] },
+    // A config file that is not a test runner's
+    { code: `const env = { PLAID_SECRET: 'golden-secret-42' };`, output: `const env = { PLAID_SECRET: process.env.PLAID_SECRET };`, filename: '/repo/apps/web/next.config.ts', errors: [{ messageId: 'hardcodedSecret' }] },
+  ],
+});

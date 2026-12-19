@@ -17,7 +17,7 @@ const MAX_DEPTH = 6;
 
 /** Function names that sanitize or escape HTML. */
 const SANITIZER_NAME =
-  /^(?:sanitize\w*|purify|xss|filterXSS|insane|escape\w*|htmlEscape|encode\w*|createHTML|stripTags|strip_tags|toSafeHtml|safeHtml)$/i;
+  /^(?:sanitize\w*|purify|xss|filterXSS|insane|escape\w*|htmlEscape|encode\w*|createHTML|stripTags|strip_tags|toSafeHtml|safeHtml|safe(?:Json|Html|Stringify|Serialize|Markup|Text)\w*)$/i;
 const SANITIZER_OBJECT = /^(?:DOMPurify|purify|sanitizer|xss|he|validator)$/i;
 
 /** Variable names that state the value was already made safe. */

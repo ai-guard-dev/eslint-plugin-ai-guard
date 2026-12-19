@@ -163,6 +163,20 @@ export function getTestCall(node: TSESTree.CallExpression): TestCall | null {
 
   const [titleArg, ...rest] = node.arguments;
   if (!titleArg) return null;
+  // node:test and Vitest options: test('t', { skip: 'reason' }, fn), { todo: true }
+  for (const arg of rest) {
+    if (arg.type !== AST_NODE_TYPES.ObjectExpression) continue;
+    for (const prop of arg.properties) {
+      if (prop.type !== AST_NODE_TYPES.Property || prop.computed || prop.key.type !== AST_NODE_TYPES.Identifier) continue;
+      const option = prop.key.name;
+      if (option !== 'skip' && option !== 'todo') continue;
+      const value = prop.value;
+      const enabled = value.type === AST_NODE_TYPES.Literal
+        ? value.value === true || (typeof value.value === 'string' && value.value !== '')
+        : value.type === AST_NODE_TYPES.TemplateLiteral;
+      if (enabled) modifiers.add(option);
+    }
+  }
   // Vitest allows an options object before the callback: test('t', { timeout }, fn)
   const callback = rest.find(isFunction) ?? null;
   if (kind === 'test' && !callback && !modifiers.has('todo') && rest.length === 0) {
