@@ -51,7 +51,7 @@ export const noCatchLogRethrow = createRule({
     schema: [],
     messages: {
       catchLogRethrow:
-        'This catch block only logs and rethrows the same error. AI tools frequently generate this noisy pattern without adding recovery. Either remove the catch block or add meaningful handling/context.',
+        'This catch block only logs and rethrows the same error. AI tools frequently generate this noisy pattern without adding recovery. Remove the try/catch and let the error propagate, or add context: `throw new Error("what failed", { cause: err })`.',
     },
   },
   defaultOptions: [],

@@ -223,4 +223,24 @@ describe('undeclared-import', () => {
     expect(found(lines('from typing import TYPE_CHECKING', 'if TYPE_CHECKING:', '    from mypy_boto3_s3 import S3Client'))).toEqual([]);
     expect(found(lines('import sys', 'if sys.platform == "win32":', '    import winshell'))).toEqual([]);
   });
+
+  // False positives found by running verify on djangoproject.com, netbox,
+  // full-stack-fastapi-template and openai/whisper.
+  const real = (declared: string[]) => (code: string): string[] =>
+    undeclaredImports(code, { local: new Set(['app']), declared: new Set(declared), manifests: ['requirements.txt'] }).map((i) => i.message.split('`')[1]);
+
+  it('maps import names that differ from the package name', () => {
+    const f = real(['django', 'django-money', 'social-auth-app-django', 'social-auth-core', 'djangorestframework-simplejwt']);
+    expect(f(lines('from djmoney.models.fields import MoneyField', 'from social_django.utils import psa', 'from social_core.backends.github import GithubOAuth2', 'from rest_framework_simplejwt.views import TokenObtainPairView'))).toEqual([]);
+  });
+
+  it('accepts modules a declared package installs as a required dependency', () => {
+    expect(real(['fastapi', 'sqlmodel', 'alembic'])(lines('from starlette.middleware.cors import CORSMiddleware', 'import sqlalchemy as sa', 'from pydantic import BaseModel'))).toEqual([]);
+    expect(real(['tiktoken', 'torch'])(lines('import regex as re'))).toEqual([]);
+    expect(real(['boto3'])(lines('from botocore.config import Config'))).toEqual([]);
+  });
+
+  it('still reports a module when the package that would provide it is not declared', () => {
+    expect(real(['django'])(lines('from botocore.config import Config', 'from starlette.requests import Request'))).toEqual(['botocore', 'starlette']);
+  });
 });

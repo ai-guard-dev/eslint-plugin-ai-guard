@@ -19,6 +19,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { PKG_VERSION } from '../version.js';
+import { isJsonObject, parseJsonObject } from '../json.js';
 
 export interface RegistryEndpoints {
   registry: string;
@@ -264,12 +265,20 @@ export class RegistryClient {
     return res;
   }
 
+  /**
+   * The response body, which must be a JSON object. Every caller's `T` has
+   * only optional fields and checks each field it reads, so a body of the
+   * wrong shape degrades to "no data" instead of a crash.
+   */
   protected async json<T>(res: Response): Promise<T> {
+    let body: unknown;
     try {
-      return (await res.json()) as T;
+      body = await res.json();
     } catch {
       throw new RegistryError('BAD_RESPONSE', 'The registry returned invalid JSON');
     }
+    if (!isJsonObject(body)) throw new RegistryError('BAD_RESPONSE', 'The registry returned JSON that is not an object');
+    return body as T;
   }
 
   private cacheFile(key: string): string | null {
@@ -283,8 +292,9 @@ export class RegistryClient {
     const file = this.cacheFile(key);
     if (!file) return undefined;
     try {
-      const entry = JSON.parse(fs.readFileSync(file, 'utf8')) as { expires: number; value: T };
-      if (typeof entry.expires === 'number' && entry.expires > this.now()) return entry.value;
+      // Written by store() below; a corrupt or foreign file is ignored.
+      const entry = parseJsonObject(fs.readFileSync(file, 'utf8'));
+      if (entry && typeof entry.expires === 'number' && entry.expires > this.now() && 'value' in entry) return entry.value as T;
     } catch { /* missing or unreadable */ }
     return undefined;
   }

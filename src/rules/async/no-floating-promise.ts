@@ -254,6 +254,171 @@ function isKnownPromiseFactoryCall(node: TSESTree.CallExpression): boolean {
   return false;
 }
 
+// ─── Well-known async SDKs ──────────────────────────────────────────────────
+// Without type information the rule cannot see that `prisma.user.create()`
+// returns a promise. These clients are recognised by name (`prisma`, `stripe`,
+// `this.openai`) or by their construction (`const db = new PrismaClient()`),
+// and only their async method names count, so other objects are unaffected.
+
+interface SdkSpec {
+  /** Method names that return a promise. */
+  methods: ReadonlySet<string>;
+  /** Fewest property accesses between the client and the method (`prisma.user.create` = 2). */
+  minDepth: number;
+  /** Methods called directly on the client (`prisma.$transaction`). */
+  direct?: ReadonlySet<string>;
+}
+
+const PRISMA: SdkSpec = {
+  methods: new Set([
+    'findMany', 'findUnique', 'findUniqueOrThrow', 'findFirst', 'findFirstOrThrow', 'create', 'createMany',
+    'createManyAndReturn', 'update', 'updateMany', 'upsert', 'delete', 'deleteMany', 'count', 'aggregate', 'groupBy',
+  ]),
+  minDepth: 2,
+  direct: new Set(['$transaction', '$executeRaw', '$executeRawUnsafe', '$queryRaw', '$queryRawUnsafe', '$connect', '$disconnect']),
+};
+const AXIOS: SdkSpec = {
+  methods: new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'request', 'postForm', 'putForm', 'patchForm']),
+  minDepth: 1,
+};
+const STRIPE: SdkSpec = {
+  methods: new Set(['create', 'retrieve', 'update', 'list', 'del', 'cancel', 'confirm', 'capture', 'search', 'pay', 'finalizeInvoice', 'sendInvoice', 'attach', 'detach', 'createLoginLink', 'constructEventAsync']),
+  minDepth: 2,
+};
+const OPENAI: SdkSpec = {
+  methods: new Set(['create', 'retrieve', 'list', 'del', 'delete', 'update', 'cancel', 'generate', 'edit', 'parse', 'createVariation']),
+  minDepth: 2,
+};
+const ANTHROPIC: SdkSpec = {
+  methods: new Set(['create', 'countTokens', 'retrieve', 'list', 'delete', 'cancel', 'parse', 'results']),
+  minDepth: 2,
+};
+
+/** Client names that by convention hold one of these SDKs. */
+const SDK_BY_NAME: ReadonlyMap<string, SdkSpec> = new Map([
+  ['prisma', PRISMA],
+  ['axios', AXIOS],
+  ['stripe', STRIPE],
+  ['openai', OPENAI],
+  ['anthropic', ANTHROPIC],
+]);
+
+/** `new X()` that creates one of these clients. */
+const SDK_BY_CLASS: ReadonlyMap<string, SdkSpec> = new Map([
+  ['PrismaClient', PRISMA],
+  ['Stripe', STRIPE],
+  ['OpenAI', OPENAI],
+  ['AzureOpenAI', OPENAI],
+  ['Anthropic', ANTHROPIC],
+  ['AnthropicBedrock', ANTHROPIC],
+  ['AnthropicVertex', ANTHROPIC],
+]);
+
+/** Modules whose every exported function returns a promise. */
+const PROMISE_MODULES = new Set(['fs/promises', 'node:fs/promises', 'timers/promises', 'node:timers/promises', 'dns/promises', 'node:dns/promises', 'stream/promises', 'node:stream/promises', 'readline/promises', 'node:readline/promises']);
+
+interface DefLike { type?: string; node?: TSESTree.Node & { parent?: TSESTree.Node } }
+
+/** The definition of `name` visible at `node`, if any. */
+function findDefs(node: TSESTree.Node, name: string, context: Ctx): DefLike[] | null {
+  let scope = context.sourceCode.getScope(node) as unknown as ScopeLike | null;
+  while (scope) {
+    const variable = findVariableInScope(scope, name);
+    if (variable) return (variable.defs ?? []) as DefLike[];
+    scope = scope.upper;
+  }
+  return null;
+}
+
+/** Module an identifier is imported from, or null. */
+function importSource(defs: DefLike[] | null): string | null {
+  const def = defs?.find((d) => d.type === 'ImportBinding');
+  const decl = def?.node?.parent;
+  return decl?.type === AST_NODE_TYPES.ImportDeclaration ? String(decl.source.value) : null;
+}
+
+/** The SDK a client expression (`prisma`, `this.stripe`, `db` from `new PrismaClient()`) refers to. */
+function sdkForClient(client: TSESTree.Node, context: Ctx): SdkSpec | null {
+  const node = unwrap(client);
+  if (
+    node.type === AST_NODE_TYPES.MemberExpression &&
+    !node.computed &&
+    node.object.type === AST_NODE_TYPES.ThisExpression &&
+    node.property.type === AST_NODE_TYPES.Identifier
+  ) {
+    return SDK_BY_NAME.get(node.property.name) ?? null;
+  }
+  if (node.type !== AST_NODE_TYPES.Identifier) return null;
+  const defs = findDefs(node, node.name, context);
+  // A parameter or catch binding named `prisma` could be anything; only trust
+  // the name for imports, module variables and unresolved globals.
+  if (defs?.some((d) => d.type === 'Parameter' || d.type === 'CatchClause')) return null;
+  const declarator = defs?.find((d) => d.type === 'Variable')?.node;
+  if (declarator?.type === AST_NODE_TYPES.VariableDeclarator && declarator.init) {
+    const init = unwrap(declarator.init);
+    if (init.type === AST_NODE_TYPES.NewExpression && init.callee.type === AST_NODE_TYPES.Identifier) {
+      const byClass = SDK_BY_CLASS.get(init.callee.name);
+      if (byClass) return byClass;
+    }
+    // const api = axios.create({ baseURL })
+    if (
+      init.type === AST_NODE_TYPES.CallExpression &&
+      init.callee.type === AST_NODE_TYPES.MemberExpression &&
+      init.callee.object.type === AST_NODE_TYPES.Identifier &&
+      init.callee.object.name === 'axios' &&
+      init.callee.property.type === AST_NODE_TYPES.Identifier &&
+      init.callee.property.name === 'create'
+    ) {
+      return AXIOS;
+    }
+  }
+  return SDK_BY_NAME.get(node.name) ?? null;
+}
+
+/**
+ * A call into a well-known async SDK: `prisma.user.create()`,
+ * `axios.get()`, `stripe.customers.create()`, `openai.chat.completions.create()`,
+ * `anthropic.messages.create()`, or any function from `fs/promises`.
+ */
+function isKnownSdkAsyncCall(node: TSESTree.CallExpression, context: Ctx): boolean {
+  const callee = unwrap(node.callee);
+
+  // axios(config) / a function imported from fs/promises
+  if (callee.type === AST_NODE_TYPES.Identifier) {
+    const defs = findDefs(callee, callee.name, context);
+    const source = importSource(defs);
+    if (source !== null && PROMISE_MODULES.has(source)) return true;
+    return source === 'axios';
+  }
+
+  if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.computed) return false;
+  if (callee.property.type !== AST_NODE_TYPES.Identifier) return false;
+  const method = callee.property.name;
+
+  // Walk to the client: prisma.user.create → client `prisma`, depth 2
+  let client: TSESTree.Node = unwrap(callee.object);
+  let depth = 1;
+  while (
+    client.type === AST_NODE_TYPES.MemberExpression &&
+    !client.computed &&
+    client.object.type !== AST_NODE_TYPES.ThisExpression
+  ) {
+    client = unwrap(client.object);
+    depth++;
+  }
+
+  // fsp.writeFile(...) where fsp is imported from fs/promises
+  if (depth === 1 && client.type === AST_NODE_TYPES.Identifier) {
+    const source = importSource(findDefs(client, client.name, context));
+    if (source !== null && PROMISE_MODULES.has(source)) return true;
+  }
+
+  const sdk = sdkForClient(client, context);
+  if (!sdk) return false;
+  if (depth === 1 && sdk.direct?.has(method)) return true;
+  return depth >= sdk.minDepth && sdk.methods.has(method);
+}
+
 function getParserServices(
   context: Readonly<Parameters<ReturnType<typeof createRule>['create']>[0]>,
 ): ParserServicesLike | null {
@@ -407,7 +572,7 @@ function promiseKind(expr: TSESTree.Node, context: Ctx): PromiseKind {
   const local = isLocallyAsyncCallee(node, context);
   const info = local.isAsync ? local : thisMethodAsyncInfo(node);
   if (info.isAsync) return info.hasInternalErrorHandling ? 'self-handled' : 'promise';
-  if (isKnownPromiseFactoryCall(node) || isPromiseLikeByTypeInfo(node, context)) return 'promise';
+  if (isKnownPromiseFactoryCall(node) || isKnownSdkAsyncCall(node, context) || isPromiseLikeByTypeInfo(node, context)) return 'promise';
   return 'unknown';
 }
 

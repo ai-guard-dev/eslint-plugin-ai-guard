@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- `require-auth-middleware` checks three more frameworks. **Next.js App Router:** a `POST`, `PUT`, `PATCH` or `DELETE` export in `app/**/route.ts` with no auth lookup (`auth()`, `getServerSession`, `currentUser`, `getUser`…), auth helper, auth wrapper or `Authorization` header read; skipped when the project has a `middleware.ts` or `proxy.ts`, whose matcher may protect it. **Hono:** routers created with `new Hono()` under any name, `app.use('/admin/*', jwt(…))` prefixes, and handlers reading `c.get('jwtPayload')` or `c.var.user`. **tRPC:** `publicProcedure….mutation(…)` whose resolver never reads the session, unless the name is a public action (login, signup, contact…).
+- `require-authz-check` reads Hono's `c.req.param('id')` and `c.get('user')`, follows the user through variables (`const user = req.user`, `const { user_id } = getSession(…)`), and accepts queries scoped to the user (`findOne({ _id: req.params.id, owner: req.user._id })`, `service(env, userId).delete(id)`). It now also sees ids destructured from `req.params` (`const { id } = req.params`), and ignores an id that is only echoed back and never loaded.
+- `no-floating-promise` knows common async SDKs without type information: Prisma, axios (and `axios.create()` instances), Stripe, OpenAI, Anthropic, and every function from `fs/promises`, `timers/promises` and the other Node promise modules. Only their async method names count, and a parameter named `prisma` is not trusted.
+- `no-stale-api` covers 30 more removed APIs (25 → 55): React 19 (`createFactory`, `react-dom/test-utils`, `renderToNodeStream`, `unstable_renderSubtreeIntoContainer`), Next.js (`next/head` under `app/`, `@next/font`), Express 5 (`req.acceptsCharset/Encoding/Language`), AI SDK 5 (`ai/react`, `toDataStreamResponse`), openai v3 methods, Mongoose 8 (`findOneAndRemove`, `findByIdAndRemove`), joi 16 (`Joi.validate`), discord.js 14 (`MessageEmbed` and the other builders) and Pinecone v1 (`PineconeClient`).
+- `configs['flat/with-typescript-eslint']` (and `with-typescript-eslint` for eslintrc) turns off `no-floating-promise`, `no-async-without-await` and `no-redundant-await` when typescript-eslint's type-aware rules already report them.
+
+### Changed
+- `no-hardcoded-secret` no longer changes code on `eslint --fix`. The `process.env` replacement is an editor suggestion, because the variable may not be set yet. It also scores values by entropy: repetitive values (`'abcabcabcabc'`, very few distinct characters) are not reported, and in test files a long value must look random to count as a generated key.
+- Messages that only said "consider" or "verify" now say what to do: `no-catch-log-rethrow`, `no-catch-without-use`, `no-await-in-loop`, `no-async-without-await`, `no-unsafe-deserialize`, `no-duplicate-logic-block`, `no-unknown-export` and `require-authz-check`. The CLI's fix hints for `no-redundant-await` (which described the wrong problem), `require-auth-middleware` and others are corrected too.
+- `ai-guard --help` groups the commands (Set up, Scan and verify, Reports and baselines, Maintenance) with one line each, its quick start uses `npx eslint-plugin-ai-guard` (a bare `npx ai-guard` fetches an unrelated package before AI Guard is installed), and it ends with a link for reporting false positives.
+- `init-hooks` gains `--local` (Claude Code: `.claude/settings.local.json`). `init-claude` is hidden from help and points to `init-hooks --agent claude`; it keeps working.
+- Minified files (`*.min.js`, `*.min.mjs`, `*.min.cjs`) are skipped by default, as `vendor/` is. `verify` linted a vendored `jquery.min.js` in djangoproject.com.
+- The CLI no longer casts parsed JSON to a type without checking it (`ai-guard run --path cli --strict` is clean): settings, caches, lock files and registry responses must be JSON objects.
+
+### Fixed — Python false positives found on real projects
+`ai-guard verify` was run over every file of djangoproject.com, netbox, full-stack-fastapi-template, openai/whisper and nanoGPT. All 17 `undeclared-import` disclosures were wrong; now there are none.
+- Import names that differ from the package name: `djmoney` (django-money), `social_django` (social-auth-app-django), `rest_framework_simplejwt`, `oauth2_provider` and others.
+- Modules a declared package installs as a required dependency: `starlette` with fastapi, `sqlalchemy` with sqlmodel or alembic, `regex` with tiktoken, `botocore` with boto3; the table covers 48 popular packages.
+
 ### Fixed — false positives found by the 1.4.11 benchmark
 The [1.4.11 benchmark](./docs/benchmarks.md) ran the `recommended` preset over 25 public AI-assisted applications (23 in the 1.4.11 run; see below) and reviewed a sample of the findings by hand. These fixes come from that review.
 - `no-async-without-await` no longer reports functions whose caller needs a promise: callbacks passed to a call (`vi.fn(async () => 1)`), object-literal properties that implement a Promise-returning interface, and functions that `throw` so they reject. It was 60% of all findings in the benchmark, and none of the 10 sampled were right.

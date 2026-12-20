@@ -17,7 +17,7 @@ export const noCatchWithoutUse = createRule({
     schema: [],
     messages: {
       unusedCatchParam:
-        'Catch parameter `{{name}}` is never used. AI-generated catch blocks often include an unused error variable that hides missing error handling. Use it, remove it, or add explicit intent.',
+        'Catch parameter `{{name}}` is never used. AI-generated catch blocks often include an unused error variable that hides missing error handling. Log or rethrow it; if ignoring the error is deliberate, write `catch {` (or name it `_{{name}}`) and add a comment saying why.',
     },
   },
   defaultOptions: [],

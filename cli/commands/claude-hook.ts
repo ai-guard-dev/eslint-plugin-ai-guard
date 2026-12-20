@@ -50,6 +50,7 @@ import { verifyChange, type VerifyFinding, type VerifyReport } from '../utils/ve
 import { guardInstallCommand, type InstallGuardOptions } from '../utils/deps/install-guard.js';
 import type { IntegrityFinding, IntegrityReport } from '../utils/integrity/types.js';
 import { isAgentName, normalizeHookInput, translateHookOutput, AGENTS, type AgentName, type EngineInput, type EngineOutput } from '../utils/hooks/agents.js';
+import { parseJsonObject } from '../utils/json.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -259,9 +260,9 @@ function stateFile(stateDir: string, sessionId: string, repoRoot: string): strin
 function loadState(file: string | null): SessionState | null {
   if (!file) return null;
   try {
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) as SessionState;
+    const parsed = parseJsonObject(fs.readFileSync(file, 'utf-8'));
     if (parsed && parsed.version === 1 && Array.isArray(parsed.blockedSets) && Array.isArray(parsed.shownAdvisories)
-      && typeof parsed.baseLabel === 'string') return parsed;
+      && typeof parsed.baseLabel === 'string') return parsed as unknown as SessionState;
   } catch { /* missing or corrupt: start fresh */ }
   return null;
 }
@@ -685,7 +686,7 @@ export async function runAgentHook(agent: AgentName, rawPayload: string, opts: H
 
 export function registerClaudeHookCommand(program: Command): void {
   program
-    .command('claude-hook')
+    .command('claude-hook', { hidden: true })
     .alias('hook')
     .description('Internal: Claude Code hook entry point (SessionStart, PostToolUse, Stop, PreToolUse:Bash — reads JSON from stdin)')
     .option('--file <path>', 'Override: lint this file and print findings as text (for debugging)')

@@ -267,20 +267,20 @@ export const ISSUE_ASYNC_RISK_TYPE: Record<string, string> = {
 
 export const ISSUE_REMEDIATION: Record<string, string> = {
   'ai-guard/no-floating-promise':    'Add `await` before the call, assign to a variable, or add `.catch()` to handle rejection.',
-  'ai-guard/no-await-in-loop':       'Collect promises in an array and use `await Promise.all(...)` outside the loop.',
+  'ai-guard/no-await-in-loop':       'If the iterations are independent, collect the promises and `await Promise.all(...)` after the loop; if order matters, keep it and say why in a comment.',
   'ai-guard/no-async-without-await': 'Remove `async` if no async operations are needed, or add an `await` expression.',
   'ai-guard/no-async-array-callback':'Use `Promise.all(array.map(async item => ...))` to ensure all async callbacks are awaited.',
-  'ai-guard/no-redundant-await':     'Remove the `await` \u2014 the value is already resolved.',
+  'ai-guard/no-redundant-await':     'Return the promise directly (`return fetchUser()`) unless the `await` is inside a try/catch that must see the rejection.',
   'ai-guard/no-empty-catch':         'Add error handling in the catch block, or at minimum log the error.',
   'ai-guard/no-broad-exception':     'Catch specific error types or re-throw after handling.',
   'ai-guard/no-catch-log-rethrow':   'Either log the error OR rethrow it \u2014 doing both duplicates the error in logs.',
-  'ai-guard/no-catch-without-use':   'Use the caught error variable or rename to `_` to signal intentional suppression.',
-  'ai-guard/no-hardcoded-secret':    'Move credentials to environment variables: `process.env.SECRET_KEY`.',
+  'ai-guard/no-catch-without-use':   'Log or rethrow the error; if ignoring it is deliberate, use `catch {` or an `_`-prefixed name and add a comment saying why.',
+  'ai-guard/no-hardcoded-secret':    'Move the credential to an environment variable (`process.env.SECRET_KEY`), set it in .env and your secrets manager, and rotate the key if it was committed.',
   'ai-guard/no-eval-dynamic':        'Avoid eval and Function constructors. Use safer alternatives like JSON.parse.',
   'ai-guard/no-sql-string-concat':   'Use parameterized queries or an ORM to prevent SQL injection.',
-  'ai-guard/no-unsafe-deserialize':  'Validate input with a schema library (zod, joi, yup) before parsing.',
-  'ai-guard/require-auth-middleware':'Add an authentication middleware before the route handler.',
-  'ai-guard/require-authz-check':    'Verify the requesting user has permission to access this resource.',
+  'ai-guard/no-unsafe-deserialize':  'Validate the parsed value with a schema before using it: `Schema.parse(JSON.parse(raw))` (zod, valibot, ajv, joi).',
+  'ai-guard/require-auth-middleware':'Add auth middleware before the handler (Express/Fastify/Hono), call your auth helper first in a Next.js route handler (`await auth()`), or use `protectedProcedure` in tRPC.',
+  'ai-guard/require-authz-check':    'Compare the resource owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return 403`), or add role middleware.',
   'ai-guard/no-console-in-handler':  'Replace console.log with a structured logger (pino, winston, etc.).',
   'ai-guard/no-duplicate-logic-block':'Extract the duplicated logic into a shared function.',
   'ai-guard/no-dead-branch':         'Remove the unreachable branch or fix the condition.',
@@ -426,6 +426,10 @@ export const DEFAULT_IGNORE_PATTERNS = [
   '**/generated/**',
   '**/__generated__/**',
   '**/vendor/**',
+  // Minified bundles (vendored jQuery, CDN copies): not source anyone reviews
+  '**/*.min.js',
+  '**/*.min.mjs',
+  '**/*.min.cjs',
   // Test outputs
   '**/test-results/**',
   '**/playwright-report/**',
@@ -439,6 +443,8 @@ export function isDefaultIgnored(relPath: string): boolean {
   const normalized = '/' + relPath.replace(/\\/g, '/') + '/';
   return DEFAULT_IGNORE_PATTERNS.some((pattern) => {
     const segment = pattern.replace(/^\*\*\//, '').replace(/\/\*\*$/, '');
+    // File-name patterns: **/*.min.js
+    if (segment.startsWith('*.')) return normalized.slice(0, -1).endsWith(segment.slice(1));
     return segment === '.pnp.*' ? normalized.split('/').some((p) => p.startsWith('.pnp.')) : normalized.includes('/' + segment + '/');
   });
 }

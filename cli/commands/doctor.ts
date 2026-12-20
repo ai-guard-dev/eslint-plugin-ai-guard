@@ -4,6 +4,7 @@ import path from 'path';
 import { detect, isFlat, isLegacy, requiresFlatConfig } from '../utils/detector.js';
 import { log } from '../utils/logger.js';
 import { readConfig } from '../utils/config-manager.js';
+import { parseJsonObject, stringField } from '../utils/json.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -240,10 +241,8 @@ export function registerDoctorCommand(program: Command): void {
           const { createRequire } = await import('module');
           const req = createRequire(path.join(cwd, 'package.json'));
           const pkgPath = req.resolve('@typescript-eslint/utils/package.json');
-          const pkg = JSON.parse(
-            (await import('fs')).readFileSync(pkgPath, 'utf-8'),
-          ) as { version?: string };
-          utilsVersion = pkg.version ?? null;
+          const pkg = parseJsonObject((await import('fs')).readFileSync(pkgPath, 'utf-8'));
+          utilsVersion = stringField(pkg, 'version') ?? null;
           utilsOk = true;
         } catch {
           // Not found

@@ -42,7 +42,93 @@ const EXTRA_IMPORT_NAMES: Readonly<Record<string, string[]>> = {
   psycopg: ['psycopg', 'psycopg-binary'],
   markdown_it: ['markdown-it-py'],
   google: [],
+  // Found by running verify on real projects (djangoproject.com, netbox).
+  djmoney: ['django-money'],
+  social_django: ['social-auth-app-django'],
+  social_core: ['social-auth-core'],
+  rest_framework_simplejwt: ['djangorestframework-simplejwt'],
+  rest_framework_nested: ['drf-nested-routers'],
+  oauth2_provider: ['django-oauth-toolkit'],
+  knox: ['django-rest-knox'],
+  phonenumber_field: ['django-phonenumber-field'],
+  dj_database_url: ['dj-database-url'],
+  django_rq: ['django-rq'],
+  opengl: ['pyopengl'],
+  jose: ['python-jose'],
+  pydantic_settings: ['pydantic-settings'],
+  google_auth_oauthlib: ['google-auth-oauthlib'],
+  googleapiclient: ['google-api-python-client'],
+  sentry_sdk: ['sentry-sdk'],
 };
+
+/**
+ * Modules a popular project installs as required dependencies. Importing them
+ * works wherever the declared project is installed, and frameworks tell you
+ * to (FastAPI documents `from starlette... import`, every Alembic migration
+ * starts with `import sqlalchemy as sa`). Only required dependencies are
+ * listed, never extras, so the module is always present.
+ */
+const PROVIDED_BY: Readonly<Record<string, readonly string[]>> = {
+  fastapi: ['starlette', 'pydantic', 'pydantic_core', 'typing_extensions', 'annotated_types'],
+  sqlmodel: ['sqlalchemy', 'pydantic', 'pydantic_core'],
+  alembic: ['sqlalchemy', 'mako'],
+  'flask-sqlalchemy': ['sqlalchemy', 'flask'],
+  'flask-login': ['flask', 'werkzeug'],
+  flask: ['werkzeug', 'jinja2', 'itsdangerous', 'click', 'markupsafe', 'blinker'],
+  django: ['asgiref', 'sqlparse'],
+  channels: ['asgiref', 'django'],
+  djangorestframework: ['django'],
+  'djangorestframework-simplejwt': ['jwt', 'django', 'rest_framework'],
+  'social-auth-app-django': ['social_core'],
+  pydantic: ['pydantic_core', 'typing_extensions', 'annotated_types'],
+  requests: ['urllib3', 'idna', 'certifi', 'charset_normalizer'],
+  httpx: ['httpcore', 'anyio', 'idna', 'certifi'],
+  aiohttp: ['multidict', 'yarl', 'aiosignal', 'frozenlist', 'attr'],
+  boto3: ['botocore', 's3transfer', 'jmespath'],
+  celery: ['kombu', 'billiard', 'vine', 'click'],
+  uvicorn: ['h11', 'click'],
+  typer: ['click', 'rich'],
+  rich: ['pygments', 'markdown_it'],
+  jinja2: ['markupsafe'],
+  'python-jose': ['ecdsa', 'rsa', 'pyasn1'],
+  openai: ['httpx', 'pydantic', 'anyio', 'distro', 'jiter', 'typing_extensions'],
+  anthropic: ['httpx', 'pydantic', 'anyio', 'distro', 'jiter', 'typing_extensions'],
+  langchain: ['langchain_core', 'langchain_text_splitters', 'langsmith', 'pydantic'],
+  'langchain-openai': ['langchain_core', 'openai', 'tiktoken'],
+  tiktoken: ['regex', 'requests'],
+  transformers: ['huggingface_hub', 'tokenizers', 'safetensors', 'numpy', 'regex', 'tqdm', 'requests', 'yaml', 'packaging', 'filelock'],
+  torch: ['typing_extensions', 'filelock', 'sympy', 'networkx', 'jinja2', 'fsspec'],
+  torchvision: ['torch', 'numpy', 'PIL'],
+  pandas: ['numpy', 'dateutil', 'pytz'],
+  'scikit-learn': ['numpy', 'scipy', 'joblib', 'threadpoolctl'],
+  scipy: ['numpy'],
+  matplotlib: ['numpy', 'PIL', 'pyparsing', 'dateutil', 'cycler', 'kiwisolver', 'packaging', 'fontTools'],
+  seaborn: ['numpy', 'pandas', 'matplotlib'],
+  'opencv-python': ['numpy'],
+  'opencv-python-headless': ['numpy'],
+  numba: ['numpy', 'llvmlite'],
+  nltk: ['click', 'joblib', 'regex', 'tqdm'],
+  'sentence-transformers': ['transformers', 'torch', 'huggingface_hub', 'numpy', 'scipy', 'sklearn', 'tqdm', 'PIL'],
+  'openai-whisper': ['torch', 'numpy', 'tiktoken', 'tqdm', 'numba', 'more_itertools'],
+  pytest: ['pluggy', 'iniconfig', 'packaging'],
+  scrapy: ['twisted', 'lxml', 'parsel', 'w3lib', 'itemadapter'],
+  selenium: ['urllib3', 'trio', 'websocket'],
+  playwright: ['greenlet', 'pyee'],
+  'sentry-sdk': ['urllib3', 'certifi'],
+  gradio: ['numpy', 'pandas', 'PIL', 'fastapi', 'httpx', 'huggingface_hub', 'uvicorn', 'pydantic', 'yaml'],
+  streamlit: ['numpy', 'pandas', 'PIL', 'requests', 'altair', 'pyarrow', 'packaging'],
+};
+
+/** Module (lowercase) → normalized projects that install it. */
+const PROVIDERS_OF: ReadonlyMap<string, string[]> = (() => {
+  const map = new Map<string, string[]>();
+  for (const [project, modules] of Object.entries(PROVIDED_BY)) {
+    // Same normalization as `normalize` below (not yet initialized while this runs).
+    const p = project.toLowerCase().replace(/[-_.]+/g, '-');
+    for (const m of modules) map.set(m.toLowerCase(), [...(map.get(m.toLowerCase()) ?? []), p]);
+  }
+  return map;
+})();
 
 /** Namespace packages shared by many projects: the project cannot be told from the import. */
 const NAMESPACES = new Set(['google', 'azure', 'zope', 'jaraco', 'backports', 'sphinxcontrib', 'ruamel', 'opentelemetry']);
@@ -117,7 +203,8 @@ function isDeclared(module: string, project: PythonProject): boolean {
   }
   // psycopg2 → psycopg2-binary, grpc → grpcio, pdfminer → pdfminer-six
   if (n.length >= 4) for (const d of project.declared) if (d.startsWith(n)) return true;
-  return false;
+  // starlette with fastapi declared, sqlalchemy with sqlmodel or alembic, regex with tiktoken
+  return (PROVIDERS_OF.get(lower) ?? []).some((p) => project.declared.has(p));
 }
 
 /** Enclosing headers make an import optional or platform-specific: try/except ImportError, if TYPE_CHECKING, version checks. */

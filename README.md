@@ -140,7 +140,7 @@ AI Guard includes **33 deterministic rules** divided into four specialized categ
 
 | Rule | Recommended | What It Catches | Fixable? |
 | :--- | :---: | :--- | :---: |
-| [`no-hardcoded-secret`](./docs/rules/no-hardcoded-secret.md) | **`error`** | API keys, bearer tokens, passwords, and private keys committed directly in source code. | **Yes** (`process.env.*`) |
+| [`no-hardcoded-secret`](./docs/rules/no-hardcoded-secret.md) | **`error`** | API keys, bearer tokens, passwords, and private keys committed directly in source code. | Suggestion (`process.env.*`) |
 | [`no-eval-dynamic`](./docs/rules/no-eval-dynamic.md) | **`error`** | `eval()`, `new Function()`, and `setTimeout`/`setInterval` with dynamic/non-literal string expressions. | No |
 | [`no-sql-string-concat`](./docs/rules/no-sql-string-concat.md) | `warn` | SQL queries constructed by string concatenation or raw template literals — SQL injection risks. | No |
 | [`no-unsafe-deserialize`](./docs/rules/no-unsafe-deserialize.md) | `warn` | Unchecked `JSON.parse()` called directly on HTTP request inputs (`req.body`, `req.query`, `req.params`). | No |
@@ -319,6 +319,27 @@ module.exports = {
 > [!NOTE]
 > 2.0 will make the plain preset names (`recommended`, `strict`, `security`, `agent`) flat configs. To be ready, `.eslintrc` files can already use the aliases `plugin:ai-guard/legacy-recommended` (and `legacy-strict`, `legacy-security`, `legacy-agent`), which keep working after that upgrade. ESLint 10 no longer reads `.eslintrc` files at all.
 
+### 3. With typescript-eslint's type-aware rules
+
+If you also run typescript-eslint with type information (`recommendedTypeChecked` and similar), three AI Guard rules report the same lines as a type-aware rule. Add the companion config after the AI Guard preset to turn them off:
+
+```javascript
+// eslint.config.mjs
+export default [
+  ...tseslint.configs.recommendedTypeChecked,
+  aiGuard.configs['flat/recommended'],
+  aiGuard.configs['flat/with-typescript-eslint'],
+];
+```
+
+| Turned off | Covered by |
+| :--- | :--- |
+| `ai-guard/no-floating-promise` | `@typescript-eslint/no-floating-promises` |
+| `ai-guard/no-async-without-await` | `@typescript-eslint/require-await` |
+| `ai-guard/no-redundant-await` | `@typescript-eslint/return-await` |
+
+In `.eslintrc`, add `'plugin:ai-guard/with-typescript-eslint'` after the preset in `extends`.
+
 ---
 
 ## CLI Reference
@@ -438,14 +459,14 @@ Using Cursor or Codex too? `npx ai-guard init-hooks` sets up every agent the pro
 
 Two ways to use it with Claude Code. Pick one:
 
-- **In a project (recommended):** `npm install --save-dev eslint-plugin-ai-guard`, then `npx ai-guard init-claude`. This writes the hooks into the project's `.claude/settings.json`, so everyone on the project gets them.
+- **In a project (recommended):** `npm install --save-dev eslint-plugin-ai-guard`, then `npx ai-guard init-hooks --agent claude`. This writes the hooks into the project's `.claude/settings.json`, so everyone on the project gets them.
 - **As a Claude Code plugin** (adds the MCP tools and the `/ai-guard:verify-changes` skill, and works in projects without AI Guard installed): `claude plugin marketplace add ai-guard-dev/eslint-plugin-ai-guard`, then `claude plugin install ai-guard@ai-guard-plugins`.
 
 AI Guard integrates directly with [Claude Code](https://code.claude.com/docs/en/hooks) through hooks:
 
 ```bash
 # One-command setup
-npx ai-guard init-claude
+npx ai-guard init-hooks --agent claude
 ```
 
 - **PostToolUse** — after each edit, findings from the `agent` preset and newly weakened checks in the edited file are sent back to Claude (`decision: "block"` + `reason`, per the hooks protocol). Earlier versions printed plain stdout, which Claude Code does not show to Claude.
@@ -454,10 +475,10 @@ npx ai-guard init-claude
 
 ```bash
 # Preview before applying
-npx ai-guard init-claude --dry-run
+npx ai-guard init-hooks --agent claude --dry-run
 
 # Use per-machine settings (gitignored)
-npx ai-guard init-claude --local
+npx ai-guard init-hooks --agent claude --local
 ```
 
 **Agent preset rules (8):** `no-hardcoded-secret`, `no-eval-dynamic`, `no-empty-catch`, `no-sql-string-concat`, `no-floating-promise`, `no-client-exposed-secret`, `no-invisible-unicode`, `no-undeclared-import`
@@ -603,7 +624,7 @@ const client = new PaymentGateway({
   apiKey: 'sk-prod-983427598273498273948273',
 });
 
-// ✅ GOOD: Read from environment variable (Autofixable!)
+// ✅ GOOD: Read from environment variable (offered as an editor suggestion)
 const client = new PaymentGateway({
   apiKey: process.env.API_KEY,
 });
@@ -668,7 +689,7 @@ npx eslint . --fix
 
 | Rule | Automatic Fix Behavior |
 | :--- | :--- |
-| `no-hardcoded-secret` | Replaces hardcoded string literal with `process.env.VARIABLE_NAME` |
+| `no-hardcoded-secret` | None. Editors offer `process.env.VARIABLE_NAME` as a suggestion; `--fix` never applies it, because the variable may not be set yet |
 
 `no-await-in-loop` offers `await Promise.all(...)` as an editor suggestion only: running iterations in parallel changes their order and concurrency, so `--fix` never applies it.
 

@@ -23,6 +23,7 @@ import path from 'path';
 import { log } from '../utils/logger.js';
 import { AGENTS, CURSOR_SHELL_MATCHER, isAgentName, type AgentName } from '../utils/hooks/agents.js';
 import { mergeAiGuardHook, readClaudeSettings, writeClaudeSettings } from './init-claude.js';
+import { isJsonObject } from '../utils/json.js';
 
 export interface AgentHookOptions {
   /** Session start + finish gate. Default true. */
@@ -31,6 +32,8 @@ export interface AgentHookOptions {
   bashGuard?: boolean;
   /** Check npm packages before installs (network). Default false. */
   checkInstalls?: boolean;
+  /** Claude Code: write .claude/settings.local.json (not committed) instead of settings.json. */
+  local?: boolean;
 }
 
 /** The fast hook entry point, relative to the project root. */
@@ -66,7 +69,7 @@ export interface MergeResult<T> {
 }
 
 export function mergeCursorHooks(existing: CursorHooksFile, opts: AgentHookOptions = {}): MergeResult<CursorHooksFile> {
-  const config: CursorHooksFile = JSON.parse(JSON.stringify(existing)) as CursorHooksFile;
+  const config: CursorHooksFile = structuredClone(existing);
   config.version ??= 1;
   config.hooks ??= {};
   const hooks = config.hooks;
@@ -117,7 +120,7 @@ export interface CodexHooksFile {
 }
 
 export function mergeCodexHooks(existing: CodexHooksFile, opts: AgentHookOptions = {}): MergeResult<CodexHooksFile> {
-  const config: CodexHooksFile = JSON.parse(JSON.stringify(existing)) as CodexHooksFile;
+  const config: CodexHooksFile = structuredClone(existing);
   config.hooks ??= {};
   const hooks = config.hooks;
   const command = hookCommand('codex', opts);
@@ -172,11 +175,15 @@ function readJson<T>(file: string): T | null {
   if (!fs.existsSync(file)) return null;
   const text = fs.readFileSync(file, 'utf8').trim();
   if (text === '') return {} as T;
+  let parsed: unknown;
   try {
-    return JSON.parse(text) as T;
+    parsed = JSON.parse(text);
   } catch (error) {
     throw new Error(`Cannot parse ${file}: ${error instanceof Error ? error.message : String(error)}. Fix it or remove it, then run init-hooks again.`);
   }
+  if (!isJsonObject(parsed)) throw new Error(`${file} must contain a JSON object. Fix it or remove it, then run init-hooks again.`);
+  // Hook config files are open-ended objects; the merge functions check each field they touch.
+  return parsed as T;
 }
 
 function writeJson(file: string, value: unknown): void {
@@ -194,7 +201,7 @@ export interface AgentPlan {
 
 export function planFor(agent: AgentName, cwd: string, opts: AgentHookOptions): AgentPlan {
   if (agent === 'claude') {
-    const file = path.join(cwd, '.claude', 'settings.json');
+    const file = path.join(cwd, '.claude', opts.local === true ? 'settings.local.json' : 'settings.json');
     const { settings, changed, added } = mergeAiGuardHook(readClaudeSettings(file) ?? {}, opts);
     return { agent, file, changed, added, write: () => writeClaudeSettings(file, settings) };
   }
@@ -217,7 +224,8 @@ export function registerInitHooksCommand(program: Command): void {
     .option('--check-installs', 'Also check npm and PyPI packages before install commands run (uses the npm registry and PyPI)')
     .option('--no-stop-hook', 'Skip the session-start snapshot and the finish gate')
     .option('--no-bash-guard', 'Skip the guard on `git commit --no-verify` / `HUSKY=0`')
-    .action((opts: { agent?: string; dryRun?: boolean; checkInstalls?: boolean; stopHook?: boolean; bashGuard?: boolean }) => {
+    .option('--local', 'Claude Code: write .claude/settings.local.json (not committed) instead of settings.json')
+    .action((opts: { agent?: string; dryRun?: boolean; checkInstalls?: boolean; stopHook?: boolean; bashGuard?: boolean; local?: boolean }) => {
       const cwd = process.cwd();
       log.banner('AI GUARD × AGENT HOOKS');
 
@@ -243,7 +251,7 @@ export function registerInitHooksCommand(program: Command): void {
         return;
       }
 
-      const hookOpts: AgentHookOptions = { stopHook: opts.stopHook !== false, bashGuard: opts.bashGuard !== false, checkInstalls: opts.checkInstalls === true };
+      const hookOpts: AgentHookOptions = { stopHook: opts.stopHook !== false, bashGuard: opts.bashGuard !== false, checkInstalls: opts.checkInstalls === true, local: opts.local === true };
       let plans: AgentPlan[];
       try {
         plans = agents.map((agent) => planFor(agent, cwd, hookOpts));

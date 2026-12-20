@@ -10,7 +10,7 @@ Detects string literals assigned to variables with names that suggest they conta
 
 The literal is checked however it is bound: `const`/`let` declarations, assignments (`apiKey = '…'`, `cfg.apiKey = '…'`, `headers['x-api-key'] = '…'`), object properties (including quoted keys such as `'client_secret'`), class fields (`private apiKey = '…'`) and default values (`function connect(password = '…')`). For quoted keys the value must also look like a credential (no spaces, and a digit or 20+ characters), because string keys are often rule IDs or labels.
 
-Names that describe a secret rather than hold one are skipped: the last word is a label, placeholder, text, message, hint, title, error, header, field, name, route, path, URL, endpoint, env, regex and similar (`passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`). So are values that are environment variable names (`apiKey = 'OPENAI_API_KEY'`). This matters because the rule autofixes to `process.env.*`: `eslint --fix` must never turn UI text into an undefined environment lookup.
+Names that describe a secret rather than hold one are skipped: the last word is a label, placeholder, text, message, hint, title, error, header, field, name, route, path, URL, endpoint, env, regex and similar (`passwordLabel`, `secretRoute`, `API_KEY_HEADER`, `OPENAI_API_KEY_ENV`). So are values that are environment variable names (`apiKey = 'OPENAI_API_KEY'`). This matters because the rule suggests `process.env.*`: a suggestion must never turn UI text into an undefined environment lookup.
 
 Values that are not credentials are skipped too:
 
@@ -69,11 +69,12 @@ Not reported:
 
 - values with almost no variety, such as an all-zero key (`'0000…0000'`). In application code a provider-format placeholder (`'ghp_xxxx…'`) is still reported, because it marks where a real key is expected;
 - in test files and test-runner configuration (`playwright.config.*`, `cypress.config.*`, `vitest.config.*`, `jest.config.*`, `jest.setup.*`, `setupTests.*`): fixtures such as `'password123'` or `'correct-horse-battery'`. Values that look generated (20 or more characters mixing letters and digits) and provider-format keys are still reported there;
-- names that describe a secret's shape rather than hold one: `API_KEY_PREFIX`, `TOKEN_LENGTH`, `SECRET_PATTERN`, `KEY_FORMAT`.
+- names that describe a secret's shape rather than hold one: `API_KEY_PREFIX`, `TOKEN_LENGTH`, `SECRET_PATTERN`, `KEY_FORMAT`;
+- values too repetitive to be a credential, measured by Shannon entropy (randomness per character): very few distinct characters (`'aabbaabbaabb'`), or a unit of 2–4 characters repeated (`'abcabcabcabc'`). Longer repeated units such as `'hunter2hunter2'` are still reported. In test files, a long value only counts as generated if it is random-looking (entropy of 3 bits per character or more), so `'test1test1test1test1'` is a fixture.
 
-## Safe autofix
+## Suggested fix
 
-This rule supports a safe autofix for hardcoded string values that match secret-like variable/property names.
+Editors offer one suggestion: replace the literal with a `process.env` lookup. It is not applied by `eslint --fix`, because the environment variable may not be set yet: a silent fix would turn a working (if insecure) value into `undefined` at runtime, and an agent running `--fix` would ship that. Apply it, then add the variable to your `.env` file and secrets manager.
 
 ```typescript
 // Before
@@ -83,7 +84,7 @@ const apiKey = 'sk-live-abc123';
 const apiKey = process.env.API_KEY;
 ```
 
-The fixer also handles object properties and assignments:
+The suggestion also handles object properties and assignments:
 
 ```typescript
 // Before

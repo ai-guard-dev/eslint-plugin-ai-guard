@@ -149,3 +149,93 @@ ruleTester.run('no-stale-api', noStaleApi, {
     },
   ],
 });
+
+// ─── Catalogue additions: each entry on a version that has it and one that does not ─
+
+const modern = project('modern', {
+  react: '19.1.0',
+  'react-dom': '19.1.0',
+  next: '15.3.0',
+  express: '5.1.0',
+  ai: '5.0.0',
+  openai: '5.10.0',
+  mongoose: '8.9.0',
+  joi: '17.13.0',
+  'discord.js': '14.16.0',
+  '@pinecone-database/pinecone': '4.0.0',
+});
+const older = project('older', {
+  react: '18.3.1',
+  'react-dom': '18.3.1',
+  next: '13.5.0',
+  express: '4.21.2',
+  ai: '4.3.0',
+  openai: '3.3.0',
+  mongoose: '7.6.0',
+  joi: '15.1.1',
+  'discord.js': '13.17.0',
+  '@pinecone-database/pinecone': '0.1.6',
+});
+
+const additions = [
+  "import { createFactory } from 'react';",
+  "import { unstable_renderSubtreeIntoContainer } from 'react-dom';",
+  "import { Simulate, renderIntoDocument } from 'react-dom/test-utils';",
+  "import { act } from 'react-dom/test-utils';",
+  "import { renderToNodeStream } from 'react-dom/server';",
+  "app.get('/', (req, res) => res.send(req.acceptsLanguage('en')));",
+  "import { useChat } from 'ai/react';",
+  'return result.toDataStreamResponse();',
+  "const r = await openai.createCompletion({ prompt: 'x' });",
+  'await User.findOneAndRemove({ email });',
+  'await User.findByIdAndRemove(id);',
+  'const { error } = Joi.validate(body, schema);',
+  "import { MessageEmbed, Intents } from 'discord.js';",
+  "import { PineconeClient } from '@pinecone-database/pinecone';",
+];
+
+ruleTester.run('no-stale-api (catalogue additions)', noStaleApi, {
+  valid: [
+    // The same code is correct on the versions that still have these APIs.
+    ...additions.map((code) => ({ code, filename: at(older) })),
+    { code: "import { Inter } from '@next/font/google';", filename: at(older) },
+    // Current APIs.
+    { code: "import { act } from 'react'; import { renderToPipeableStream } from 'react-dom/server';", filename: at(modern) },
+    { code: "import { Inter } from 'next/font/google'; import localFont from 'next/font/local';", filename: at(modern) },
+    { code: "import { useChat } from '@ai-sdk/react'; return result.toUIMessageStreamResponse();", filename: at(modern) },
+    { code: "const r = await client.completions.create({}); await User.findOneAndDelete({ email });", filename: at(modern) },
+    { code: 'const { error } = schema.validate(body);', filename: at(modern) },
+    { code: "import { EmbedBuilder, GatewayIntentBits } from 'discord.js'; import { Pinecone } from '@pinecone-database/pinecone';", filename: at(modern) },
+    // next/head is fine in the Pages Router.
+    { code: "import Head from 'next/head';", filename: at(modern, 'pages/index.js') },
+    // Look-alikes: a project's own createImage helper, another object's validate.
+    { code: 'const img = await createImage(file); validator.validate(body); req.acceptsLanguages("en");', filename: at(modern) },
+  ],
+  invalid: [
+    { code: additions[0], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[1], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[2], filename: at(modern), errors: [{ messageId: 'staleApi' }, { messageId: 'staleApi' }] },
+    {
+      code: additions[3],
+      filename: at(modern),
+      errors: [{ message: '`act` moved out of react-dom/test-utils in React 19, and this project uses react-dom 19.1.0. Import `act` from "react".' }],
+    },
+    { code: additions[4], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[5], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[6], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[7], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[8], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[9], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[10], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[11], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: additions[12], filename: at(modern), errors: [{ messageId: 'staleApi' }, { messageId: 'staleApi' }] },
+    { code: additions[13], filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    {
+      code: "import { Inter } from '@next/font/google';",
+      filename: at(modern),
+      errors: [{ message: '`@next/font/google` is the @next/font package, removed in Next.js 14, and this project uses next 15.3.0. Import from "next/font/google" (built into Next.js) and remove @next/font.' }],
+    },
+    { code: "const localFont = require('@next/font/local');", filename: at(modern), errors: [{ messageId: 'staleApi' }] },
+    { code: "import Head from 'next/head';", filename: at(modern, 'app/about/page.js'), errors: [{ messageId: 'staleApi' }] },
+  ],
+});

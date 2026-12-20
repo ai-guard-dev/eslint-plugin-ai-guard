@@ -6,7 +6,7 @@
 
 ## What it does
 
-Flags route handlers that access resource identifiers from `req.params` (like `req.params.id`) without a visible ownership or authorization check — i.e., without verifying that the authenticated user has permission to access that specific resource.
+Flags route handlers that access resource identifiers from `req.params` (like `req.params.id`), or in Hono from `c.req.param('id')` / `c.req.param()`, without a visible ownership or authorization check — i.e., without verifying that the authenticated user has permission to access that specific resource.
 
 ## Why it matters
 
@@ -61,6 +61,7 @@ router.delete('/posts/:id', requireAuth, async (req, res) => {
 - Middleware on the route that checks a role, permission or ownership, by name: `requireAdmin`, `requireRole('admin')`, `checkPermission(...)`, `authorize(...)`, `isOwner`. Arrays of middleware passed to the route, directly or through a variable (`router.put('/orders/:id', ...manage, handler)` with `const manage = [auth, requirePermission('orders.manage')]`), are read too. Middleware that only signs the user in, such as `authenticateToken` or `requireAuth`, is not enough.
 - A role check in the handler: `if (!req.user.isAdmin)`, `req.user.role`, `req.user.permissions`.
 - A comparison of the signed-in user with anything else, including through `toString()`: `game.submittedBy.toString() === req.user._id.toString()`.
+- The same with the user read into a variable first (`const user = req.user`, `const user = c.get('user')`, `const { sub } = c.get('jwtPayload')`), or read directly in Hono (`c.get('user').id`, `c.var.user`).
 
 ## How to fix
 

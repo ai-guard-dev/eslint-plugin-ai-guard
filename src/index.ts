@@ -4,6 +4,7 @@ import legacyRecommended from './configs/recommended';
 import legacyStrict from './configs/strict';
 import legacySecurity from './configs/security';
 import legacyAgent from './configs/agent';
+import withTypescriptEslint from './configs/with-typescript-eslint';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -60,6 +61,12 @@ export interface AiGuardConfigs {
   'legacy-strict': LegacyConfig;
   'legacy-security': LegacyConfig;
   'legacy-agent': LegacyConfig;
+  /**
+   * Turns off the rules typescript-eslint's type-aware rules already cover.
+   * Rules only, so it works after a preset in flat config and in eslintrc.
+   */
+  'with-typescript-eslint': LegacyConfig;
+  'flat/with-typescript-eslint': FlatConfig;
 }
 
 const plugin = {
@@ -93,6 +100,8 @@ Object.assign(plugin.configs, {
   'legacy-strict': legacyStrict,
   'legacy-security': legacySecurity,
   'legacy-agent': legacyAgent,
+  'with-typescript-eslint': withTypescriptEslint,
+  'flat/with-typescript-eslint': { name: 'ai-guard/with-typescript-eslint', rules: { ...withTypescriptEslint.rules } },
 } satisfies AiGuardConfigs);
 
 const recommended = legacyRecommended;

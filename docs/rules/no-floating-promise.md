@@ -14,9 +14,24 @@ What counts as handled:
 - `.catch(handler)` or `.then(onFulfilled, onRejected)` as the last call in the chain
 - `.finally(fn)` after one of those, because `.finally` passes its receiver's outcome through
 
-A `.then(onFulfilled)` or `.finally(fn)` alone does not handle a rejection, so `save().then(done)` is reported. It is only reported when the chain starts at a known promise (a local `async` function or method, `fetch`, `Promise.*`, or a promise type from type information), so non-promise `.then` APIs such as Cypress chains are not flagged.
+A `.then(onFulfilled)` or `.finally(fn)` alone does not handle a rejection, so `save().then(done)` is reported. It is only reported when the chain starts at a known promise (a local `async` function or method, `fetch`, `Promise.*`, a well-known async SDK, or a promise type from type information), so non-promise `.then` APIs such as Cypress chains are not flagged.
 
 The rule also covers `this.save()` calling an async method of the same class, optional calls (`save?.()`), and calls whose value a statement discards: `ready && save()`, `ok ? save() : retry()`, `log(), save()`.
+
+### Well-known async SDKs (no type information needed)
+
+Without type-aware linting the rule cannot see what a library returns, so it knows these clients:
+
+| SDK | Recognised client | Example |
+| :--- | :--- | :--- |
+| Prisma | `prisma`, `this.prisma`, or a variable set to `new PrismaClient()` | `prisma.user.create(…)`, `prisma.$transaction(…)` |
+| axios | `axios`, or a variable set to `axios.create()` | `axios.post(…)`, `api.get(…)`, `axios({ … })` |
+| Stripe | `stripe`, `this.stripe`, or `new Stripe()` | `stripe.customers.create(…)` |
+| OpenAI | `openai`, or `new OpenAI()` / `new AzureOpenAI()` | `openai.chat.completions.create(…)` |
+| Anthropic | `anthropic`, or `new Anthropic()` (also Bedrock and Vertex) | `anthropic.messages.create(…)` |
+| Node promise modules | anything imported from `fs/promises`, `timers/promises`, `dns/promises`, `stream/promises`, `readline/promises` | `writeFile(…)`, `fsp.rm(…)` |
+
+Only the SDK's async method names count (`create`, `findMany`, `get`, `retrieve` and so on), so `cache.get(k)` or `map.delete(k)` are never reported, and neither are synchronous SDK calls such as `stripe.webhooks.constructEvent` or `axios.isAxiosError`. A function parameter named `prisma` or `axios` is not trusted, since it could hold anything.
 
 ## Why it matters
 

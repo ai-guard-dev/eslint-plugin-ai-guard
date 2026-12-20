@@ -343,7 +343,7 @@ export const noAsyncWithoutAwait = createRule<[RuleOptions], 'asyncWithoutAwait'
       asyncWithoutAwait:
         'Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.',
       asyncPassThrough:
-        'Async pass-through wrapper — this may be intentional for Promise propagation. Consider whether `async` is needed here.',
+        'Async pass-through wrapper: it returns a promise without awaiting anything. Remove `async` and return the promise directly, unless you rely on `async` turning a synchronous throw into a rejection.',
       addAwait: 'Add `await` to the expression to make the async function meaningful.',
     },
   },

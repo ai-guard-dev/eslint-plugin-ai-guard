@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 
@@ -143,7 +145,7 @@ export const requireAuthMiddleware = createRule({
     type: 'suggestion',
     docs: {
       description:
-        'Require authentication middleware on Express/Fastify route definitions. AI tools frequently generate route handlers without auth middleware, creating unprotected endpoints.',
+        'Require authentication on Express, Fastify and Hono routes, Next.js App Router route handlers that change data, and tRPC mutations. AI tools frequently generate route handlers without auth, creating unprotected endpoints.',
     },
     fixable: undefined,
     schema: [
@@ -175,6 +177,10 @@ export const requireAuthMiddleware = createRule({
     messages: {
       missingAuth:
         'Route `{{method}} {{path}}` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.',
+      missingAuthRouteHandler:
+        'Route handler `{{method}} {{path}}` has no visible authentication check. Call your auth helper first (e.g. `auth()`, `getServerSession()`, `currentUser()`) and return 401 when there is no user, or protect the path in middleware.ts.',
+      publicMutation:
+        'tRPC mutation `{{name}}` uses `publicProcedure` and never reads `ctx.session` or `ctx.user`, so anyone can call it. Use `protectedProcedure`, or check the session in the resolver, unless it is meant to be public.',
     },
   },
   defaultOptions: [{}] as [
@@ -285,8 +291,83 @@ export const requireAuthMiddleware = createRule({
       return scope.some((prefix) => pathStr === prefix || pathStr.startsWith(`${prefix}/`));
     }
 
+    /** `const api = new Hono()` (or `new Hono().basePath('/api')`): a router whatever its name. */
+    function isHonoRouterIdentifier(obj: TSESTree.Node): boolean {
+      if (obj.type !== AST_NODE_TYPES.Identifier) return false;
+      let init = resolveConstInit(obj);
+      while (
+        init?.type === AST_NODE_TYPES.CallExpression &&
+        init.callee.type === AST_NODE_TYPES.MemberExpression &&
+        init.callee.property.type === AST_NODE_TYPES.Identifier &&
+        init.callee.property.name === 'basePath'
+      ) {
+        init = init.callee.object;
+      }
+      return (
+        init?.type === AST_NODE_TYPES.NewExpression &&
+        init.callee.type === AST_NODE_TYPES.Identifier &&
+        HONO_CLASSES.has(init.callee.name)
+      );
+    }
+
+    function isRoute(node: TSESTree.CallExpression): boolean {
+      if (isRouteDefinition(node)) return true;
+      return (
+        node.callee.type === AST_NODE_TYPES.MemberExpression &&
+        node.callee.property.type === AST_NODE_TYPES.Identifier &&
+        HTTP_METHODS.has(node.callee.property.name) &&
+        isHonoRouterIdentifier(node.callee.object)
+      );
+    }
+
+    // ── Next.js App Router route handlers (app/**/route.ts) ────────────────
+    const nextRoute = nextRoutePath(filePath);
+    const checkNextRoute = nextRoute !== null && !isPublicRoute(nextRoute) && !hasNextMiddleware(filePath);
+
+    function checkRouteHandler(method: string, at: TSESTree.Node, value: TSESTree.Node | null | undefined): void {
+      if (!NEXT_MUTATING_METHODS.has(method) || !value || nextRoute === null) return;
+      let fn: TSESTree.Node = value;
+      // export const POST = withAuth(async (req) => …): an auth wrapper protects it
+      if (fn.type === AST_NODE_TYPES.CallExpression) {
+        if (isAuthMiddleware(fn, allAuthNames) || callNameIsAuthLookup(fn)) return;
+        const inner = fn.arguments.find(
+          (a) => a.type === AST_NODE_TYPES.ArrowFunctionExpression || a.type === AST_NODE_TYPES.FunctionExpression,
+        );
+        if (!inner) return; // some other wrapper we cannot see into
+        fn = inner;
+      }
+      if (
+        fn.type !== AST_NODE_TYPES.FunctionDeclaration &&
+        fn.type !== AST_NODE_TYPES.FunctionExpression &&
+        fn.type !== AST_NODE_TYPES.ArrowFunctionExpression
+      ) {
+        return;
+      }
+      if (bodyHasAuthCheck(fn.body, allAuthNames)) return;
+      context.report({ node: at, messageId: 'missingAuthRouteHandler', data: { method, path: nextRoute } });
+    }
+
     return {
+      ExportNamedDeclaration(node) {
+        if (!checkNextRoute) return;
+        const decl = node.declaration;
+        if (decl?.type === AST_NODE_TYPES.FunctionDeclaration && decl.id) {
+          checkRouteHandler(decl.id.name, decl.id, decl);
+        } else if (decl?.type === AST_NODE_TYPES.VariableDeclaration) {
+          for (const d of decl.declarations) {
+            if (d.id.type === AST_NODE_TYPES.Identifier) checkRouteHandler(d.id.name, d.id, d.init);
+          }
+        }
+      },
+
       CallExpression(node) {
+        // tRPC: publicProcedure.input(...).mutation(async ({ ctx, input }) => …)
+        const trpc = publicMutationName(node, allAuthNames, sourceCode.getText.bind(sourceCode));
+        if (trpc !== null) {
+          context.report({ node: node.callee, messageId: 'publicMutation', data: { name: trpc } });
+          return;
+        }
+
         // router.use(protect) / router.use('/admin', protect) — blanket auth
         const blanket = getBlanketAuth(node, allAuthNames);
         if (blanket) {
@@ -298,7 +379,7 @@ export const requireAuthMiddleware = createRule({
         }
 
         // Check for: router.get('/path', handler) or app.post('/path', handler)
-        if (!isRouteDefinition(node)) return;
+        if (!isRoute(node)) return;
 
         const callee = node.callee as TSESTree.MemberExpression;
         const method = (callee.property as TSESTree.Identifier).name;
@@ -479,9 +560,9 @@ function getBlanketAuth(
   return null;
 }
 
-/** Strip trailing slashes so `/admin/` and `/admin` scope the same routes. */
+/** Strip trailing slashes and Hono's `/*` so `/admin/`, `/admin/*` and `/admin` scope the same routes. */
 function normalizeMountPrefix(prefix: string): string {
-  return prefix.replace(/\/+$/, '');
+  return prefix.replace(/\/?\*$/, '').replace(/\/+$/, '');
 }
 
 /**
@@ -569,7 +650,7 @@ function isAuthMiddleware(node: TSESTree.Node, authNames: Set<string>): boolean 
 
 /** Words that name authentication or authorization on their own. */
 const AUTH_WORDS = new Set([
-  'auth', 'authn', 'authz', 'authenticate', 'authenticated', 'authentication',
+  'auth', 'authn', 'authz', 'authed', 'authenticate', 'authenticated', 'authentication',
   'authorize', 'authorized', 'authorization', 'jwt', 'protect', 'protected',
 ]);
 /** `verify|require|is|… + token|user|admin|role|…`: verifyJWT, requireAdmin, isLoggedIn. */
@@ -662,6 +743,11 @@ function handlerReadsAuthenticatedUser(handler: TSESTree.Node | undefined): bool
       found = true;
       return;
     }
+    // Hono: c.get('jwtPayload'), c.get('user'), c.var.user
+    if (isHonoUserRead(node, reqName)) {
+      found = true;
+      return;
+    }
     if (
       node.type === AST_NODE_TYPES.VariableDeclarator &&
       node.id.type === AST_NODE_TYPES.ObjectPattern &&
@@ -683,6 +769,34 @@ function handlerReadsAuthenticatedUser(handler: TSESTree.Node | undefined): bool
   };
   visit(handler.body, 0);
   return found;
+}
+
+/** `c.get('user')` / `c.get('jwtPayload')` / `c.var.session`: a value Hono auth middleware set. */
+export function isHonoUserRead(node: TSESTree.Node, ctxName: string): boolean {
+  if (
+    node.type === AST_NODE_TYPES.CallExpression &&
+    node.callee.type === AST_NODE_TYPES.MemberExpression &&
+    !node.callee.computed &&
+    node.callee.object.type === AST_NODE_TYPES.Identifier &&
+    node.callee.object.name === ctxName &&
+    node.callee.property.type === AST_NODE_TYPES.Identifier &&
+    node.callee.property.name === 'get'
+  ) {
+    const key = node.arguments[0];
+    return key?.type === AST_NODE_TYPES.Literal && typeof key.value === 'string' && HONO_USER_KEYS.has(key.value);
+  }
+  return (
+    node.type === AST_NODE_TYPES.MemberExpression &&
+    !node.computed &&
+    node.property.type === AST_NODE_TYPES.Identifier &&
+    HONO_USER_KEYS.has(node.property.name) &&
+    node.object.type === AST_NODE_TYPES.MemberExpression &&
+    !node.object.computed &&
+    node.object.object.type === AST_NODE_TYPES.Identifier &&
+    node.object.object.name === ctxName &&
+    node.object.property.type === AST_NODE_TYPES.Identifier &&
+    node.object.property.name === 'var'
+  );
 }
 
 function isReqUser(node: TSESTree.MemberExpression, reqName: string): boolean {
@@ -713,6 +827,194 @@ function isPublicRoute(pathStr: string): boolean {
   // `/webhook-verification`, `/webhooks_stripe`: webhooks are verified by signature
   if (/^webhooks?[-_]/.test(firstSegment)) return true;
   return PUBLIC_ROUTE_SEGMENTS.has(firstSegment) || PUBLIC_ROUTE_SEGMENTS.has(baseName);
+}
+
+// ─── Hono ─────────────────────────────────────────────────────────────────────
+
+/** Classes whose instances register routes like Express: `const api = new Hono()`. */
+const HONO_CLASSES = new Set(['Hono', 'OpenAPIHono']);
+
+/** Context keys Hono auth middleware sets: `c.get('jwtPayload')`, `c.get('user')`, `c.var.session`. */
+const HONO_USER_KEYS = new Set(['user', 'jwtPayload', 'session', 'userId', 'auth', 'currentUser']);
+
+// ─── Next.js App Router route handlers ────────────────────────────────────────
+
+/** Route handler exports that change data. GET/HEAD/OPTIONS often serve public data. */
+const NEXT_MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * The URL path of an App Router route handler (`app/api/users/[id]/route.ts`
+ * → `/api/users/[id]`), without route groups and parallel-route slots; null
+ * for any other file.
+ */
+function nextRoutePath(filePath: string): string | null {
+  const posix = filePath.replace(/\\/g, '/');
+  if (/\/node_modules\//.test(posix)) return null;
+  const match = /(?:^|\/)app\/((?:[^/]+\/)*)route\.[cm]?[jt]sx?$/.exec(posix);
+  if (!match) return null;
+  const segments = match[1].split('/').filter((s) => s !== '' && !/^\(.*\)$/.test(s) && !s.startsWith('@'));
+  return `/${segments.join('/')}`;
+}
+
+const MIDDLEWARE_FILE = /^(?:middleware|proxy)\.[cm]?[jt]s$/;
+const middlewareCache = new Map<string, boolean>();
+
+/**
+ * Whether the Next.js project has a `middleware.ts` (Next.js 16: `proxy.ts`)
+ * at its root or in `src/`. Its matcher may protect any route, which a rule
+ * reading one file cannot check, so route handlers are then not reported.
+ */
+function hasNextMiddleware(filePath: string): boolean {
+  let dir = path.dirname(path.resolve(filePath));
+  const seen: string[] = [];
+  let found = false;
+  for (;;) {
+    const cached = middlewareCache.get(dir);
+    if (cached !== undefined) {
+      found = cached;
+      break;
+    }
+    seen.push(dir);
+    if ([dir, path.join(dir, 'src')].some((d) => listDir(d).some((f) => MIDDLEWARE_FILE.test(f)))) {
+      found = true;
+      break;
+    }
+    const parent = path.dirname(dir);
+    if (listDir(dir).includes('package.json') || parent === dir) break;
+    dir = parent;
+  }
+  for (const d of seen) middlewareCache.set(d, found);
+  return found;
+}
+
+function listDir(dir: string): string[] {
+  try {
+    return fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+}
+
+/** Calls that look up the signed-in user: auth(), getServerSession(), currentUser(), supabase.auth.getUser(). */
+const AUTH_LOOKUP_CALLS = new Set([
+  'auth', 'currentUser', 'getServerSession', 'getServerAuthSession', 'getKindeServerSession', 'getIronSession',
+  'withApiAuthRequired', 'getAccessToken', 'validateRequest', 'getAuth', 'protect',
+]);
+const AUTH_LOOKUP_PATTERN =
+  /^(?:get|fetch|load|read|validate|verify|require|ensure|check|assert)(?:Server|Current|Auth|Logged[Ii]n|Signed[Ii]n|Session|Request)?(?:User|Session|Auth|Token|Claims|Viewer|Me|Principal|Identity|Account)(?:OrThrow|OrRedirect|FromRequest|FromCookies?|FromHeaders?)?$/;
+
+function calleeName(call: TSESTree.CallExpression): string | null {
+  const callee = call.callee;
+  if (callee.type === AST_NODE_TYPES.Identifier) return callee.name;
+  if (callee.type === AST_NODE_TYPES.MemberExpression && !callee.computed && callee.property.type === AST_NODE_TYPES.Identifier) {
+    return callee.property.name;
+  }
+  return null;
+}
+
+function callNameIsAuthLookup(call: TSESTree.CallExpression): boolean {
+  const name = calleeName(call);
+  return name !== null && (AUTH_LOOKUP_CALLS.has(name) || AUTH_LOOKUP_PATTERN.test(name));
+}
+
+/**
+ * Whether a handler body visibly checks who is calling: an auth lookup
+ * (`await auth()`, `getServerSession(authOptions)`), an auth-named helper
+ * (`requireAdmin()`, `verifyToken(req)`), or reading the Authorization or
+ * API-key header (cron and machine-to-machine routes).
+ */
+function bodyHasAuthCheck(root: TSESTree.Node, authNames: Set<string>): boolean {
+  let found = false;
+  const visit = (node: TSESTree.Node, depth: number): void => {
+    if (found || depth > 200) return;
+    if (node.type === AST_NODE_TYPES.CallExpression) {
+      const name = calleeName(node);
+      if (callNameIsAuthLookup(node) || (name !== null && (authNames.has(name) || looksLikeAuthName(name)))) {
+        found = true;
+        return;
+      }
+    }
+    if (node.type === AST_NODE_TYPES.Literal && typeof node.value === 'string' && /^(?:authorization|x-api-key|x-cron-secret)$/i.test(node.value)) {
+      found = true;
+      return;
+    }
+    for (const key of Object.keys(node) as (keyof typeof node)[]) {
+      if (key === 'parent') continue;
+      const value = node[key] as unknown;
+      if (Array.isArray(value)) {
+        for (const child of value) if (child && typeof child === 'object' && 'type' in child) visit(child as TSESTree.Node, depth + 1);
+      } else if (value && typeof value === 'object' && 'type' in value) {
+        visit(value as TSESTree.Node, depth + 1);
+      }
+    }
+  };
+  visit(root, 0);
+  return found;
+}
+
+// ─── tRPC ─────────────────────────────────────────────────────────────────────
+
+/** Procedure names that are public by purpose: login, signup, newsletter, contact form. */
+const PUBLIC_MUTATION_WORDS = new Set([
+  'login', 'logout', 'signin', 'signup', 'sign', 'register', 'forgot', 'reset', 'verify', 'confirm', 'otp', 'magic',
+  'subscribe', 'unsubscribe', 'newsletter', 'waitlist', 'contact', 'feedback', 'track', 'webhook', 'auth', 'public',
+]);
+
+/** The resolver reads the session: `ctx.session`, `ctx.user?.id`, `({ ctx: { session } })`, `const { user } = ctx`. */
+const READS_CTX_USER = /\bctx\s*\??\.\s*(?:session|user|userId|auth|clerk|currentUser)\b|\bctx\s*:\s*\{[^}]*\b(?:session|user|userId|auth)\b|\{[^}]*\b(?:session|user|userId|auth)\b[^}]*\}\s*=\s*ctx\b/;
+
+/**
+ * For `publicProcedure….mutation(resolver)` (or `t.procedure….mutation`)
+ * with no auth middleware in the chain and no session read in the resolver,
+ * the procedure's name; otherwise null.
+ */
+function publicMutationName(
+  node: TSESTree.CallExpression,
+  authNames: Set<string>,
+  getText: (n: TSESTree.Node) => string,
+): string | null {
+  const callee = node.callee;
+  if (callee.type !== AST_NODE_TYPES.MemberExpression || callee.property.type !== AST_NODE_TYPES.Identifier) return null;
+  if (callee.property.name !== 'mutation') return null;
+
+  // Walk the builder chain back to its root, looking for .use(authMiddleware)
+  let current: TSESTree.Node = callee.object;
+  while (current.type === AST_NODE_TYPES.CallExpression && current.callee.type === AST_NODE_TYPES.MemberExpression) {
+    const prop = current.callee.property;
+    if (prop.type === AST_NODE_TYPES.Identifier && prop.name === 'use' && current.arguments.some((a) => isAuthMiddleware(a, authNames))) {
+      return null;
+    }
+    current = current.callee.object;
+  }
+  const isPublicRoot =
+    (current.type === AST_NODE_TYPES.Identifier && current.name === 'publicProcedure') ||
+    (current.type === AST_NODE_TYPES.MemberExpression &&
+      !current.computed &&
+      current.property.type === AST_NODE_TYPES.Identifier &&
+      current.property.name === 'procedure' &&
+      current.object.type === AST_NODE_TYPES.Identifier &&
+      current.object.name === 't');
+  if (!isPublicRoot) return null;
+
+  const resolver = node.arguments[0];
+  if (
+    !resolver ||
+    (resolver.type !== AST_NODE_TYPES.ArrowFunctionExpression && resolver.type !== AST_NODE_TYPES.FunctionExpression)
+  ) {
+    return null;
+  }
+  if (READS_CTX_USER.test(getText(resolver)) || bodyHasAuthCheck(resolver.body, authNames)) return null;
+
+  const parent = node.parent;
+  const name =
+    parent?.type === AST_NODE_TYPES.Property && !parent.computed && parent.key.type === AST_NODE_TYPES.Identifier
+      ? parent.key.name
+      : null;
+  if (name !== null) {
+    const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).map((w) => w.toLowerCase());
+    if (words.some((w) => PUBLIC_MUTATION_WORDS.has(w))) return null;
+  }
+  return name ?? '<anonymous>';
 }
 
 export default requireAuthMiddleware;

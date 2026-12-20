@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
+import { parseJsonObject, stringField } from './json.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,9 +76,7 @@ export function getPackageVersion(pkgName: string, cwd = process.cwd()): string 
     const resolvedPath = fs.existsSync(pkgPath)
       ? pkgPath
       : createRequire(path.join(cwd, 'package.json')).resolve(`${pkgName}/package.json`);
-    const raw = fs.readFileSync(resolvedPath, 'utf-8');
-    const json = JSON.parse(raw) as { version?: string };
-    return json.version ?? null;
+    return stringField(parseJsonObject(fs.readFileSync(resolvedPath, 'utf-8')), 'version') ?? null;
   } catch {
     return null;
   }
@@ -206,10 +205,8 @@ export function detectMonorepo(cwd = process.cwd()): MonorepoResult {
   try {
     const pkgPath = path.join(cwd, 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as {
-        workspaces?: string[] | { packages?: string[] };
-      };
-      if (pkg.workspaces) {
+      const pkg = parseJsonObject(fs.readFileSync(pkgPath, 'utf-8'));
+      if (pkg?.workspaces) {
         const tool = fs.existsSync(path.join(cwd, 'yarn.lock'))
           ? ('yarn-workspaces' as const)
           : ('npm-workspaces' as const);

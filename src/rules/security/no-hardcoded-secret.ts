@@ -82,13 +82,14 @@ export const noHardcodedSecret = createRule({
     type: 'problem',
     docs: {
       description:
-        'Disallow hardcoded secrets, API keys, passwords, and tokens in source code. AI tools frequently generate placeholder credentials that get committed to version control, creating security vulnerabilities. Includes a safe autofix that replaces literals with process.env lookups.',
+        'Disallow hardcoded secrets, API keys, passwords, and tokens in source code. AI tools frequently generate placeholder credentials that get committed to version control, creating security vulnerabilities. Offers an editor suggestion that replaces the literal with a process.env lookup.',
     },
-    fixable: 'code',
+    hasSuggestions: true,
     schema: [],
     messages: {
       hardcodedSecret:
         'Possible hardcoded secret in variable `{{name}}`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.{{envName}}`) instead.',
+      useEnv: 'Read it from `process.env.{{envName}}` (then set {{envName}} in your .env file or secrets manager).',
     },
   },
   defaultOptions: [],
@@ -114,7 +115,16 @@ export const noHardcodedSecret = createRule({
         node: valueNode,
         messageId: 'hardcodedSecret',
         data: { name, envName },
-        fix: (fixer) => fixer.replaceText(valueNode, getProcessEnvAccessText(envName)),
+        // A suggestion, not a fix: the replacement reads a variable that may
+        // not be set yet, so `eslint --fix` (or an agent running it) must
+        // never apply it without a person choosing to.
+        suggest: [
+          {
+            messageId: 'useEnv',
+            data: { envName },
+            fix: (fixer) => fixer.replaceText(valueNode, getProcessEnvAccessText(envName)),
+          },
+        ],
       });
     }
 
@@ -186,6 +196,8 @@ export function isHardcodedSecret(name: string, value: string, opts: { quoted?: 
   // placeholder ('ghp_xxxx…') in application code is still reported: it marks
   // where a real key is expected. In tests it is a fixture.
   if (isLowVarietyValue(value) && (opts.inTestFile || !KNOWN_KEY_PREFIX.test(value))) return false;
+  // 'passwordpassword', 'abcabcabcabc': too repetitive to be a real credential
+  if (!KNOWN_KEY_PREFIX.test(value) && isLowEntropyValue(value)) return false;
   // Test fixtures ('password123', 'correct-horse-battery'); generated-looking keys are still reported
   if (opts.inTestFile && !KNOWN_KEY_PREFIX.test(value) && !looksGenerated(value)) return false;
   return true;
@@ -220,9 +232,48 @@ function isLowVarietyValue(value: string): boolean {
   return new Set(body.toLowerCase()).size <= 4;
 }
 
-/** Length 20 or more, no whitespace, and both letters and digits: looks machine-generated. */
+/** Length 20 or more, no whitespace, letters and digits, and random-looking: machine-generated. */
 function looksGenerated(value: string): boolean {
-  return value.length >= 20 && !/\s/.test(value) && /\d/.test(value) && /[a-z]/i.test(value);
+  return (
+    value.length >= 20 &&
+    !/\s/.test(value) &&
+    /\d/.test(value) &&
+    /[a-z]/i.test(value) &&
+    shannonEntropy(value) >= GENERATED_MIN_ENTROPY
+  );
+}
+
+/**
+ * Shannon entropy in bits per character. Random keys score high (hex about
+ * 4, base64 about 5); repeated or word-like values score low.
+ */
+export function shannonEntropy(value: string): number {
+  if (value.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let bits = 0;
+  for (const n of counts.values()) {
+    const p = n / value.length;
+    bits -= p * Math.log2(p);
+  }
+  return bits;
+}
+
+/** Below this, with few distinct characters, a value is too repetitive to be a credential. */
+const MIN_SECRET_ENTROPY = 2.5;
+/** Minimum entropy for a test-file value to count as a generated key. */
+const GENERATED_MIN_ENTROPY = 3.0;
+
+/**
+ * Too repetitive to be a real secret: very low entropy with few distinct
+ * characters ('aaaabbbbaaaa'), or a unit of 2–4 characters repeated
+ * ('abcabcabcabc', 'xyxyxyxy'). Longer repeated units stay reported:
+ * 'hunter2hunter2' and 'abcdef1234567890abcdef1234567890' are values AI
+ * really writes as credentials. Short real passwords ('Admin@123') pass.
+ */
+function isLowEntropyValue(value: string): boolean {
+  if (shannonEntropy(value) < MIN_SECRET_ENTROPY && new Set(value).size <= 6) return true;
+  return /^(.{2,4}?)\1{2,}$/.test(value);
 }
 
 /** Two or more words separated by whitespace: a message or label. */

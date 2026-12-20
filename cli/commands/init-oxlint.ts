@@ -20,6 +20,7 @@ import { AGENT_RULES } from '../../src/configs/agent.js';
 import recommendedConfig from '../../src/configs/recommended.js';
 import strictConfig from '../../src/configs/strict.js';
 import securityConfig from '../../src/configs/security.js';
+import { isJsonObject } from '../utils/json.js';
 
 export type OxlintPreset = 'recommended' | 'strict' | 'security' | 'agent';
 const PLUGIN = 'eslint-plugin-ai-guard';
@@ -44,7 +45,7 @@ export interface OxlintConfig {
 }
 
 export function mergeOxlintConfig(existing: OxlintConfig, preset: OxlintPreset): { config: OxlintConfig; added: number; pluginAdded: boolean } {
-  const config: OxlintConfig = JSON.parse(JSON.stringify(existing)) as OxlintConfig;
+  const config: OxlintConfig = structuredClone(existing);
   const plugins = Array.isArray(config.jsPlugins) ? config.jsPlugins : [];
   const hasPlugin = plugins.some((p) => (typeof p === 'string' ? p : p.specifier) === PLUGIN);
   if (!hasPlugin) plugins.push(PLUGIN);
@@ -76,7 +77,9 @@ export function registerInitOxlintCommand(program: Command): void {
       let existing: OxlintConfig = {};
       if (fs.existsSync(file)) {
         try {
-          existing = JSON.parse(fs.readFileSync(file, 'utf8')) as OxlintConfig;
+          const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (!isJsonObject(parsed)) throw new Error('the file must contain a JSON object');
+          existing = parsed as OxlintConfig;
         } catch (error) {
           log.error(`Cannot parse .oxlintrc.json (${error instanceof Error ? error.message : String(error)}). Comments are not supported here; add AI Guard by hand: "jsPlugins": ["${PLUGIN}"].`);
           process.exit(1);

@@ -17,6 +17,7 @@ import { isDefaultIgnored } from '../eslint-runner.js';
 import { isNonProductionFile } from '../../../src/utils/file-context.js';
 import { tokenizeFile, type TokenStream } from './tokenize.js';
 import { detectClones, DEFAULT_CLONE_OPTIONS, type CloneFinding, type CloneInput, type CloneOptions } from './detect.js';
+import { isJsonObject, parseJsonObject } from '../json.js';
 
 const JS_TS = /\.(?:[cm]?[jt]sx?)$/i;
 const MAX_FILE_BYTES = 512 * 1024;
@@ -81,8 +82,8 @@ function cachePath(root: string): string {
 
 function loadCache(root: string): CacheFile {
   try {
-    const parsed = JSON.parse(fs.readFileSync(cachePath(root), 'utf8')) as CacheFile;
-    if (parsed && parsed.version === CACHE_VERSION && parsed.files && typeof parsed.files === 'object') return parsed;
+    const parsed = parseJsonObject(fs.readFileSync(cachePath(root), 'utf8'));
+    if (parsed && parsed.version === CACHE_VERSION && isJsonObject(parsed.files)) return parsed as unknown as CacheFile;
   } catch {
     // missing or corrupt: start over
   }

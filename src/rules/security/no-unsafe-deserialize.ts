@@ -118,7 +118,7 @@ export const noUnsafeDeserialize = createRule({
     schema: [],
     messages: {
       unsafeDeserialize:
-        'JSON.parse() on likely untrusted input without visible schema validation. Validate or sanitize the input before parsing to prevent deserialization of unexpected data.',
+        'JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.',
     },
   },
   defaultOptions: [],

@@ -4,6 +4,7 @@ import path from 'path';
 import chalk from 'chalk';
 import { checkbox, confirm } from '@inquirer/prompts';
 import { log } from '../utils/logger.js';
+import { parseJsonObject, stringField } from '../utils/json.js';
 
 // ─── Credit ───────────────────────────────────────────────────────────────────
 
@@ -559,16 +560,16 @@ function getPackageVersion(cwd: string): string {
   try {
     const pkgPath = path.join(cwd, 'node_modules', 'eslint-plugin-ai-guard', 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
-      if (pkg.version) return pkg.version;
+      const version = stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'version');
+      if (version) return version;
     }
   } catch { /* fall through */ }
 
   try {
     const pkgPath = path.join(cwd, 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
-      if (pkg.version) return pkg.version;
+      const version = stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'version');
+      if (version) return version;
     }
   } catch { /* fall through */ }
 

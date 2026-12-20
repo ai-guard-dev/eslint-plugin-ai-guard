@@ -141,35 +141,45 @@ describe('ai_guard_scan_agent_config', () => {
 });
 
 describe('ai_guard_fix', () => {
-  // The secret is fixed for real (moved to an environment variable); the empty catch has no automatic fix.
-  const SOURCE = "const apiKey = 'sk-live-4f9a8b7c6d5e4f3a2b1c';\nexport async function run() {\n  try {\n    await work(apiKey);\n  } catch (e) {}\n}\n";
+  // The hidden bidi control character in the comment is removed for real (a
+  // deterministic fix); the empty catch has no automatic fix.
+  const SOURCE = "// Load the user\u202E record\nexport async function run() {\n  try {\n    await work();\n  } catch (e) {}\n}\n";
 
   it('previews fixes as a diff and leaves the file alone by default', async () => {
     write('src/run.js', SOURCE);
     const result = await call('ai_guard_fix', { path: 'src/run.js' });
     expect(result).toMatchObject({ success: true, changed: true, applied: false, file: 'src/run.js' });
-    expect(result.fixedRules).toEqual(['ai-guard/no-hardcoded-secret']);
-    expect(result.diff).toContain('+const apiKey = process.env.API_KEY;');
+    expect(result.fixedRules).toEqual(['ai-guard/no-invisible-unicode']);
+    expect(result.diff).toContain('+// Load the user record');
     expect(fs.readFileSync(path.join(root, 'src/run.js'), 'utf8')).toBe(SOURCE);
   });
 
   it('writes the fixes with apply=true; a second run has nothing left to fix', async () => {
     write('src/run.js', SOURCE);
     expect(await call('ai_guard_fix', { path: 'src/run.js', apply: true })).toMatchObject({ changed: true, applied: true });
-    expect(fs.readFileSync(path.join(root, 'src/run.js'), 'utf8')).toContain('const apiKey = process.env.API_KEY;');
+    expect(fs.readFileSync(path.join(root, 'src/run.js'), 'utf8')).toContain('// Load the user record');
     const again = await call('ai_guard_fix', { path: 'src/run.js', apply: true });
     expect(again).toMatchObject({ changed: false, applied: false, diff: '' });
     expect(again.remaining.map((i: { ruleId: string }) => i.ruleId)).toEqual(['ai-guard/no-empty-catch']);
   });
 
   it('applies only the requested rules', async () => {
-    // Two fixable problems under strict: the secret and the await in a loop. Only the secret is asked for.
-    write('src/two.js', "const apiKey = 'sk-live-4f9a8b7c6d5e4f3a2b1c';\nexport async function load(items) {\n  for (const id of items) { await fetch('/u/' + id + apiKey); }\n}\n");
-    const result = await call('ai_guard_fix', { path: 'src/two.js', preset: 'strict', rules: ['no-hardcoded-secret'] });
-    expect(result.fixedRules).toEqual(['ai-guard/no-hardcoded-secret']);
-    expect(result.diff).toContain('+const apiKey = process.env.API_KEY;');
-    expect(result.diff).not.toContain('Promise.all');
-    expect(result.remaining.map((i: { ruleId: string }) => i.ruleId)).toContain('ai-guard/no-await-in-loop');
+    // Two fixable problems under strict: the bidi character and a redundant `return await`. Only the first is asked for.
+    write('src/two.js', "// note\u202E here\nexport async function load(id) {\n  return await fetch('/u/' + id);\n}\n");
+    const result = await call('ai_guard_fix', { path: 'src/two.js', preset: 'strict', rules: ['no-invisible-unicode'] });
+    expect(result.fixedRules).toEqual(['ai-guard/no-invisible-unicode']);
+    expect(result.diff).toContain('+// note here');
+    expect(result.diff).not.toContain('+  return fetch');
+    expect(result.remaining.map((i: { ruleId: string }) => i.ruleId)).toContain('ai-guard/no-redundant-await');
+  });
+
+  it('never moves a hardcoded secret to process.env: that is an editor suggestion, since the variable may not be set', async () => {
+    const secret = "const apiKey = 'sk-live-4f9a8b7c6d5e4f3a2b1c';\nexport const client = makeClient(apiKey);\n";
+    write('src/secret.js', secret);
+    const result = await call('ai_guard_fix', { path: 'src/secret.js', apply: true });
+    expect(result).toMatchObject({ changed: false, applied: false });
+    expect(fs.readFileSync(path.join(root, 'src/secret.js'), 'utf8')).toBe(secret);
+    expect(result.remaining.map((i: { ruleId: string }) => i.ruleId)).toContain('ai-guard/no-hardcoded-secret');
   });
 
   it('cannot hide an empty catch or a floating promise: neither has an automatic fix', async () => {

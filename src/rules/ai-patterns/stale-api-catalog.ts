@@ -10,7 +10,11 @@
  */
 
 export type StaleApiMatch =
-  /** Named import or `require` destructuring from `source`, or `ns.name` on a default/namespace import of it. */
+  /**
+   * Named import or `require` destructuring from `source`, or `ns.name` on a
+   * default/namespace import of it. `names: ['*']`: any import of `source`
+   * (the whole entry point was removed).
+   */
   | { kind: 'import'; source: string; names: string[] }
   /** A call whose callee ends in `chain` (`supabase.auth.signIn(...)` ends in ['auth', 'signIn']). */
   | { kind: 'call'; chain: string[]; receiver?: RegExp }
@@ -180,5 +184,160 @@ export const STALE_API_CATALOG: StaleApiEntry[] = [
     files: NEXT_APP_ROUTE_FILE,
     change: 'is a Pages Router data function; the App Router never calls it',
     replacement: 'Fetch data directly in the async Server Component, and use `generateStaticParams` for static paths.',
+  },
+  // https://nextjs.org/docs/app/building-your-application/upgrading/app-router-migration#step-3-migrating-nexthead
+  {
+    package: 'next', since: 13,
+    match: { kind: 'import', source: 'next/head', names: ['*'] },
+    files: NEXT_APP_DIR,
+    change: 'belongs to the Pages Router; the App Router ignores it',
+    replacement: 'Export a `metadata` object or a `generateMetadata` function from the page or layout.',
+  },
+  // Next.js 14 removed the separate @next/font package.
+  // https://nextjs.org/docs/app/building-your-application/upgrading/version-14
+  ...['@next/font/google', '@next/font/local'].map((source): StaleApiEntry => ({
+    package: 'next', since: 14,
+    match: { kind: 'import', source, names: ['*'] },
+    change: 'is the @next/font package, removed in Next.js 14',
+    replacement: `Import from "${source.replace('@next/font', 'next/font')}" (built into Next.js) and remove @next/font.`,
+  })),
+
+  // React 19 removed more legacy APIs.
+  // https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-createfactory
+  {
+    package: 'react', since: 19,
+    match: { kind: 'import', source: 'react', names: ['createFactory'] },
+    change: 'was removed in React 19',
+    replacement: 'Use JSX or `createElement` directly.',
+  },
+  // https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-unstable_rendersubtreeintocontainer
+  {
+    package: 'react-dom', since: 19,
+    match: { kind: 'import', source: 'react-dom', names: ['unstable_renderSubtreeIntoContainer'] },
+    change: 'was removed in React 19',
+    replacement: 'Use a portal: `createPortal(children, container)`.',
+  },
+  // https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-react-dom-test-utils
+  {
+    package: 'react-dom', since: 19,
+    match: {
+      kind: 'import', source: 'react-dom/test-utils',
+      names: [
+        'Simulate', 'renderIntoDocument', 'isElement', 'isElementOfType', 'isDOMComponent', 'isDOMComponentElement',
+        'isCompositeComponent', 'isCompositeComponentWithType', 'findAllInRenderedTree',
+        'scryRenderedDOMComponentsWithClass', 'findRenderedDOMComponentWithClass',
+        'scryRenderedDOMComponentsWithTag', 'findRenderedDOMComponentWithTag',
+        'scryRenderedComponentsWithType', 'findRenderedComponentWithType', 'mockComponent',
+      ],
+    },
+    change: 'was removed from react-dom/test-utils in React 19',
+    replacement: 'Use React Testing Library (`render`, `screen`, `fireEvent` from "@testing-library/react").',
+  },
+  {
+    package: 'react-dom', since: 19,
+    match: { kind: 'import', source: 'react-dom/test-utils', names: ['act'] },
+    change: 'moved out of react-dom/test-utils in React 19',
+    replacement: 'Import `act` from "react".',
+  },
+  // https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-deprecated-react-dom-server-apis
+  {
+    package: 'react-dom', since: 19,
+    match: { kind: 'import', source: 'react-dom/server', names: ['renderToNodeStream'] },
+    change: 'was removed in React 19',
+    replacement: 'Use `renderToPipeableStream(...)`.',
+  },
+
+  // Express 5 renamed the singular accepts helpers.
+  // https://expressjs.com/en/guide/migrating-5.html#plural
+  ...(['Charset', 'Encoding', 'Language'] as const).map((what): StaleApiEntry => ({
+    package: 'express', since: 5,
+    match: { kind: 'call', chain: [`accepts${what}`], receiver: /^(?:req|request)$/ },
+    change: 'was removed in Express 5',
+    replacement: `Use \`req.accepts${what}s(...)\`.`,
+  })),
+
+  // AI SDK 5 moved the React hooks and renamed the stream responses.
+  // https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0
+  {
+    package: 'ai', since: 5,
+    match: { kind: 'import', source: 'ai/react', names: ['*'] },
+    change: 'was removed in AI SDK 5',
+    replacement: 'Install @ai-sdk/react and import `useChat`/`useCompletion` from "@ai-sdk/react".',
+  },
+  {
+    package: 'ai', since: 5,
+    match: { kind: 'call', chain: ['toDataStreamResponse'] },
+    change: 'was replaced in AI SDK 5',
+    replacement: 'Use `result.toUIMessageStreamResponse()`.',
+  },
+  {
+    package: 'ai', since: 5,
+    match: { kind: 'call', chain: ['pipeDataStreamToResponse'] },
+    change: 'was replaced in AI SDK 5',
+    replacement: 'Use `result.pipeUIMessageStreamToResponse(res)`.',
+  },
+
+  // openai v4 removed the rest of the v3 client methods.
+  // https://github.com/openai/openai-node/discussions/217
+  ...([
+    ['createCompletion', 'client.completions.create(...)'],
+    ['createEmbedding', 'client.embeddings.create(...)'],
+    ['createImage', 'client.images.generate(...)'],
+    ['createTranscription', 'client.audio.transcriptions.create(...)'],
+    ['createModeration', 'client.moderations.create(...)'],
+  ] as const).map(([method, now]): StaleApiEntry => ({
+    package: 'openai', since: 4,
+    match: { kind: 'call', chain: [method], receiver: /openai/i },
+    change: 'is an openai v3 method, removed in v4',
+    replacement: `Use \`${now}\`; the result is the response itself, not \`.data\`.`,
+  })),
+
+  // Mongoose 8 removed the *AndRemove model methods.
+  // https://mongoosejs.com/docs/migrating_to_8.html
+  {
+    package: 'mongoose', since: 8,
+    match: { kind: 'call', chain: ['findOneAndRemove'] },
+    change: 'was removed in Mongoose 8',
+    replacement: 'Use `findOneAndDelete(...)`.',
+  },
+  {
+    package: 'mongoose', since: 8,
+    match: { kind: 'call', chain: ['findByIdAndRemove'] },
+    change: 'was removed in Mongoose 8',
+    replacement: 'Use `findByIdAndDelete(...)`.',
+  },
+
+  // joi 16 removed the top-level validate.
+  // https://github.com/hapijs/joi/issues/2037
+  ...['joi', '@hapi/joi'].map((pkg): StaleApiEntry => ({
+    package: pkg, since: 16,
+    match: { kind: 'call', chain: ['validate'], receiver: /^Joi$/ },
+    change: 'was removed in joi 16',
+    replacement: 'Call it on the schema: `const { error, value } = schema.validate(input)`.',
+  })),
+
+  // discord.js 14 replaced the message builders and intents.
+  // https://discordjs.guide/additional-info/changes-in-v14.html
+  ...([
+    ['MessageEmbed', 'EmbedBuilder'],
+    ['MessageActionRow', 'ActionRowBuilder'],
+    ['MessageButton', 'ButtonBuilder'],
+    ['MessageSelectMenu', 'StringSelectMenuBuilder'],
+    ['MessageAttachment', 'AttachmentBuilder'],
+    ['Intents', 'GatewayIntentBits'],
+  ] as const).map(([old, now]): StaleApiEntry => ({
+    package: 'discord.js', since: 14,
+    match: { kind: 'import', source: 'discord.js', names: [old] },
+    change: 'was removed in discord.js 14',
+    replacement: `Use \`${now}\`.`,
+  })),
+
+  // Pinecone's v1 client replaced PineconeClient.
+  // https://github.com/pinecone-io/pinecone-ts-client/blob/main/v1-migration.md
+  {
+    package: '@pinecone-database/pinecone', since: 1,
+    match: { kind: 'import', source: '@pinecone-database/pinecone', names: ['PineconeClient'] },
+    change: 'is the pre-v1 Pinecone client, removed in v1',
+    replacement: 'Use `const pc = new Pinecone({ apiKey })` and `pc.index(name)`.',
   },
 ];

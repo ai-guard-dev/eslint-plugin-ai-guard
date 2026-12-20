@@ -21,6 +21,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { TEST_INTEGRITY_CHECKS, type TestIntegrityCheck } from './check-catalog.js';
 import { getChangeSet, readBefore, readAfter, getLineChanges, scopeChangeSet, type ChangeSet, type ChangeSetOptions, type ChangedPath } from './change-set.js';
 import { isTestFile } from '../../src/utils/file-context.js';
+import { isJsonObject } from './json.js';
 import {
   getTestCall,
   getAssertionKind,
@@ -341,12 +342,13 @@ const normalizeCommand = (value: unknown): string => String(value).replace(/'/g,
 export function compareTestScripts(file: string, before: string | null, after: string | null): TestIntegrityFinding[] {
   const parse = (text: string | null): Record<string, unknown> | null => {
     if (text === null) return null;
+    let value: unknown;
     try {
-      const value = JSON.parse(text) as { scripts?: unknown };
-      return value && typeof value.scripts === 'object' && value.scripts !== null ? (value.scripts as Record<string, unknown>) : {};
+      value = JSON.parse(text);
     } catch {
       return null;
     }
+    return isJsonObject(value) && isJsonObject(value.scripts) ? value.scripts : {};
   };
   const old = parse(before);
   const now = parse(after);

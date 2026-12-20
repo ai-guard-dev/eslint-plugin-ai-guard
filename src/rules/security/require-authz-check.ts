@@ -127,20 +127,118 @@ function isLikelyResourceIdPath(path: string[] | null): boolean {
   return last === 'id' || last.endsWith('id');
 }
 
-function isReqUserPath(path: string[] | null): boolean {
-  return hasPathPrefix(path, ['req', 'user']);
+const NO_USER_VARS: ReadonlySet<string> = new Set();
+
+/** `req.user…`, or a variable holding the signed-in user (`const user = c.get('user')`). */
+function isReqUserPath(path: string[] | null, userVars: ReadonlySet<string> = NO_USER_VARS): boolean {
+  return hasPathPrefix(path, ['req', 'user']) || (path !== null && userVars.has(path[0]));
 }
 
-function mentionsReqUser(node: TSESTree.Node): boolean {
-  if (node.type === AST_NODE_TYPES.MemberExpression && isReqUserPath(getMemberPath(node))) return true;
+/** Context keys Hono auth middleware sets. */
+const HONO_USER_KEYS = new Set(['user', 'jwtPayload', 'session', 'userId', 'auth', 'currentUser']);
+
+/** Hono: `c.get('user')`, `c.get('jwtPayload')`, `c.var.user`. */
+function isHonoUserRead(node: TSESTree.Node): boolean {
+  if (
+    node.type === AST_NODE_TYPES.CallExpression &&
+    node.callee.type === AST_NODE_TYPES.MemberExpression &&
+    !node.callee.computed &&
+    node.callee.object.type === AST_NODE_TYPES.Identifier &&
+    node.callee.property.type === AST_NODE_TYPES.Identifier &&
+    node.callee.property.name === 'get'
+  ) {
+    const key = node.arguments[0];
+    return key?.type === AST_NODE_TYPES.Literal && typeof key.value === 'string' && HONO_USER_KEYS.has(key.value);
+  }
+  const path = node.type === AST_NODE_TYPES.MemberExpression ? getMemberPath(node) : null;
+  return path !== null && path.length === 3 && path[1] === 'var' && HONO_USER_KEYS.has(path[2]);
+}
+
+function mentionsReqUser(node: TSESTree.Node, userVars: ReadonlySet<string> = NO_USER_VARS): boolean {
+  if (node.type === AST_NODE_TYPES.MemberExpression && isReqUserPath(getMemberPath(node), userVars)) return true;
+  if (node.type === AST_NODE_TYPES.Identifier && userVars.has(node.name)) return true;
+  if (isHonoUserRead(node)) return true;
   for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
     if (key === 'parent') continue;
     const children = Array.isArray(value) ? value : [value];
     for (const child of children) {
-      if (child && typeof child === 'object' && 'type' in child && mentionsReqUser(child as TSESTree.Node)) return true;
+      if (child && typeof child === 'object' && 'type' in child && mentionsReqUser(child as TSESTree.Node, userVars)) return true;
     }
   }
   return false;
+}
+
+/**
+ * Variables that hold the signed-in user or its fields:
+ * `const user = req.user`, `const user = c.get('user')`,
+ * `const { sub } = c.get('jwtPayload')`.
+ */
+function collectUserVars(root: TSESTree.Node): Set<string> {
+  const vars = new Set<string>();
+  const visit = (node: TSESTree.Node): void => {
+    if (node.type === AST_NODE_TYPES.VariableDeclarator && node.init) {
+      let init: TSESTree.Node = node.init;
+      if (init.type === AST_NODE_TYPES.AwaitExpression) init = init.argument;
+      if (isHonoUserRead(init) || isReqUserPath(getMemberPath(init)) || isSessionLookup(init)) {
+        if (node.id.type === AST_NODE_TYPES.Identifier) vars.add(node.id.name);
+        if (node.id.type === AST_NODE_TYPES.ObjectPattern) {
+          for (const p of node.id.properties) {
+            if (p.type === AST_NODE_TYPES.Property && p.value.type === AST_NODE_TYPES.Identifier) vars.add(p.value.name);
+          }
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
+      if (key === 'parent') continue;
+      const children = Array.isArray(value) ? value : [value];
+      for (const child of children) if (child && typeof child === 'object' && 'type' in child) visit(child as TSESTree.Node);
+    }
+  };
+  visit(root);
+  return vars;
+}
+
+/** Calls that return the signed-in user or session: `auth()`, `getCurrentUser()`, `Consumer.getStytchSession(c)`. */
+const SESSION_LOOKUP = /^(?:auth|currentUser|(?:get|fetch|load|require|verify|validate)\w*(?:User|Session|Auth|Claims|Identity|Principal|Viewer))$/;
+
+function isSessionLookup(node: TSESTree.Node): boolean {
+  if (node.type !== AST_NODE_TYPES.CallExpression) return false;
+  const callee = node.callee;
+  const name =
+    callee.type === AST_NODE_TYPES.Identifier ? callee.name
+      : callee.type === AST_NODE_TYPES.MemberExpression && !callee.computed && callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name
+        : null;
+  return name !== null && SESSION_LOOKUP.test(name);
+}
+
+/** Calls whose arguments are output, not a query: logging and sending the response. */
+const OUTPUT_CALLS = new Set(['log', 'info', 'debug', 'warn', 'error', 'trace', 'json', 'send', 'render', 'text', 'html', 'body', 'write', 'end', 'status', 'redirect', 'sendStatus']);
+
+/**
+ * A call that receives the signed-in user's identity, scoping the operation to
+ * that user: `db.post.delete({ where: { id, authorId: user.id } })`,
+ * `Post.findOne({ _id: req.params.id, owner: req.user._id })`,
+ * `todoService(env, user_id).delete(id)`.
+ */
+function isUserScopedCall(node: TSESTree.Node, userVars: ReadonlySet<string>): boolean {
+  if (node.type !== AST_NODE_TYPES.CallExpression) return false;
+  const callee = node.callee;
+  const name =
+    callee.type === AST_NODE_TYPES.Identifier ? callee.name
+      : callee.type === AST_NODE_TYPES.MemberExpression && !callee.computed && callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name
+        : null;
+  if (name !== null && OUTPUT_CALLS.has(name)) return false;
+  return node.arguments.some((arg) => mentionsReqUser(arg, userVars));
+}
+
+/** Hono: `c.req.param('id')`, `c.req.param('postId')`, or every param with `c.req.param()`. */
+function isHonoResourceIdRead(node: TSESTree.Node): boolean {
+  if (node.type !== AST_NODE_TYPES.CallExpression) return false;
+  const path = getMemberPath(node.callee);
+  if (!path || path.length < 3 || path[path.length - 2] !== 'req' || path[path.length - 1] !== 'param') return false;
+  const key = node.arguments[0];
+  if (!key) return true;
+  return key.type === AST_NODE_TYPES.Literal && typeof key.value === 'string' && /id$/i.test(key.value);
 }
 
 /** Name of a middleware argument: `requireAdmin` or `requireRole('admin')`. */
@@ -187,8 +285,30 @@ function containsAuthorizationHelper(node: TSESTree.Node): boolean {
 function collectBodySignals(node: TSESTree.Node): { hasResourceIdAccess: boolean; hasOwnershipCheck: boolean } {
   let hasResourceIdAccess = false;
   let hasOwnershipCheck = false;
+  const userVars = collectUserVars(node);
 
   const walk = (current: TSESTree.Node): void => {
+    if (isHonoResourceIdRead(current)) {
+      hasResourceIdAccess = true;
+    }
+    if (isUserScopedCall(current, userVars)) {
+      hasOwnershipCheck = true;
+    }
+    // const { id } = req.params; const { postId } = req.body
+    if (
+      current.type === AST_NODE_TYPES.VariableDeclarator &&
+      current.id.type === AST_NODE_TYPES.ObjectPattern &&
+      current.init
+    ) {
+      const path = getMemberPath(current.init.type === AST_NODE_TYPES.AwaitExpression ? current.init.argument : current.init);
+      if (
+        path !== null && path.length === 2 && path[0] === 'req' && ['params', 'body', 'query'].includes(path[1]) &&
+        current.id.properties.some((p) => p.type === AST_NODE_TYPES.Property && !p.computed && p.key.type === AST_NODE_TYPES.Identifier && /id$/i.test(p.key.name))
+      ) {
+        hasResourceIdAccess = true;
+      }
+    }
+
     if (
       current.type === AST_NODE_TYPES.BinaryExpression &&
       ['===', '==', '!==', '!='].includes(current.operator)
@@ -196,8 +316,8 @@ function collectBodySignals(node: TSESTree.Node): { hasResourceIdAccess: boolean
       const leftPath = getMemberPath(current.left);
       const rightPath = getMemberPath(current.right);
 
-      const leftIsUser = isReqUserPath(leftPath);
-      const rightIsUser = isReqUserPath(rightPath);
+      const leftIsUser = isReqUserPath(leftPath, userVars);
+      const rightIsUser = isReqUserPath(rightPath, userVars);
       const leftIsResource = isLikelyResourceIdPath(leftPath);
       const rightIsResource = isLikelyResourceIdPath(rightPath);
 
@@ -205,7 +325,7 @@ function collectBodySignals(node: TSESTree.Node): { hasResourceIdAccess: boolean
         hasOwnershipCheck = true;
       }
       // `resource.ownerId.toString() === req.user._id.toString()`, `req.user.isAdmin === true`
-      if (mentionsReqUser(current.left) !== mentionsReqUser(current.right)) {
+      if (mentionsReqUser(current.left, userVars) !== mentionsReqUser(current.right, userVars)) {
         hasOwnershipCheck = true;
       }
     }
@@ -245,7 +365,90 @@ function collectBodySignals(node: TSESTree.Node): { hasResourceIdAccess: boolean
 
   walk(node);
 
-  return { hasResourceIdAccess, hasOwnershipCheck };
+  // An id that is only echoed back (`c.text('Your ID is ' + id)`) reads no
+  // resource. Require it to reach a query, loader or service call.
+  return { hasResourceIdAccess: hasResourceIdAccess && idReachesQuery(node), hasOwnershipCheck };
+}
+
+/** `req.params.id`, `req.body.postId`, `c.req.param('id')`, or a variable holding one. */
+function mentionsResourceId(node: TSESTree.Node, idVars: ReadonlySet<string>): boolean {
+  if (isHonoResourceIdRead(node)) return true;
+  if (node.type === AST_NODE_TYPES.MemberExpression && isLikelyResourceIdPath(getMemberPath(node))) return true;
+  if (node.type === AST_NODE_TYPES.Identifier && idVars.has(node.name)) return true;
+  for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
+    if (key === 'parent') continue;
+    const children = Array.isArray(value) ? value : [value];
+    for (const child of children) {
+      if (child && typeof child === 'object' && 'type' in child && mentionsResourceId(child as TSESTree.Node, idVars)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a resource id reaches a call that is not output: `getPost(id)`,
+ * `db.post.delete({ where: { id } })`, `Post.findById(req.params.id)`.
+ * Ids are followed through variables (`const id = c.req.param('id')`,
+ * `const { id } = req.params`).
+ */
+function idReachesQuery(root: TSESTree.Node): boolean {
+  const idVars = new Set<string>();
+  const collect = (node: TSESTree.Node): void => {
+    if (node.type === AST_NODE_TYPES.VariableDeclarator && node.init) {
+      let init: TSESTree.Node = node.init;
+      if (init.type === AST_NODE_TYPES.AwaitExpression) init = init.argument;
+      const path = getMemberPath(init);
+      const wholeParams = (path !== null && path.length === 2 && path[0] === 'req' && ['params', 'body', 'query'].includes(path[1])) ||
+        (init.type === AST_NODE_TYPES.CallExpression && isHonoResourceIdRead(init) && init.arguments.length === 0);
+      if (node.id.type === AST_NODE_TYPES.Identifier && mentionsResourceId(init, idVars)) idVars.add(node.id.name);
+      if (node.id.type === AST_NODE_TYPES.ObjectPattern && wholeParams) {
+        for (const p of node.id.properties) {
+          if (p.type === AST_NODE_TYPES.Property && p.value.type === AST_NODE_TYPES.Identifier && /id$/i.test(p.value.name)) idVars.add(p.value.name);
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
+      if (key === 'parent') continue;
+      const children = Array.isArray(value) ? value : [value];
+      for (const child of children) if (child && typeof child === 'object' && 'type' in child) collect(child as TSESTree.Node);
+    }
+  };
+  collect(root);
+
+  let found = false;
+  const visit = (node: TSESTree.Node): void => {
+    if (found) return;
+    if (
+      (node.type === AST_NODE_TYPES.CallExpression || node.type === AST_NODE_TYPES.NewExpression) &&
+      !isHonoResourceIdRead(node) &&
+      !isOutputCall(node) &&
+      node.arguments.some((arg) => mentionsResourceId(arg, idVars))
+    ) {
+      found = true;
+      return;
+    }
+    // Indexing a collection by the id: posts[req.params.id]
+    if (node.type === AST_NODE_TYPES.MemberExpression && node.computed && mentionsResourceId(node.property, idVars)) {
+      found = true;
+      return;
+    }
+    for (const [key, value] of Object.entries(node) as Array<[string, unknown]>) {
+      if (key === 'parent') continue;
+      const children = Array.isArray(value) ? value : [value];
+      for (const child of children) if (child && typeof child === 'object' && 'type' in child) visit(child as TSESTree.Node);
+    }
+  };
+  visit(root);
+  return found;
+}
+
+function isOutputCall(node: TSESTree.CallExpression | TSESTree.NewExpression): boolean {
+  const callee = node.callee;
+  const name =
+    callee.type === AST_NODE_TYPES.Identifier ? callee.name
+      : callee.type === AST_NODE_TYPES.MemberExpression && !callee.computed && callee.property.type === AST_NODE_TYPES.Identifier ? callee.property.name
+        : null;
+  return name !== null && OUTPUT_CALLS.has(name);
 }
 
 export const requireAuthzCheck = createRule({
@@ -260,7 +463,7 @@ export const requireAuthzCheck = createRule({
     schema: [],
     messages: {
       missingAuthz:
-        'Handler accesses resource identifiers (e.g., req.params.id) without a visible authorization check. Verify ownership or permission is enforced before the resource is returned or modified.',
+        'Handler accesses resource identifiers (e.g., req.params.id, c.req.param(\'id\')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole(\'admin\')`.',
     },
   },
   defaultOptions: [],

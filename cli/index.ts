@@ -23,6 +23,7 @@ import { registerInitOxlintCommand } from './commands/init-oxlint.js';
 import { registerProtectCommand } from './commands/protect.js';
 import { registerBadgeCommand } from './commands/badge.js';
 import { log } from './utils/logger.js';
+import { parseJsonObject, stringField } from './utils/json.js';
 
 // ─── Version resolution ───────────────────────────────────────────────────────
 
@@ -30,9 +31,7 @@ function getVersion(): string {
   try {
     // In the bundled CLI output, __dirname is available (CJS bundle).
     const pkgPath = path.resolve(__dirname, '../../package.json');
-    const raw = fs.readFileSync(pkgPath, 'utf-8');
-    const pkg = JSON.parse(raw) as { version?: string };
-    return typeof pkg.version === 'string' ? pkg.version : '0.0.0';
+    return stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'version') ?? '0.0.0';
   } catch {
     return '0.0.0';
   }
@@ -44,49 +43,85 @@ const program = new Command();
 
 program
   .name('ai-guard')
+  .usage('<command> [options]')
   .description(
-    'Production-grade CLI for eslint-plugin-ai-guard\n' +
-    'Catch AI-generated code issues instantly — no ESLint config required.\n\n' +
-    'Quick start:\n' +
-    '  npx ai-guard protect      Set up everything: hooks, pre-commit gate, agent-config check\n' +
-    '  npx ai-guard run          Scan current project\n' +
-    '  npx ai-guard changed      Scan only changed files (CI mode)\n' +
-    '  npx ai-guard integrity    Detect weakened checks (skips, suppressions, configs)\n' +
-    '  npx ai-guard init         Auto-configure ESLint\n' +
-    '  npx ai-guard init-context Generate AI agent rules\n' +
-    '  npx ai-guard init-claude  Configure Claude Code hooks\n' +
-    '  npx ai-guard scan-agent-config  Check CLAUDE.md, AGENTS.md and MCP config\n' +
-    '  npx ai-guard report       Generate shareable HTML report\n' +
-    '  npx ai-guard badge        Write a README badge with the scan result\n' +
-    '  npx ai-guard doctor       Check your setup\n' +
-    '  npx ai-guard baseline     Save baseline, track new issues only',
+    'Catch the mistakes AI coding agents make: weakened tests, placeholder code,\n' +
+    'invented packages and APIs, hardcoded secrets, missing auth, floating promises.\n\n' +
+    'Quick start (no install needed):\n' +
+    '  npx eslint-plugin-ai-guard run      Scan this project\n' +
+    '  npx eslint-plugin-ai-guard protect  Set up agent hooks and a commit gate\n' +
+    '  npx eslint-plugin-ai-guard verify   Check the change before you commit\n\n' +
+    'Once installed in the project, `npx ai-guard <command>` works too.\n' +
+    'Run `ai-guard <command> --help` for a command\'s options.',
   )
   .version(getVersion(), '-v, --version', 'Print version number')
-  .helpOption('-h, --help', 'Show help');
+  .helpOption('-h, --help', 'Show help')
+  .addHelpText(
+    'after',
+    '\nFalse positive or crash? Report it: https://github.com/ai-guard-dev/eslint-plugin-ai-guard/issues/new/choose',
+  );
 
-// ─── Register commands ────────────────────────────────────────────────────────
+// ─── Register commands, in help groups ────────────────────────────────────────
 
+program.commandsGroup('Set up:');
 registerProtectCommand(program);
+registerInitCommand(program);
+registerInitHooksCommand(program);
+registerInitGitHookCommand(program);
+registerInitContextCommand(program);
+registerInitOxlintCommand(program);
+
+program.commandsGroup('Scan and verify:');
 registerRunCommand(program);
 registerChangedCommand(program);
+registerVerifyCommand(program);
 registerIntegrityCommand(program);
-registerInitCommand(program);
+registerDuplicatesCommand(program);
+registerVerifyDepsCommand(program);
+registerScanAgentConfigCommand(program);
+
+program.commandsGroup('Reports and baselines:');
+registerReportCommand(program);
+registerBadgeCommand(program);
+registerBaselineCommand(program);
+
+program.commandsGroup('Maintenance:');
 registerDoctorCommand(program);
 registerPresetCommand(program);
 registerIgnoreCommand(program);
-registerBaselineCommand(program);
-registerInitContextCommand(program);
-registerReportCommand(program);
+program.helpCommand('help [command]', 'Show help for a command');
+
+// One line each in the command list; `ai-guard <command> --help` shows the full description.
+const SUMMARIES: Record<string, string> = {
+  protect: 'Set up everything: agent hooks, a pre-commit gate, agent-config check',
+  init: 'Add AI Guard to your ESLint config',
+  'init-hooks': 'Add hooks for Claude Code, Cursor and Codex (findings after each edit)',
+  'init-git-hook': 'Add a pre-commit gate that runs `verify --staged`',
+  'init-context': 'Write agent instructions (CLAUDE.md, .cursorrules, Copilot)',
+  'init-oxlint': 'Add AI Guard to .oxlintrc.json',
+  run: 'Scan the project (no ESLint config needed)',
+  changed: 'Scan only the files changed in this PR or working tree',
+  verify: 'Check the current change: new findings, weakened tests, agent config',
+  integrity: 'Find changes that weaken checks: skipped tests, suppressions, CI',
+  duplicates: 'Find code the change copied from elsewhere in the repository',
+  'verify-deps': 'Check npm and PyPI packages before installing them',
+  'scan-agent-config': 'Check CLAUDE.md, AGENTS.md, skills and MCP config',
+  report: 'Write an HTML report to share',
+  badge: 'Write a README badge with the scan result',
+  baseline: 'Record existing findings, then report only new ones',
+  doctor: 'Diagnose your setup and print fixes',
+  preset: 'Choose an AI Guard preset for your ESLint config',
+  ignore: 'Add default ignore patterns (.next, dist, build, coverage)',
+};
+for (const command of program.commands) {
+  const summary = SUMMARIES[command.name()];
+  if (summary) command.summary(summary);
+}
+
+// Hidden: kept for existing setups. init-claude is `init-hooks --agent claude`;
+// claude-hook is the entry point the installed hooks call.
 registerInitClaudeCommand(program);
 registerClaudeHookCommand(program);
-registerScanAgentConfigCommand(program);
-registerDuplicatesCommand(program);
-registerVerifyCommand(program);
-registerVerifyDepsCommand(program);
-registerInitHooksCommand(program);
-registerInitGitHookCommand(program);
-registerInitOxlintCommand(program);
-registerBadgeCommand(program);
 
 // ─── Global error handling ────────────────────────────────────────────────────
 

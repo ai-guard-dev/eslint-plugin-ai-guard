@@ -65,6 +65,17 @@ import { useRouter } from 'next/navigation';
 | `@supabase/supabase-js` | 2 | `auth.signIn()`, `auth.session()`, `auth.user()` | `signInWithPassword` / `signInWithOtp` / `signInWithOAuth`, `getSession()`, `getUser()` |
 | `express` | 5 | `req.param()`, `res.sendfile()`, `app.del()` | `req.params` / `req.query` / `req.body`, `res.sendFile()`, `.delete()` |
 | `next` | 13 | `useRouter` from `next/router` in `app/`; `getServerSideProps`, `getStaticProps`, `getStaticPaths`, `getInitialProps` exported from `app/**/page`, `layout` or `template` files | `next/navigation`; fetch in the Server Component, `generateStaticParams` |
+| `next` | 13 | `next/head` imported under `app/` | the `metadata` export or `generateMetadata` |
+| `next` | 14 | any import of `@next/font/google` or `@next/font/local` | `next/font/google`, `next/font/local` |
+| `react` | 19 | `createFactory` | JSX or `createElement` |
+| `react-dom` | 19 | `unstable_renderSubtreeIntoContainer`; `renderToNodeStream` from `react-dom/server`; `Simulate`, `renderIntoDocument` and the other `react-dom/test-utils` helpers; `act` from `react-dom/test-utils` | `createPortal`; `renderToPipeableStream`; React Testing Library; `act` from `react` |
+| `express` | 5 | `req.acceptsCharset()`, `req.acceptsEncoding()`, `req.acceptsLanguage()` | the plural forms (`req.acceptsLanguages()`) |
+| `ai` (Vercel AI SDK) | 5 | any import of `ai/react`; `toDataStreamResponse()`, `pipeDataStreamToResponse()` | `@ai-sdk/react`; `toUIMessageStreamResponse()`, `pipeUIMessageStreamToResponse()` |
+| `openai` | 4 | `openai.createCompletion()`, `createEmbedding()`, `createImage()`, `createTranscription()`, `createModeration()` | `client.completions.create()`, `client.embeddings.create()`, `client.images.generate()` and so on |
+| `mongoose` | 8 | `findOneAndRemove()`, `findByIdAndRemove()` | `findOneAndDelete()`, `findByIdAndDelete()` |
+| `joi`, `@hapi/joi` | 16 | `Joi.validate(value, schema)` | `schema.validate(value)` |
+| `discord.js` | 14 | `MessageEmbed`, `MessageActionRow`, `MessageButton`, `MessageSelectMenu`, `MessageAttachment`, `Intents` | `EmbedBuilder`, `ActionRowBuilder`, `ButtonBuilder`, `StringSelectMenuBuilder`, `AttachmentBuilder`, `GatewayIntentBits` |
+| `@pinecone-database/pinecone` | 1 | `PineconeClient` | `new Pinecone({ apiKey })` |
 
 Each entry cites the package's migration guide in [`stale-api-catalog.ts`](../../src/rules/ai-patterns/stale-api-catalog.ts). To add one, add a catalogue entry with its source and a valid and an invalid test case; an entry must never fire on code that is correct for the installed version.
 
@@ -73,7 +84,7 @@ Each entry cites the package's migration guide in [`stale-api-catalog.ts`](../..
 - Packages that are neither installed nor declared, and ranges that do not name a major (`latest`, `*`, `workspace:*`, git URLs).
 - The same API on an older installed version (`ReactDOM.render` with react-dom 17).
 - Type-only imports.
-- Method names on unrelated objects: `req.param()` only on `req`/`request`, `res.sendfile()` only on `res`/`response`, `app.del()` only on `app`/`router`.
+- Method names on unrelated objects: `req.param()` only on `req`/`request`, `res.sendfile()` only on `res`/`response`, `app.del()` only on `app`/`router`, `req.accepts*()` only on `req`/`request`, the openai v3 methods only on a receiver whose name contains `openai`, `Joi.validate()` only on `Joi`.
 
 ## Configuration
 

@@ -4,6 +4,7 @@ import path from 'path';
 import ora from 'ora';
 import { runEslint, type RunResult } from '../utils/eslint-runner.js';
 import { log } from '../utils/logger.js';
+import { parseJsonObject, stringField } from '../utils/json.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -80,8 +81,8 @@ function getProjectName(cwd: string): string {
   try {
     const pkgPath = path.join(cwd, 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { name?: string };
-      if (pkg.name) return pkg.name;
+      const name = stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'name');
+      if (name) return name;
     }
   } catch { /* fall through */ }
   return path.basename(cwd);
@@ -91,15 +92,15 @@ function getPluginVersion(cwd: string): string {
   try {
     const pkgPath = path.resolve(__dirname, '../../package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
-      if (pkg.version) return pkg.version;
+      const version = stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'version');
+      if (version) return version;
     }
   } catch { /* fall through */ }
   try {
     const pkgPath = path.join(cwd, 'node_modules', 'eslint-plugin-ai-guard', 'package.json');
     if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as { version?: string };
-      if (pkg.version) return pkg.version;
+      const version = stringField(parseJsonObject(fs.readFileSync(pkgPath, 'utf-8')), 'version');
+      if (version) return version;
     }
   } catch { /* fall through */ }
   return '0.0.0';

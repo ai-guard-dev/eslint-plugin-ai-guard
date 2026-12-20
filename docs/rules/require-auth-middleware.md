@@ -6,7 +6,7 @@
 
 ## What it does
 
-Flags Express and Fastify route definitions (`router.get`, `app.post`, `fastify.delete`, …) where no recognized authentication middleware runs before the route handler.
+Flags Express, Fastify and Hono route definitions (`router.get`, `app.post`, `fastify.delete`, …) where no recognized authentication middleware runs before the route handler. It also checks Next.js App Router route handlers and tRPC mutations (see below).
 
 **Route receivers** recognized: `app`, `router`, `fastify`, `server`, names containing `router` (`adminRouter`) or ending in `routes` (`userRoutes`), and `express.Router()` chains. Generic names such as `api` or `client` are ignored because they are usually HTTP clients (`api.get('/users', config)`).
 
@@ -117,6 +117,62 @@ rules: {
 ```
 
 An invalid `internalPathPatterns` entry fails with an error that names the rule, the option and the offending pattern.
+
+## Next.js App Router route handlers
+
+In `app/**/route.ts` files, an exported `POST`, `PUT`, `PATCH` or `DELETE` handler is reported when its body shows no authentication check. `GET`, `HEAD` and `OPTIONS` are not checked, because they often serve public data.
+
+A check is any of:
+
+- an auth lookup: `auth()`, `getServerSession(…)`, `currentUser()`, `supabase.auth.getUser()`, `getToken(…)`, `getAuth(req)`, `validateRequest()`, or a call named like one (`getCurrentUser`, `requireUser`, `verifySession`);
+- an auth-named helper: `requireAdmin(req)`, `verifyToken(req)`;
+- reading the `Authorization`, `x-api-key` or `x-cron-secret` header (cron and machine-to-machine routes);
+- an auth wrapper: `export const POST = withAuth(async (req) => …)`.
+
+Public paths are skipped as for Express (`/api/auth/[...nextauth]`, `/api/webhooks/stripe`, `/api/health`). Route groups (`(dashboard)`) and parallel-route slots (`@modal`) are ignored when the path is worked out.
+
+**When the project has a `middleware.ts` (Next.js 16: `proxy.ts`) at its root or in `src/`, route handlers are not checked.** Its `matcher` may protect any route, and a rule that reads one file cannot evaluate it.
+
+```ts
+// ❌ app/api/posts/[id]/route.ts
+export async function DELETE(req, { params }) {
+  await db.post.delete({ where: { id: params.id } });
+}
+
+// ✅
+export async function DELETE(req, { params }) {
+  const session = await auth();
+  if (!session) return new Response(null, { status: 401 });
+  await db.post.delete({ where: { id: params.id, authorId: session.user.id } });
+}
+```
+
+## Hono
+
+Hono apps use the same shape as Express and are checked the same way. In addition:
+
+- any variable created with `new Hono()` or `new OpenAPIHono()` (also with `.basePath(…)`) is a router, whatever its name;
+- `app.use('/admin/*', jwt({ secret }))` covers every route under `/admin`; `app.use('*', bearerAuth(…))` covers all of them;
+- a handler that reads what auth middleware set (`c.get('jwtPayload')`, `c.get('user')`, `c.var.user`) is treated as protected.
+
+## tRPC
+
+A `publicProcedure….mutation(…)` (or `t.procedure….mutation(…)`) is reported when:
+
+- no auth middleware is in the chain (`.use(isAuthed)` counts),
+- the resolver never reads the session (`ctx.session`, `ctx.user`, `ctx.userId`, `ctx.auth`, or destructuring them from `ctx`), and
+- the procedure name is not a public action: names containing `login`, `signUp`, `register`, `forgot`, `reset`, `verify`, `subscribe`, `newsletter`, `waitlist`, `contact`, `feedback` and similar are skipped.
+
+Queries are not checked.
+
+```ts
+// ❌
+deletePost: publicProcedure.input(z.string()).mutation(({ ctx, input }) => ctx.db.post.delete({ where: { id: input } })),
+
+// ✅
+deletePost: protectedProcedure.input(z.string()).mutation(({ ctx, input }) =>
+  ctx.db.post.delete({ where: { id: input, authorId: ctx.session.user.id } })),
+```
 
 ## Limitations
 

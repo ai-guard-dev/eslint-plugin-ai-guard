@@ -1,5 +1,6 @@
+import { describe, it, expect } from 'vitest';
 import { ruleTester } from '../helpers/rule-tester';
-import { noHardcodedSecret } from '../../src/rules/security/no-hardcoded-secret';
+import { noHardcodedSecret, shannonEntropy } from '../../src/rules/security/no-hardcoded-secret';
 
 // Found by scanning real AI-generated projects: values that are not secrets
 // even though the name says "password"/"token".
@@ -24,46 +25,82 @@ ruleTester.run('no-hardcoded-secret (non-secret values)', noHardcodedSecret, {
     // Real credentials are still reported
     {
       code: `const JWT_SECRET = "super_secret_demo_key_12345";`,
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const JWT_SECRET = process.env.JWT_SECRET;`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const JWT_SECRET = process.env.JWT_SECRET;` }] }],
+      output: null,
     },
     {
       code: `const seed = { password: 'Admin@123' };`,
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const seed = { password: process.env.PASSWORD };`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const seed = { password: process.env.PASSWORD };` }] }],
+      output: null,
     },
     // A digit means it is not just the key's name
     {
       code: `const KEYS = { AUTH_TOKEN: 'auth_token_9f8e7d' };`,
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const KEYS = { AUTH_TOKEN: process.env.AUTH_TOKEN };`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const KEYS = { AUTH_TOKEN: process.env.AUTH_TOKEN };` }] }],
+      output: null,
     },
     // A plain word password is not exempt
     {
       code: `const password = 'adminpassword';`,
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const password = process.env.PASSWORD;`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const password = process.env.PASSWORD;` }] }],
+      output: null,
     },
     // Generated-looking keys are still reported in test files
     {
       code: `const apiKey = 'sk_live_51HxQ2bL9vT0aZ8kP3mN';`,
       filename: '/repo/tests/payments.test.ts',
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const apiKey = process.env.API_KEY;`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const apiKey = process.env.API_KEY;` }] }],
+      output: null,
     },
     // Known key formats are reported in test files at any length
     {
       code: `const secret = "sk-abc123456789";`,
       filename: '/repo/tests/fixtures/mcp.js',
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const secret = process.env.SECRET;`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const secret = process.env.SECRET;` }] }],
+      output: null,
     },
     // Not a test file: short password still reported
     {
       code: `const password = 'password123';`,
       filename: '/repo/src/latest/contest.js',
-      errors: [{ messageId: 'hardcodedSecret' }],
-      output: `const password = process.env.PASSWORD;`,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const password = process.env.PASSWORD;` }] }],
+      output: null,
+    },
+  ],
+});
+
+// ─── Entropy scoring ─────────────────────────────────────────────────────────
+
+describe('shannonEntropy', () => {
+  it('scores random keys high and repeated values low', () => {
+    expect(shannonEntropy('aaaaaaaa')).toBe(0);
+    expect(shannonEntropy('abababab')).toBe(1);
+    expect(shannonEntropy('a8f5f167f44f4964e6c998dee827110c')).toBeGreaterThan(3.5);
+  });
+});
+
+ruleTester.run('no-hardcoded-secret (entropy)', noHardcodedSecret, {
+  valid: [
+    // A short unit repeated: not a credential
+    { code: `const password = 'abcabcabcabc';` },
+    { code: `const secret = 'xyxyxyxyxyxy';` },
+    // Very few distinct characters
+    { code: `const apiKey = 'aabbaabbaabbaabb';` },
+    // A long, letters-and-digits fixture in a test that is not random
+    { code: `const apiKey = 'test1test1test1test1test1';`, filename: '/repo/src/api.test.ts' },
+  ],
+  invalid: [
+    // Longer repeated units are real-looking credentials
+    {
+      code: `const password = 'hunter2hunter2';`,
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const password = process.env.PASSWORD;` }] }],
+    },
+    // A provider prefix is reported however repetitive the rest is
+    {
+      code: `const apiKey = 'sk-abababababababab';`,
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const apiKey = process.env.API_KEY;` }] }],
     },
   ],
 });

@@ -32,6 +32,7 @@ import { isGenericSecretEnvName } from '../../src/utils/env-access.js';
 import { isBrowserForbiddenName } from '../../src/rules/security/no-client-exposed-secret.js';
 import { AGENT_CONFIG_CHECKS, type AgentConfigCheck } from './check-catalog.js';
 import { scanWorkflowText } from './agent-workflows.js';
+import { parseJsonObject } from './json.js';
 
 export { AGENT_CONFIG_CHECKS, type AgentConfigCheck };
 
@@ -915,8 +916,10 @@ function serverKey(server: McpServerInfo): string {
 
 function readLock(lockPath: string): LockFile | null {
   try {
-    const parsed = JSON.parse(fs.readFileSync(lockPath, 'utf8')) as LockFile;
-    if (!parsed || parsed.version !== 1 || !isRecord(parsed.servers)) return null;
+    const raw = parseJsonObject(fs.readFileSync(lockPath, 'utf8'));
+    if (!raw || raw.version !== 1 || !isRecord(raw.servers)) return null;
+    // Checked: version 1 and a servers record; hooks are cleaned below.
+    const parsed = raw as unknown as LockFile;
     if (parsed.hooks !== undefined) {
       // Keep only well-formed entries: a string value must not match by substring.
       const hooks: Record<string, string[]> = {};

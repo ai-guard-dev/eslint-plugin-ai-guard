@@ -585,7 +585,7 @@ export const noAwaitInLoop = createRule({
     ],
     messages: {
       awaitInLoop:
-        'Sequential `await` inside a {{loopType}} — if these items are independent, consider `Promise.all()` for parallel execution. If sequential order matters, this may be intentional.',
+        'Sequential `await` inside a {{loopType}} — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.',
       useParallel:
         'Run the iterations in parallel with Promise.all (changes ordering and concurrency).',
     },

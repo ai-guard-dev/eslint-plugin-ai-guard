@@ -53,4 +53,4 @@ The Claude Code PostToolUse hook runs the same checks on each edited `.py` file 
 
 ## In Claude Code
 
-`ai-guard init-claude` and the AI Guard plugin run this automatically when Claude finishes. See [Claude Code integration](../integrations/claude-code.md).
+`ai-guard init-hooks --agent claude` and the AI Guard plugin run this automatically when Claude finishes. See [Claude Code integration](../integrations/claude-code.md).

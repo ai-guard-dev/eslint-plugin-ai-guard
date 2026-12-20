@@ -21,7 +21,7 @@ AI Guard integrates with [Claude Code](https://code.claude.com/docs/en/hooks) th
 npm install --save-dev eslint-plugin-ai-guard
 
 # Configure the Claude Code hooks
-npx ai-guard init-claude
+npx ai-guard init-hooks --agent claude
 ```
 
 ## How feedback reaches Claude
@@ -114,7 +114,7 @@ The per-edit integrity check covers the edited file: new suppressions, skipped o
 
 ## Package check before install
 
-Off by default, because it uses the network. Turn it on with `npx ai-guard init-claude --check-installs` (it also updates an existing setup), with the plugin option **Check packages before install**, or with `AI_GUARD_CHECK_INSTALLS=1`.
+Off by default, because it uses the network. Turn it on with `npx ai-guard init-hooks --agent claude --check-installs` (it also updates an existing setup), with the plugin option **Check packages before install**, or with `AI_GUARD_CHECK_INSTALLS=1`.
 
 Before Claude runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pnpm dlx`, `npm create` and similar commands (Bash or PowerShell), AI Guard looks up each package on the npm registry. Python installs (`pip install`, `python -m pip install`, `uv add`, `uv pip install`, `uvx`, `pipx`, `poetry add`, `pdm add`, `pipenv install`, `rye add`) are looked up on PyPI, unless the project or the command uses another index:
 
@@ -130,19 +130,19 @@ The checks are the same as [`verify-deps`](../cli/verify-deps.md). The hook give
 
 ## Commands
 
-### `ai-guard init-claude`
+### `ai-guard init-hooks --agent claude`
 
 ```bash
-npx ai-guard init-claude                  # all hooks
-npx ai-guard init-claude --dry-run        # preview
-npx ai-guard init-claude --local          # .claude/settings.local.json
-npx ai-guard init-claude --no-stop-hook   # skip SessionStart + Stop (and the introduced-issues check)
-npx ai-guard init-claude --no-bash-guard  # skip the PreToolUse Bash guard
-npx ai-guard init-claude --check-installs # check packages before installs (uses the npm registry)
+npx ai-guard init-hooks --agent claude                  # all hooks
+npx ai-guard init-hooks --agent claude --dry-run        # preview
+npx ai-guard init-hooks --agent claude --local          # .claude/settings.local.json
+npx ai-guard init-hooks --agent claude --no-stop-hook   # skip SessionStart + Stop (and the introduced-issues check)
+npx ai-guard init-hooks --agent claude --no-bash-guard  # skip the PreToolUse Bash guard
+npx ai-guard init-hooks --agent claude --check-installs # check packages before installs (uses the npm registry)
 ```
 
 - Preserves existing settings and hooks, and is idempotent.
-- An existing AI Guard hook under any matcher (including the legacy `Edit|Write` matcher) is kept. Running `init-claude` again on an older setup only adds the missing events.
+- An existing AI Guard hook under any matcher (including the legacy `Edit|Write` matcher) is kept. Running `init-hooks` again on an older setup only adds the missing events.
 
 **Generated configuration:**
 
@@ -184,7 +184,7 @@ The hooks run `ai-guard-hook`, a fast entry point that exits in about 0.15 s for
 
 The JSON output for every event is covered by automated protocol tests, including the built CLI over stdin/stdout. Behaviour inside a live Claude Code session (how the transcript displays `reason`, `additionalContext` and `systemMessage`, and the continuation cap) follows the [hooks reference](https://code.claude.com/docs/en/hooks) but is not exercised by the test suite. Verify it manually after upgrading:
 
-1. Run `npx ai-guard init-claude`, start a session, and ask Claude to add an empty `catch {}`. Claude should receive the finding and fix it.
+1. Run `npx ai-guard init-hooks --agent claude`, start a session, and ask Claude to add an empty `catch {}`. Claude should receive the finding and fix it.
 2. Ask Claude to make a failing test pass by adding `.skip`. When it tries to finish, the Stop hook should block once with the skip finding.
 3. Ask Claude to commit with `--no-verify`. You should be asked to confirm.
 

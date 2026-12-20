@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { log } from '../utils/logger.js';
 import { AGENT_RULES } from '../../src/configs/agent.js';
+import { isJsonObject } from '../utils/json.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -90,8 +91,9 @@ export function readClaudeSettings(settingsPath: string): ClaudeSettings | null 
     return {};
   }
 
+  let parsed: unknown;
   try {
-    return JSON.parse(raw) as ClaudeSettings;
+    parsed = JSON.parse(raw);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(
@@ -99,6 +101,10 @@ export function readClaudeSettings(settingsPath: string): ClaudeSettings | null 
       'Fix the JSON syntax or remove the file, then re-run this command.',
     );
   }
+  if (!isJsonObject(parsed)) {
+    throw new Error(`${settingsPath} must contain a JSON object. Fix it or remove the file, then re-run this command.`);
+  }
+  return parsed as ClaudeSettings;
 }
 
 /**
@@ -187,8 +193,9 @@ function enableInstallCheck(hooks: NonNullable<ClaudeSettings['hooks']>): boolea
 
 export function registerInitClaudeCommand(program: Command): void {
   program
-    .command('init-claude')
-    .description('Configure Claude Code hooks for AI Guard (edit feedback, final check-integrity gate, Git-hook bypass guard)')
+    // Kept for existing scripts and docs; hidden from help. `init-hooks --agent claude` does the same.
+    .command('init-claude', { hidden: true })
+    .description('Deprecated: use `ai-guard init-hooks --agent claude`. Configures Claude Code hooks for AI Guard')
     .option('--dry-run', 'Preview what would change without writing any files')
     .option('--local', 'Write to .claude/settings.local.json instead of settings.json')
     .option('--no-stop-hook', 'Do not register the SessionStart/Stop check-integrity hooks')
@@ -204,6 +211,7 @@ export function registerInitClaudeCommand(program: Command): void {
       const relPath = path.join(SETTINGS_DIR, settingsFileName);
 
       log.banner('AI GUARD × CLAUDE CODE');
+      log.info(`${chalk.cyan('init-claude')} is now part of ${chalk.cyan('ai-guard init-hooks --agent claude')}; it keeps working.`);
 
       if (isDryRun) {
         log.print(`  ${chalk.yellow('⚑  DRY RUN — no files will be written')}`);

@@ -85,26 +85,26 @@ ruleTester.run('no-hardcoded-secret', noHardcodedSecret, {
     // 1. Hardcoded API key
     {
       code: `const apiKey = 'sk-1234567890abcdef1234567890abcdef';`,
-      output: `const apiKey = process.env.API_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const apiKey = process.env.API_KEY;` }] }],
     },
     // 2. Hardcoded password
     {
       code: `const password = 'SuperSecretPassword123!';`,
-      output: `const password = process.env.PASSWORD;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const password = process.env.PASSWORD;` }] }],
     },
     // 3. Hardcoded JWT secret
     {
       code: `const jwtSecret = 'my-super-secret-jwt-key-that-is-long';`,
-      output: `const jwtSecret = process.env.JWT_SECRET;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const jwtSecret = process.env.JWT_SECRET;` }] }],
     },
     // 4. Hardcoded auth token
     {
       code: `const authToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9';`,
-      output: `const authToken = process.env.AUTH_TOKEN;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const authToken = process.env.AUTH_TOKEN;` }] }],
     },
     // 5. Object property with hardcoded secret
     {
@@ -113,52 +113,52 @@ ruleTester.run('no-hardcoded-secret', noHardcodedSecret, {
           clientSecret: 'abcdef1234567890abcdef1234567890',
         };
       `,
-      output: `
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `
         const config = {
           clientSecret: process.env.CLIENT_SECRET,
         };
-      `,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      ` }] }],
     },
     // 6. Assignment to member with secret value
     {
       code: `
         config.apiKey = 'hardcoded-api-key-value-long';
       `,
-      output: `
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `
         config.apiKey = process.env.API_KEY;
-      `,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      ` }] }],
     },
     // 7. Template literal as secret value
     {
       code: 'const secret = `this-is-a-hardcoded-secret-value`;',
-      output: 'const secret = process.env.SECRET;',
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: 'const secret = process.env.SECRET;' }] }],
     },
     // 8. Private key
     {
       code: `const privateKey = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC';`,
-      output: `const privateKey = process.env.PRIVATE_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const privateKey = process.env.PRIVATE_KEY;` }] }],
     },
     // 9. Encryption key
     {
       code: `const encryptionKey = 'aes-256-cbc-key-value-here-12345';`,
-      output: `const encryptionKey = process.env.ENCRYPTION_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const encryptionKey = process.env.ENCRYPTION_KEY;` }] }],
     },
     // 10. Access token
     {
       code: `const accessToken = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';`,
-      output: `const accessToken = process.env.ACCESS_TOKEN;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const accessToken = process.env.ACCESS_TOKEN;` }] }],
     },
     // 11. camelCase secret name with long value
     {
       code: `const signingKey = 'rsa-private-key-begins-here-1234567890';`,
-      output: `const signingKey = process.env.SIGNING_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const signingKey = process.env.SIGNING_KEY;` }] }],
     },
     // 12. Multiple secret assignments in one block — each flagged
     {
@@ -166,13 +166,22 @@ ruleTester.run('no-hardcoded-secret', noHardcodedSecret, {
     const apiKey = 'sk-prod-abcdef1234567890abcdef12345678';
     const clientSecret = 'super-secret-client-value-12345';
   `,
-      output: `
-    const apiKey = process.env.API_KEY;
-    const clientSecret = process.env.CLIENT_SECRET;
-  `,
+      output: null,
       errors: [
-        { messageId: 'hardcodedSecret' },
-        { messageId: 'hardcodedSecret' },
+        {
+          messageId: 'hardcodedSecret',
+          suggestions: [{ messageId: 'useEnv', output: `
+    const apiKey = process.env.API_KEY;
+    const clientSecret = 'super-secret-client-value-12345';
+  ` }],
+        },
+        {
+          messageId: 'hardcodedSecret',
+          suggestions: [{ messageId: 'useEnv', output: `
+    const apiKey = 'sk-prod-abcdef1234567890abcdef12345678';
+    const clientSecret = process.env.CLIENT_SECRET;
+  ` }],
+        },
       ],
     },
   ],
@@ -194,12 +203,12 @@ ruleTester.run('no-hardcoded-secret (1.4.11 benchmark)', noHardcodedSecret, {
   ],
   invalid: [
     // Seed data with a real-looking password outside tests
-    { code: `const user = { password: 'password123' };`, output: `const user = { password: process.env.PASSWORD };`, filename: '/repo/server/src/users.js', errors: [{ messageId: 'hardcodedSecret' }] },
+    { code: `const user = { password: 'password123' };`, output: null, filename: '/repo/server/src/users.js', errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const user = { password: process.env.PASSWORD };` }] }] },
     // A generated-looking key in a test file is still reported
-    { code: `const apiKey = 'a8f5f167f44f4964e6c998dee827110c4d2b';`, output: `const apiKey = process.env.API_KEY;`, filename: '/repo/src/client.test.ts', errors: [{ messageId: 'hardcodedSecret' }] },
+    { code: `const apiKey = 'a8f5f167f44f4964e6c998dee827110c4d2b';`, output: null, filename: '/repo/src/client.test.ts', errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const apiKey = process.env.API_KEY;` }] }] },
     // A provider placeholder in application code marks where a real key goes
-    { code: `const accessToken = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';`, output: `const accessToken = process.env.ACCESS_TOKEN;`, errors: [{ messageId: 'hardcodedSecret' }] },
+    { code: `const accessToken = 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';`, output: null, errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const accessToken = process.env.ACCESS_TOKEN;` }] }] },
     // A config file that is not a test runner's
-    { code: `const env = { PLAID_SECRET: 'golden-secret-42' };`, output: `const env = { PLAID_SECRET: process.env.PLAID_SECRET };`, filename: '/repo/apps/web/next.config.ts', errors: [{ messageId: 'hardcodedSecret' }] },
+    { code: `const env = { PLAID_SECRET: 'golden-secret-42' };`, output: null, filename: '/repo/apps/web/next.config.ts', errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const env = { PLAID_SECRET: process.env.PLAID_SECRET };` }] }] },
   ],
 });

@@ -33,49 +33,49 @@ ruleTester.run('no-hardcoded-secret (names and bindings)', noHardcodedSecret, {
   invalid: [
     {
       code: `class Client { private apiKey = 'sk-prod-abcdef1234567890abcdef'; }`,
-      output: `class Client { private apiKey = process.env.API_KEY; }`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `class Client { private apiKey = process.env.API_KEY; }` }] }],
     },
     {
       code: `class Client { static readonly clientSecret: string = 'super-secret-client-value-12345'; }`,
-      output: `class Client { static readonly clientSecret: string = process.env.CLIENT_SECRET; }`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `class Client { static readonly clientSecret: string = process.env.CLIENT_SECRET; }` }] }],
     },
     {
       code: `function connect(password = 'hunter2hunter2hunter2') {}`,
-      output: `function connect(password = process.env.PASSWORD) {}`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `function connect(password = process.env.PASSWORD) {}` }] }],
     },
     {
       code: `let authToken; authToken = 'abcd1234efgh5678ijkl9012';`,
-      output: `let authToken; authToken = process.env.AUTH_TOKEN;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `let authToken; authToken = process.env.AUTH_TOKEN;` }] }],
     },
     {
       code: `const cfg = { 'apiKey': 'sk-prod-abcdef1234567890abcdef' };`,
-      output: `const cfg = { 'apiKey': process.env.API_KEY };`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const cfg = { 'apiKey': process.env.API_KEY };` }] }],
     },
     {
       code: `const cfg = { "client_secret": "super-secret-client-value-12345" };`,
-      output: `const cfg = { "client_secret": process.env.CLIENT_SECRET };`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const cfg = { "client_secret": process.env.CLIENT_SECRET };` }] }],
     },
     // Placeholder credentials are reported even though they look like env var names
     {
       code: `const apiKey = 'YOUR_API_KEY_HERE';`,
-      output: `const apiKey = process.env.API_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const apiKey = process.env.API_KEY;` }] }],
     },
     {
       code: `const env = { BRAVE_API_KEY: 'REPLACE_WITH_YOUR_KEY' };`,
-      output: `const env = { BRAVE_API_KEY: process.env.BRAVE_API_KEY };`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `const env = { BRAVE_API_KEY: process.env.BRAVE_API_KEY };` }] }],
     },
     {
       code: `headers['x-api-key'] = 'sk-prod-abcdef1234567890abcdef';`,
-      output: `headers['x-api-key'] = process.env.X_API_KEY;`,
-      errors: [{ messageId: 'hardcodedSecret' }],
+      output: null,
+      errors: [{ messageId: 'hardcodedSecret', suggestions: [{ messageId: 'useEnv', output: `headers['x-api-key'] = process.env.X_API_KEY;` }] }],
     },
   ],
 });

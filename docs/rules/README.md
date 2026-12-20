@@ -21,7 +21,7 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 |---|---|---|---|
 | [no-floating-promise](no-floating-promise.md) | `error` | `error` | Async call without `await` or `.catch()` (no automatic fix, by design; editor suggestions) |
 | [no-async-array-callback](no-async-array-callback.md) | `warn` | `error` | `array.map(async ...)` returns `Promise[]`, not values |
-| [no-await-in-loop](no-await-in-loop.md) | `warn` | `error` | Independent sequential `await` in loops — intent-aware with safe autofix for simple cases |
+| [no-await-in-loop](no-await-in-loop.md) | `warn` | `error` | Independent sequential `await` in loops — intent-aware; `Promise.all` offered as an editor suggestion |
 | [no-async-without-await](no-async-without-await.md) | `warn` | `error` | `async` function that never uses `await` (safe autofix for simple bodies) |
 | [no-redundant-await](no-redundant-await.md) | `off` | `error` | `return await` outside try/catch is redundant |
 
@@ -29,7 +29,7 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 
 | Rule | Recommended | Security | Strict | Description |
 |---|---|---|---|---|
-| [no-hardcoded-secret](no-hardcoded-secret.md) | `error` | `error` | `error` | API keys / passwords in source code (safe autofix to `process.env`) |
+| [no-hardcoded-secret](no-hardcoded-secret.md) | `error` | `error` | `error` | API keys / passwords in source code (`process.env` offered as an editor suggestion) |
 | [no-eval-dynamic](no-eval-dynamic.md) | `error` | `error` | `error` | `eval()` or `new Function()` with dynamic content |
 | [no-sql-string-concat](no-sql-string-concat.md) | `warn` | `error` | `error` | SQL queries built with string concatenation (builder-aware to reduce false positives) |
 | [no-unsafe-deserialize](no-unsafe-deserialize.md) | `warn` | `warn` | `error` | `JSON.parse()` on untrusted input without validation |

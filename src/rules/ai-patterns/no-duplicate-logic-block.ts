@@ -41,7 +41,7 @@ export const noDuplicateLogicBlock = createRule({
     schema: [],
     messages: {
       duplicateLogic:
-        'Duplicate consecutive logic block detected. AI-generated code often repeats the same block. Consider extracting shared logic into a function or removing duplication.',
+        'Duplicate consecutive logic block detected. AI-generated code often repeats the same block. Delete the repeated block if it is an accidental copy, or extract it into one function and call that.',
     },
   },
   defaultOptions: [],

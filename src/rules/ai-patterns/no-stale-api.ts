@@ -174,10 +174,20 @@ export const noStaleApi = createRule<[], MessageIds>({
 
     const catalogued = new Set(STALE_API_CATALOG.flatMap((e) => (e.match.kind === 'import' ? [e.match.source] : [])));
 
+    /** Entries for a removed entry point (`names: ['*']`): any import of it is reported once, at the source string. */
+    function checkWholeModule(source: string, node: TSESTree.Node): void {
+      for (const entry of STALE_API_CATALOG) {
+        if (entry.match.kind !== 'import' || entry.match.source !== source || !entry.match.names.includes('*')) continue;
+        const info = versionFor(entry);
+        if (info) report(node, source, entry, info);
+      }
+    }
+
     return {
       ImportDeclaration(node): void {
         const source = node.source.value;
         if (!catalogued.has(source) || node.importKind === 'type') return;
+        checkWholeModule(source, node.source);
         for (const spec of node.specifiers) {
           if (spec.type === AST_NODE_TYPES.ImportSpecifier) {
             if (spec.importKind !== 'type') checkImportedName(source, importedName(spec), spec);
@@ -196,6 +206,7 @@ export const noStaleApi = createRule<[], MessageIds>({
         ) return;
         const arg = init.arguments[0];
         if (arg.type !== AST_NODE_TYPES.Literal || typeof arg.value !== 'string' || !catalogued.has(arg.value)) return;
+        checkWholeModule(arg.value, arg);
         if (node.id.type === AST_NODE_TYPES.Identifier) {
           namespaces.set(node.id.name, arg.value);
           return;

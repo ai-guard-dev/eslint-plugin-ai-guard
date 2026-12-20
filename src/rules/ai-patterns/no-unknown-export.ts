@@ -97,7 +97,7 @@ export const noUnknownExport = createRule<[NoUnknownExportOptions], MessageIds>(
     ],
     messages: {
       unknownExport: '`{{name}}` is not exported by {{source}}{{version}}.{{suggestion}} Check the package\'s documentation for the API you need.',
-      unknownSubpath: '"{{specifier}}" is not available: {{reason}} The import fails at runtime and in bundlers.',
+      unknownSubpath: '"{{specifier}}" is not available: {{reason}} The import fails at runtime and in bundlers. Import from the package root or a subpath listed in its package.json `exports`.',
       noDefaultExport: '{{source}}{{version}} is an ES module without a default export, so this default import is undefined or fails. Import the names you need: `import { ... } from "{{specifier}}"`, or `import * as name from "{{specifier}}"`.',
     },
   },

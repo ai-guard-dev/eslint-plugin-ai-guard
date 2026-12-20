@@ -25,6 +25,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { PackageManager } from './install-command.js';
+import { parseJsonObject } from '../json.js';
 
 export interface ReleaseCooldown {
   manager: PackageManager;
@@ -141,7 +142,7 @@ function pnpmMajor(dirs: string[]): number | null {
     const text = read(path.join(dir, 'package.json'));
     if (text === null) continue;
     try {
-      const pm = (JSON.parse(text) as { packageManager?: unknown }).packageManager;
+      const pm = parseJsonObject(text)?.packageManager;
       if (typeof pm === 'string') {
         const m = /^pnpm@(\d+)\./.exec(pm);
         return m ? Number(m[1]) : null;
@@ -237,7 +238,7 @@ export function detectPackageManager(cwd: string): PackageManager | null {
     const text = read(path.join(dir, 'package.json'));
     if (text === null) continue;
     try {
-      const pm = (JSON.parse(text) as { packageManager?: unknown }).packageManager;
+      const pm = parseJsonObject(text)?.packageManager;
       const m = typeof pm === 'string' ? /^(npm|pnpm|yarn|bun)@/.exec(pm) : null;
       if (m) return m[1] as PackageManager;
     } catch { /* not JSON */ }
