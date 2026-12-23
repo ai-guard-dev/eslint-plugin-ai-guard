@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.12] — 2026-12-24
+
 ### Added
 - `require-auth-middleware` checks three more frameworks. **Next.js App Router:** a `POST`, `PUT`, `PATCH` or `DELETE` export in `app/**/route.ts` with no auth lookup (`auth()`, `getServerSession`, `currentUser`, `getUser`…), auth helper, auth wrapper or `Authorization` header read; skipped when the project has a `middleware.ts` or `proxy.ts`, whose matcher may protect it. **Hono:** routers created with `new Hono()` under any name, `app.use('/admin/*', jwt(…))` prefixes, and handlers reading `c.get('jwtPayload')` or `c.var.user`. **tRPC:** `publicProcedure….mutation(…)` whose resolver never reads the session, unless the name is a public action (login, signup, contact…).
 - `require-authz-check` reads Hono's `c.req.param('id')` and `c.get('user')`, follows the user through variables (`const user = req.user`, `const { user_id } = getSession(…)`), and accepts queries scoped to the user (`findOne({ _id: req.params.id, owner: req.user._id })`, `service(env, userId).delete(id)`). It now also sees ids destructured from `req.params` (`const { id } = req.params`), and ignores an id that is only echoed back and never loaded.
