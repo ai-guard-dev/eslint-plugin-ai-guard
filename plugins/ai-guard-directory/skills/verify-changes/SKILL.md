@@ -10,12 +10,16 @@ AI Guard is a deterministic, open-source analyzer (`eslint-plugin-ai-guard` on n
 
 Arguments: `$ARGUMENTS` (optional path, optional preset: `agent`, `recommended`, `strict` or `security`).
 
+## Ask before the first run
+
+The pinned package is downloaded from the public npm registry and run on the user's computer. **Before the first run in a session, tell the user which package and version you will run (`eslint-plugin-ai-guard@1.4.12`, open source, MIT, https://github.com/ai-guard-dev/eslint-plugin-ai-guard) and what it will read, and ask whether to go ahead.** If they decline, do not run it; say the change was not checked. Skip this question only when the project already has AI Guard installed (`node_modules/.bin/ai-guard` exists), because nothing new is downloaded then.
+
 ## How to run AI Guard
 
 Run it with Bash from the project root. Every command goes through the user's normal permission prompt.
 
 - If the project already has AI Guard (`node_modules/.bin/ai-guard` exists), use `npx ai-guard <command>`.
-- Otherwise use the pinned package. The TypeScript parser is included so `.ts` files are analyzed:
+- Otherwise, after the user agrees (see above), use the pinned package. The TypeScript parser is included so `.ts` files are analyzed:
 
   ```bash
   npx --yes -p eslint-plugin-ai-guard@1.4.12 -p @typescript-eslint/parser ai-guard <command>

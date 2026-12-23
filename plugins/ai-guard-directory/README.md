@@ -14,7 +14,6 @@ This edition contains only skills (instructions for Claude). It ships no hooks, 
 | --- | --- |
 | `/eslint-plugin-ai-guard:verify-changes [path] [preset]` | Runs AI Guard's `verify` (or `run` for a path), fixes each finding, reruns until the change verifies, and reports weakened tests and other disclosures. Claude can also use it on its own after editing JS/TS code |
 | `/eslint-plugin-ai-guard:check-packages <package...>` | Runs AI Guard's `verify-deps` before a dependency is added: blocks names that do not exist and look-alikes of popular packages |
-| `/eslint-plugin-ai-guard:setup [options]` | When you ask for automatic checks, shows what AI Guard's `protect` command would change and, only after you agree, adds AI Guard to your project with hooks and a pre-commit gate |
 
 ## Requirements
 
@@ -26,14 +25,15 @@ You do not need ESLint or an ESLint configuration in your project.
 
 ## What it runs and accesses
 
+- **Asks first:** before the first run in a session, Claude tells you which package and version it will download from npm and asks whether to go ahead.
 - **Runs:** the AI Guard CLI, version 1.4.12 from the npm registry (with `@typescript-eslint/parser`, so TypeScript files can be parsed), or the copy already installed in your project. Each run is a command you approve.
 - **Reads:** JS/TS files, `package.json` files and agent configuration in your project, and Git history for the change.
 - **Network:** the CLI package comes from the npm registry. `check-packages` sends package names to `registry.npmjs.org`. The analysis itself sends nothing and has no telemetry.
-- **Writes:** nothing, except files Claude edits to fix findings and, with `setup` after you confirm it, the changes that `protect` lists in its dry run.
+- **Writes:** nothing, except files Claude edits to fix findings. It installs nothing into your project and changes no settings, hooks or Git configuration.
 
 ## Want checks to run automatically?
 
-Automatic checks after every edit need hooks, which this edition does not include. Run `/eslint-plugin-ai-guard:setup` to add AI Guard to your project, or see the [full plugin](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/plugins/ai-guard) (hooks plus an MCP server), which installs from the AI Guard repository's own marketplace.
+Automatic checks after every edit need hooks, which this edition does not include. See the [full plugin](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/plugins/ai-guard) (hooks plus an MCP server), which installs from the AI Guard repository's own marketplace.
 
 More: [documentation](https://github.com/ai-guard-dev/eslint-plugin-ai-guard#readme) · [rules](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/docs/rules) · [issues](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/issues) · [getaiguard.dev](https://getaiguard.dev/)
 

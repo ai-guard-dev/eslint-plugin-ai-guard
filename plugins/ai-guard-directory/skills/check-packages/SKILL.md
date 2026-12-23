@@ -10,9 +10,13 @@ Run this before you add a dependency, so a package name you made up or mistyped 
 
 Arguments: `$ARGUMENTS` (one or more package names, optionally with versions, such as `zod` or `left-pad@1.3.0`; for Python, `requests` or `django==5.1.4`).
 
+## Ask before the first run
+
+The pinned package is downloaded from the public npm registry and run on the user's computer. **Before the first run in a session, tell the user which package and version you will run (`eslint-plugin-ai-guard@1.4.12`, open source, MIT, https://github.com/ai-guard-dev/eslint-plugin-ai-guard) and that it sends the package names to the registry, and ask whether to go ahead.** If they decline, do not run it; say the change was not checked. Skip this question only when the project already has AI Guard installed (`node_modules/.bin/ai-guard` exists), because nothing new is downloaded then.
+
 ## Run the check
 
-From the project root, with Bash (the user's normal permission prompt applies):
+From the project root, with Bash, after the user agrees (the user's normal permission prompt applies too):
 
 ```bash
 npx --yes eslint-plugin-ai-guard@1.4.12 verify-deps <package> [package...] --json
