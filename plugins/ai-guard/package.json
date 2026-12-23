@@ -6,7 +6,7 @@
   "license": "MIT",
   "dependencies": {
     "@typescript-eslint/parser": "8.76.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-plugin-ai-guard": "1.4.12"
   }
 }
