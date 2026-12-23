@@ -812,6 +812,12 @@ Visit [getaiguard.dev](https://getaiguard.dev) to explore interactive documentat
 - **npm Registry:** [https://www.npmjs.com/package/eslint-plugin-ai-guard](https://www.npmjs.com/package/eslint-plugin-ai-guard)
 - **GitHub Action:** [ai-guard-dev/eslint-plugin-ai-guard@v1](https://github.com/ai-guard-dev/eslint-plugin-ai-guard)
 
+### Pairs well with
+
+- [landmines](https://github.com/interfere-inc/landmines): Oxlint rules for the test shortcuts agents take to get a green check (mocking the thing under test, fixed sleeps, retried flakes, raised timeouts). Its `no-silent-catch` covers swallowed promise rejections in more depth than `ai-guard/no-empty-catch`.
+- [anti-slop](https://github.com/dmmulroy/anti-slop): Oxlint rules for type-level slop (chained assertions, unsafe dictionaries, `unknown` plumbing).
+
+
 ---
 
 ## Acknowledgements
