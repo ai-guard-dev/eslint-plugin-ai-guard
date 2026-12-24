@@ -258,40 +258,31 @@ workflow step to diagnose the issue.
 
 ## Release Flow
 
-GitHub Releases are created via the `release.yml` workflow when git tags are pushed. npm packages are published manually by the maintainer after local validation, or from CI with provenance once that is set up (below).
-
-To cut a release:
+A release happens only when a maintainer pushes a version tag (`vX.Y.Z`). Commits and merges to `main` never publish anything.
 
 ```bash
-# Patch release (bug fixes)
+# Patch release (bug fixes); use "minor" for new features, "major" for breaking changes
 npm version patch
 
-# Minor release (new features)
-npm version minor
-
-# Major release (breaking changes)
-npm version major
-
-# Push the commit and its tag. CI runs the checks, then builds, signs and attaches the package file.
+# Push the commit and its tag
 git push --follow-tags
+```
 
-# When the Release workflow has passed, download that file, verify it and publish it
-# (replace the version)
+`release.yml` then:
+
+1. runs the checks, builds the package file, signs it and attaches it to the GitHub release;
+2. waits for a maintainer to approve the `npm-publish` deployment on the workflow run's page;
+3. verifies the signed file and publishes it to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements).
+
+Publishing uses npm trusted publishing (GitHub OIDC), so no npm token is stored. It is set up in the package settings on npmjs.com (**Trusted Publisher**: workflow `release.yml`, environment `npm-publish`) and switched on by the repository variable `NPM_TRUSTED_PUBLISHING` = `true`.
+
+If publishing from CI fails, publish the same signed file by hand (replace the version). Do not run a bare `npm publish`, which would upload a new, unsigned build from your machine:
+
+```bash
 gh release download v1.4.13 --pattern "*.tgz"
 gh attestation verify eslint-plugin-ai-guard-1.4.13.tgz --repo ai-guard-dev/eslint-plugin-ai-guard
 npm publish ./eslint-plugin-ai-guard-1.4.13.tgz
 ```
-
-Publish that file rather than running a bare `npm publish`, which would upload a new, unsigned build from your machine.
-
-### Publishing from CI with provenance
-
-`release.yml` can publish to npm itself, with [npm provenance](https://docs.npmjs.com/generating-provenance-statements): npm then shows which commit and workflow built each version, and OpenSSF Scorecard and deps.dev count it. It uses npm trusted publishing (GitHub OIDC), so no npm token is stored. It is off until both of these are done once:
-
-1. On npmjs.com, open the package settings for `eslint-plugin-ai-guard` → **Trusted publishing** → add GitHub Actions with organization `ai-guard-dev`, repository `eslint-plugin-ai-guard`, workflow `release.yml`, environment `npm-publish`, and allow direct `npm publish`.
-2. In the GitHub repository settings → **Secrets and variables → Actions → Variables**, add `NPM_TRUSTED_PUBLISHING` = `true`.
-
-After that, pushing a `vX.Y.Z` tag that matches `package.json` publishes the signed file from the GitHub release. If the version is already on npm (published by hand), the job does nothing.
 
 **Before releasing:**
 - Update `CHANGELOG.md` with the changes

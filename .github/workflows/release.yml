@@ -70,8 +70,8 @@ jobs:
   publish-npm:
     # Publishes the signed file from the GitHub release, not a second build, with npm
     # provenance: a statement, shown on npm, of the commit and workflow it came from.
-    # Off until npm trusted publishing is configured for this repository and the
-    # repository variable NPM_TRUSTED_PUBLISHING is "true" (see CONTRIBUTING.md, Release Flow).
+    # Waits for a maintainer to approve the npm-publish environment. Set the repository
+    # variable NPM_TRUSTED_PUBLISHING to anything but "true" to switch it off.
     needs: release
     if: vars.NPM_TRUSTED_PUBLISHING == 'true'
     runs-on: ubuntu-latest
