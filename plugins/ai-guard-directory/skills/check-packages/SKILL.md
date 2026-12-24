@@ -12,20 +12,20 @@ Arguments: `$ARGUMENTS` (one or more package names, optionally with versions, su
 
 ## Ask before the first run
 
-The pinned package is downloaded from the public npm registry and run on the user's computer. **Before the first run in a session, tell the user which package and version you will run (`eslint-plugin-ai-guard@1.4.12`, open source, MIT, https://github.com/ai-guard-dev/eslint-plugin-ai-guard) and that it sends the package names to the registry, and ask whether to go ahead.** If they decline, do not run it; say the change was not checked. Skip this question only when the project already has AI Guard installed (`node_modules/.bin/ai-guard` exists), because nothing new is downloaded then.
+The pinned package is downloaded from the public npm registry and run on the user's computer. **Before the first run in a session, tell the user which package and version you will run (`eslint-plugin-ai-guard@1.4.13`, open source, MIT, https://github.com/ai-guard-dev/eslint-plugin-ai-guard) and that it sends the package names to the registry, and ask whether to go ahead.** If they decline, do not run it; say the change was not checked. Skip this question only when the project already has AI Guard installed (`node_modules/.bin/ai-guard` exists), because nothing new is downloaded then.
 
 ## Run the check
 
 From the project root, with Bash, after the user agrees (the user's normal permission prompt applies too):
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.12 verify-deps <package> [package...] --json
+npx --yes eslint-plugin-ai-guard@1.4.13 verify-deps <package> [package...] --json
 ```
 
 For Python packages (pip, uv, Poetry, pipx), add `--pypi`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.12 verify-deps --pypi <package> [package...] --json
+npx --yes eslint-plugin-ai-guard@1.4.13 verify-deps --pypi <package> [package...] --json
 ```
 
 If the project already has AI Guard installed, `npx ai-guard verify-deps <package> --json` is the same. Never run a bare `npx ai-guard` in a project without it: that name is an unrelated npm package.
@@ -51,5 +51,5 @@ If the command fails (no network, registry error), say the package was not check
 To check every dependency a change adds to `package.json`, `requirements*.txt`, `pyproject.toml` or `Pipfile`:
 
 ```bash
-npx --yes eslint-plugin-ai-guard@1.4.12 verify-deps --json
+npx --yes eslint-plugin-ai-guard@1.4.13 verify-deps --json
 ```

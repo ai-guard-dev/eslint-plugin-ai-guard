@@ -19,14 +19,14 @@ This edition contains only skills (instructions for Claude). It ships no hooks, 
 
 - Node.js 20 or later
 - Git, for checking changes
-- Access to the npm registry, where the AI Guard CLI (`eslint-plugin-ai-guard`, pinned to version 1.4.12) is published
+- Access to the npm registry, where the AI Guard CLI (`eslint-plugin-ai-guard`, pinned to version 1.4.13) is published
 
 You do not need ESLint or an ESLint configuration in your project.
 
 ## What it runs and accesses
 
 - **Asks first:** before the first run in a session, Claude tells you which package and version it will download from npm and asks whether to go ahead.
-- **Runs:** the AI Guard CLI, version 1.4.12 from the npm registry (with `@typescript-eslint/parser`, so TypeScript files can be parsed), or the copy already installed in your project. Each run is a command you approve.
+- **Runs:** the AI Guard CLI, version 1.4.13 from the npm registry (with `@typescript-eslint/parser`, so TypeScript files can be parsed), or the copy already installed in your project. Each run is a command you approve.
 - **Reads:** JS/TS files, `package.json` files and agent configuration in your project, and Git history for the change.
 - **Network:** the CLI package comes from the npm registry. `check-packages` sends package names to `registry.npmjs.org`. The analysis itself sends nothing and has no telemetry.
 - **Writes:** nothing, except files Claude edits to fix findings. It installs nothing into your project and changes no settings, hooks or Git configuration.
