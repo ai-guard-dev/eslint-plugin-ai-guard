@@ -21,6 +21,9 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts', 'cli/**/*.ts'],
       exclude: ['src/index.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      // Policy: CONTRIBUTING.md, Test policy.
+      thresholds: { statements: 80 },
     },
   },
 });

@@ -19,6 +19,9 @@ new rules and fixing bugs.
 - [Commit Conventions](#commit-conventions)
 - [Code Style](#code-style)
 - [Pull Request Process](#pull-request-process)
+- [Sign Your Work](#sign-your-work)
+
+Please follow the [code of conduct](CODE_OF_CONDUCT.md). Roles and decisions are described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ---
 
@@ -189,6 +192,12 @@ npm run test              # Run all tests
 npm run test:watch        # Watch mode for development
 ```
 
+### Test policy
+
+- New functionality **must** come with automated tests in the same pull request.
+- A bug fix **must** come with a regression test that fails without the fix, unless the bug cannot be tested automatically (say why in the pull request).
+- Statement coverage **must** stay at 80% or higher. CI checks it; run `npm run test:coverage` to see it locally.
+
 ### Test structure
 
 | Directory | Purpose |
@@ -262,9 +271,17 @@ npm version minor
 # Major release (breaking changes)
 npm version major
 
-# Then publish (runs typecheck + test + lint + build automatically)
-npm publish
+# Push the commit and its tag. CI runs the checks, then builds, signs and attaches the package file.
+git push --follow-tags
+
+# When the Release workflow has passed, download that file, verify it and publish it
+# (replace the version)
+gh release download v1.4.13 --pattern "*.tgz"
+gh attestation verify eslint-plugin-ai-guard-1.4.13.tgz --repo ai-guard-dev/eslint-plugin-ai-guard
+npm publish ./eslint-plugin-ai-guard-1.4.13.tgz
 ```
+
+Publish that file rather than running a bare `npm publish`, which would upload a new, unsigned build from your machine.
 
 ### Publishing from CI with provenance
 
@@ -302,6 +319,8 @@ Commit message format: `<type>: <description>` (lowercase, no trailing period).
 
 ## Code Style
 
+We follow the [typescript-eslint recommended rules](https://typescript-eslint.io/users/configs/#recommended) for TypeScript and JavaScript, plus AI Guard's own `recommended` preset. `npm run lint` checks both, and CI fails on an error. Exceptions are listed with their reasons in the ESLint config.
+
 - TypeScript strict mode — no `any` without an explanatory comment
 - No external runtime dependencies beyond the existing ones (zero-dep plugin is a feature)
 - Explicit return type annotations on all exported functions
@@ -319,6 +338,12 @@ Commit message format: `<type>: <description>` (lowercase, no trailing period).
 4. Update `CHANGELOG.md` with your change
 5. PRs require tests — no tests, no merge
 6. If your change touches SARIF generation, include SARIF regression tests
+
+---
+
+## Sign Your Work
+
+Sign off each commit with `git commit -s`. This adds a `Signed-off-by` line, which states that you agree to the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change, or have the right to submit it under this project's license.
 
 ---
 

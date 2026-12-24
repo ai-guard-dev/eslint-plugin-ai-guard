@@ -36,11 +36,13 @@ eslint-plugin-ai-guard/
 │   └── utils/
 │       ├── eslint-runner.ts   Core ESLint execution and result normalization
 │       ├── sarif.ts           SARIF 2.1.0 generation and GitHub persistence
-│       ├── github-env.ts      GitHub Actions environment detection
 │       ├── github-summary.ts  PR step summary writer
 │       ├── git-diff.ts        Changed-file detection via git diff
 │       ├── logger.ts          CLI output formatting
-│       ├── fail-on.ts         Exit code resolution
+│       ├── integrity/         Detects changes that weaken checks
+│       ├── deps/              npm and PyPI package checks
+│       ├── python/            Python checks
+│       ├── hooks/             AI agent hook adapters
 │       └── version.ts         Package version constant
 │
 ├── tests/

@@ -8,6 +8,7 @@
  * advisory instead of claiming a confirmed weakening.
  */
 
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- js-yaml ships no types; this file is compiled by three tsconfigs and only a reference reaches all of them
 /// <reference path="../../types/js-yaml.d.ts" />
 import { load as loadYaml } from 'js-yaml';
 

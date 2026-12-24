@@ -147,15 +147,12 @@ export function patchFlatConfig(existing: string, preset: Preset): string {
 function findLastImportEnd(src: string): number {
   const lines = src.split('\n');
   let lastImportLine = -1;
-  let charCount = 0;
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^\s*import\s+/.test(line)) lastImportLine = i;
-    charCount += line.length + 1; // +1 for \n
+    if (/^\s*import\s+/.test(lines[i])) lastImportLine = i;
   }
   if (lastImportLine === -1) return -1;
 
-  // Recalculate offset to end of that line
+  // Offset of the end of that line
   let offset = 0;
   for (let i = 0; i <= lastImportLine; i++) {
     offset += lines[i].length + 1;

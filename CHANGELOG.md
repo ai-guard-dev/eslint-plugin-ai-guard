@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Security
+
+- `ai-guard report` opens the browser without a shell, so a folder or file name can no longer run commands. This only affected installs without the optional `open` package.
+
+### Added
+
+- Signed releases: CI signs the package file, and `gh attestation verify` checks it (see SECURITY.md).
+- Governance, code of conduct and a security assurance case with the threat model and limits.
+
+### Changed
+
+- CI requires at least 80% statement coverage and the typescript-eslint recommended style, and checks the published dependencies for known vulnerabilities.
+
 ## [1.4.12] — 2026-12-23
 
 ### Added

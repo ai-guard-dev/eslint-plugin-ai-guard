@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { buildReportData, generateHtml } from '../../cli/commands/report';
+import { browserOpener, buildReportData, generateHtml } from '../../cli/commands/report';
 import type { RunResult } from '../../cli/utils/eslint-runner';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -231,5 +231,14 @@ describe('report file output', () => {
     // We test the command default separately since it requires e2e; here we just
     // verify the naming convention matches.
     expect('ai-guard-report.html').toMatch(/\.html$/);
+  });
+});
+
+describe('browserOpener', () => {
+  it.each(['win32', 'darwin', 'linux'] as const)('passes the path as one plain argument on %s', (platform) => {
+    const file = '/tmp/$(touch pwned)`id`" & calc/report.html';
+    const { command, args } = browserOpener(file, platform);
+    expect(args.at(-1)).toBe(file);
+    expect(command).not.toMatch(/\s|cmd|sh$/);
   });
 });

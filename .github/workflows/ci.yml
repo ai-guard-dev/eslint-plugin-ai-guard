@@ -22,7 +22,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-      - run: npm run test
+      # Fails if statement coverage drops below 80%.
+      - run: npm run test:coverage
 
   quality:
     runs-on: ubuntu-latest
@@ -35,6 +36,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm run lint:self
+      # Known vulnerabilities in what users install.
+      - run: npm audit --omit=dev
       # AI Guard rules must give identical results under Oxlint (JS plugins).
       - run: npm run test:oxlint
       - run: npm run docs:build

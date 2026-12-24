@@ -9,29 +9,12 @@
  * Tests use git simulation (mocked execSync) to test without a real git repo.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getChangedFiles, isGitHubActions, getGitHubBaseRef, getGitHubSummaryPath } from '../../cli/utils/git-diff.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const MOCK_CWD = process.cwd();
-
-// Track all git commands executed
-const capturedGitCommands: string[] = [];
-
-function mockGitResponses(responses: Record<string, string | null>) {
-  const { execFileSync } = require('child_process');
-  vi.spyOn(require('child_process'), 'execFileSync').mockImplementation((cmd: string, args: string[]) => {
-    const fullCmd = `${cmd} ${(args ?? []).join(' ')}`;
-    capturedGitCommands.push(fullCmd);
-    const key = Object.keys(responses).find((k) => fullCmd.includes(k));
-    const response = key !== undefined ? responses[key] : null;
-    if (response === null) {
-      throw new Error(`Git command failed (mock): ${fullCmd}`);
-    }
-    return response;
-  });
-}
 
 // ─── Core detection tests ─────────────────────────────────────────────────────
 
@@ -281,13 +264,11 @@ describe('SECURITY: no shell injection via --base', () => {
   for (const malicious of maliciousInputs) {
     it(`passes "${malicious}" as a single git arg (no shell execution)`, () => {
       let capturedCmd: string | null = null;
-      let capturedArgs: string[] = [];
 
       vi.spyOn(require('child_process'), 'execFileSync').mockImplementation(
         (cmd: string, args: string[]) => {
           if (!capturedCmd) {
             capturedCmd = cmd;
-            capturedArgs = args ?? [];
           }
           if (args.includes('--is-inside-work-tree')) return 'true';
           if (args.includes('--is-shallow-repository')) return 'false';

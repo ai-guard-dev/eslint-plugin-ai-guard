@@ -16,7 +16,6 @@ import { scanDiff } from '../../src/mcp/tools/scan-diff';
 import { getRules } from '../../src/mcp/tools/rules';
 import {
   setWorkspaceRoot,
-  getWorkspaceRoot,
   validatePath,
   isSupportedExtension,
   isValidPreset,

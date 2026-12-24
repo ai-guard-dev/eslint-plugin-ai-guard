@@ -23,8 +23,6 @@ import {
   buildSarifLog,
   sarifToJson,
   sanitizeSarifTags,
-  sanitizeSarifProperties,
-  sanitizeSarifRule,
   sanitizeSarifLog,
   buildSarifDebugInfo,
   normalizeSarifPath,

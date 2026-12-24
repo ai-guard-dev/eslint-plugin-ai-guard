@@ -27,7 +27,7 @@ async function probeConfigLoad(
   cwd: string,
 ): Promise<{ ok: boolean; error: string | null }> {
   try {
-    const { ESLint } = await import('eslint') as { ESLint: any };
+    const { ESLint } = await import('eslint');
     const eslint = new ESLint({ cwd, overrideConfigFile: configPath });
     await eslint.lintText('', { filePath: path.join(cwd, '_probe_.js') });
     return { ok: true, error: null };

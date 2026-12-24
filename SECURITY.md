@@ -33,6 +33,46 @@ To report a vulnerability responsibly:
 4. **Disclosure:** We follow a 90-day responsible disclosure policy. We will coordinate
    with you on timing before any public disclosure.
 
+### How we handle a report
+
+1. A maintainer acknowledges the report and reproduces it.
+2. We agree on severity and affected versions with you, in the private advisory.
+3. We prepare the fix privately, with a regression test.
+4. We release the fix, then publish the advisory (with a CVE where it applies) and a
+   changelog entry.
+5. We credit you by name in the advisory and changelog, unless you ask to stay anonymous.
+
+Either [maintainer](GOVERNANCE.md) can carry out every step.
+
+---
+
+## What to Expect
+
+AI Guard parses the code it scans without running it, has no telemetry, and sends only
+package names and versions to public registries and vulnerability databases, only for
+package checks. It does not find every vulnerability, and it is not a sandbox. The full
+requirements, threat model and limits are in the
+[security assurance case](docs/assurance-case.md).
+
+---
+
+## Verifying a Release
+
+Releases after 1.4.12 are signed. GitHub Actions builds the package file, signs it through
+[Sigstore](https://www.sigstore.dev/), and attaches it to the GitHub release. The same file
+is published to npm. The signing key is created for that one build and then discarded, so
+there is no key to download: the signature is checked against this repository's identity.
+
+With the [GitHub CLI](https://cli.github.com/) installed (replace the version):
+
+```bash
+npm pack eslint-plugin-ai-guard@1.4.13
+gh attestation verify eslint-plugin-ai-guard-1.4.13.tgz --repo ai-guard-dev/eslint-plugin-ai-guard
+```
+
+The command fails if the file was changed or was not built by this repository. Version
+1.4.12 and earlier were published without a project signature.
+
 ---
 
 ## Scope
@@ -67,12 +107,11 @@ We recommend pinning action versions to a specific commit SHA in production work
 to prevent supply chain attacks:
 
 ```yaml
-# Instead of:
-- uses: github/codeql-action/upload-sarif@v3
+# Instead of a tag, which can be moved:
+- uses: github/codeql-action/upload-sarif@v4
 
-# Pin to a specific SHA:
-- uses: github/codeql-action/upload-sarif@v3
-  # SHA: check github/codeql-action releases for current SHA
+# Pin the full commit SHA of the release you reviewed:
+- uses: github/codeql-action/upload-sarif@<full-commit-sha> # v4
 ```
 
 ### AI-Generated Code Risks

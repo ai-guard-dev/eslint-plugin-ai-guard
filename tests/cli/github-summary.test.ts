@@ -2,7 +2,7 @@
  * tests/cli/github-summary.test.ts — Tests for GitHub step summary generation.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { buildGitHubSummaryMarkdown } from '../../cli/utils/github-summary.js';
 import type { RunResult } from '../../cli/utils/eslint-runner.js';
 

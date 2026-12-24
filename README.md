@@ -833,8 +833,9 @@ Package checks use OpenSSF data: malicious versions from the [OpenSSF Malicious 
 We welcome contributions, new rule ideas, bug reports, and false-positive reports!
 
 1. Check out our [Contributing Guide](CONTRIBUTING.md) for local setup and testing standards.
-2. Review our [Security Policy](SECURITY.md) to report vulnerabilities responsibly.
-3. Check open issues or submit new ones on our [Issue Tracker](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/issues).
+2. Review our [Security Policy](SECURITY.md) to report vulnerabilities responsibly and to verify a signed release. The [security assurance case](docs/assurance-case.md) covers the threat model and limits.
+3. See [Governance](GOVERNANCE.md) for who maintains AI Guard and how decisions are made, and the [Code of Conduct](CODE_OF_CONDUCT.md).
+4. Check open issues or submit new ones on our [Issue Tracker](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/issues).
 
 ---
 

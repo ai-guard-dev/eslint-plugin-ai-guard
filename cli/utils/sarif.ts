@@ -621,7 +621,7 @@ export function normalizeSarifForGitHub(log: SarifLog): SarifLog {
       properties.tags = enhanceTagsWithGitHubSemantics(rule.id, currentTags);
 
       // Ensure deprecated problem.severity is not present
-      delete (properties as any)['problem.severity'];
+      delete (properties as Record<string, unknown>)['problem.severity'];
 
       // Ensure level is strictly error, warning, note
       const defaultConfiguration = rule.defaultConfiguration || { level: 'warning' };

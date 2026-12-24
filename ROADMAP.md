@@ -4,6 +4,26 @@ This document outlines the planned evolution of `eslint-plugin-ai-guard`.
 
 ---
 
+## Next 12 months (to December 2027)
+
+The focus is making what exists more accurate and easier to trust, before adding more.
+
+**We intend to:**
+
+- Reduce false positives and misses in the existing rules, checked against public projects, and publish the results, including the bad ones.
+- Sign every release, and keep the OpenSSF Best Practices badge and Scorecard up to date.
+- Improve the Python checks and check integrity on real pull requests before enforcing more by default.
+- Keep up with new major versions of ESLint, TypeScript and Oxlint, and with changes to the agent hooks we support.
+
+**We do not intend to:**
+
+- Add rules to raise the count, or build a general-purpose security scanner (see [Non-Goals](#non-goals)).
+- Break the 1.x configuration, or add telemetry.
+
+The sections below are ideas and candidates, not commitments for this period.
+
+---
+
 ## ✅ Done (v1.0–v1.4)
 
 - **18 production rules** across 4 categories: Security, Reliability, Async Stability, AI Patterns

@@ -512,6 +512,12 @@ function escHtml(str: string): string {
 
 // ─── Command ──────────────────────────────────────────────────────────────────
 
+/** Program and arguments that open a file in the default browser. Must be started without a shell. */
+export function browserOpener(file: string, platform: NodeJS.Platform = process.platform): { command: string; args: string[] } {
+  if (platform === 'win32') return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', file] };
+  return { command: platform === 'darwin' ? 'open' : 'xdg-open', args: [file] };
+}
+
 export function registerReportCommand(program: Command): void {
   program
     .command('report')
@@ -592,14 +598,10 @@ export function registerReportCommand(program: Command): void {
             await open(outputPath);
             log.info('Opened in your browser.');
           } else {
-            // Fallback: use platform-native open command
-            const { execSync } = await import('child_process');
-            const cmd = process.platform === 'win32'
-              ? `start "" "${outputPath}"`
-              : process.platform === 'darwin'
-              ? `open "${outputPath}"`
-              : `xdg-open "${outputPath}"`;
-            execSync(cmd);
+            // Fallback: the platform's own opener. No shell, so nothing in the path is run as a command.
+            const { execFileSync } = await import('child_process');
+            const { command, args } = browserOpener(outputPath);
+            execFileSync(command, args, { stdio: 'ignore' });
             log.info('Opened in your browser.');
           }
         } catch {
