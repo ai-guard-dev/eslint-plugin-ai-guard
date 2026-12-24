@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file.
 
 - Updated build and documentation tools with known vulnerabilities (esbuild, Vite). They were never part of the published package.
 
+### Fixed
+
+- `no-empty-catch` no longer accepts a directive whose reason is only filler, such as `// eslint-disable-next-line -- ok`. Thanks to @milesrowan.
+
 ## [1.4.13] — 2026-12-24
 
 ### Security

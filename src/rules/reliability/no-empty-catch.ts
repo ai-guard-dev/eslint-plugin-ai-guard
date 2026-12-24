@@ -138,12 +138,19 @@ const DIRECTIVE_COMMENT = /^\s*(?:(?:eslint|oxlint|ai-guard)-(?:disable|enable|e
 /** The reason written into a directive: `eslint-disable-line no-empty -- why`, `biome-ignore lint/x: why`. */
 const DIRECTIVE_REASON = /\s--+\s+(\S[\s\S]*)$|^\s*biome-ignore(?:-\w+)?\s+[\w/]+\s*:\s*(\S[\s\S]*)$/i;
 
+/**
+ * A directive reason that says nothing: `-- ok`, `-- ignore this`, `-- .`. Only a
+ * reason made up entirely of filler counts, so `-- SSR` and `-- ok, storage is
+ * optional` are still explanations.
+ */
+const FILLER_REASON = /^(?:[^\p{L}\p{N}]*|\W*(?:(?:it'?s|its|this is|that'?s)\s+)?(?:ok(?:ay)?|fine|good|ignored?|ignore (?:this|it|error|errors)|needed|skip(?:ped)?|disabled?|suppress(?:ed)?|temp(?:orary)?|wip|fix(?: lint)?|lint|eslint|none|n\/?a|no reason|reason|because|yes|done)\W*)$/iu;
+
 function isExplanation(text: string): boolean {
   if (text.trim().length === 0 || PLACEHOLDER_COMMENT.test(text)) return false;
   if (!DIRECTIVE_COMMENT.test(text)) return true;
   const match = DIRECTIVE_REASON.exec(text);
   const reason = match?.[1] ?? match?.[2];
-  return reason !== undefined && !PLACEHOLDER_COMMENT.test(reason);
+  return reason !== undefined && !PLACEHOLDER_COMMENT.test(reason) && !FILLER_REASON.test(reason);
 }
 
 /**

@@ -92,7 +92,7 @@ try {
 } // still reported
 ```
 
-A directive with a reason does: `// eslint-disable-line no-empty -- storage is optional in private mode`.
+A directive with a reason does: `// eslint-disable-line no-empty -- storage is optional in private mode`. A reason that is only filler (`-- ok`, `-- ignore`, `-- needed`) does not.
 
 Editors offer one suggestion, applied by a person: rethrow the error (`catch (e) { throw e; }`; a `catch {}` without a binding becomes `catch (error) { throw error; }`).
 
