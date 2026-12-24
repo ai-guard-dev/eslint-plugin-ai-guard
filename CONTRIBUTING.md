@@ -288,10 +288,10 @@ Publish that file rather than running a bare `npm publish`, which would upload a
 
 `release.yml` can publish to npm itself, with [npm provenance](https://docs.npmjs.com/generating-provenance-statements): npm then shows which commit and workflow built each version, and OpenSSF Scorecard and deps.dev count it. It uses npm trusted publishing (GitHub OIDC), so no npm token is stored. It is off until both of these are done once:
 
-1. On npmjs.com, open the package settings for `eslint-plugin-ai-guard` → **Trusted publishing** → add GitHub Actions with organization `ai-guard-dev`, repository `eslint-plugin-ai-guard`, workflow `release.yml`.
+1. On npmjs.com, open the package settings for `eslint-plugin-ai-guard` → **Trusted publishing** → add GitHub Actions with organization `ai-guard-dev`, repository `eslint-plugin-ai-guard`, workflow `release.yml`, environment `npm-publish`, and allow direct `npm publish`.
 2. In the GitHub repository settings → **Secrets and variables → Actions → Variables**, add `NPM_TRUSTED_PUBLISHING` = `true`.
 
-After that, pushing a `vX.Y.Z` tag that matches `package.json` publishes the version. If the version is already on npm (published by hand), the job does nothing.
+After that, pushing a `vX.Y.Z` tag that matches `package.json` publishes the signed file from the GitHub release. If the version is already on npm (published by hand), the job does nothing.
 
 **Before releasing:**
 - Update `CHANGELOG.md` with the changes

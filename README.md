@@ -28,6 +28,7 @@
   <a href="https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/SECURITY.md"><img src="https://img.shields.io/badge/security-policy-orange?style=flat-square" alt="Security Policy"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/ai-guard-dev/eslint-plugin-ai-guard"><img src="https://api.scorecard.dev/projects/github.com/ai-guard-dev/eslint-plugin-ai-guard/badge?style=flat-square" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/18352"><img src="https://www.bestpractices.dev/projects/18352/badge" alt="OpenSSF Best Practices"></a>
+  <a href="https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/SECURITY.md#verifying-a-release"><img src="https://slsa.dev/images/gh-badge-level2.svg" alt="SLSA Build Level 2"></a>
   <a href="https://getaiguard.dev"><img src="https://img.shields.io/badge/website-getaiguard.dev-0ea5e9?style=flat-square" alt="Website"></a>
 </p>
 

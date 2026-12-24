@@ -70,6 +70,10 @@ npm pack eslint-plugin-ai-guard@1.4.13
 gh attestation verify eslint-plugin-ai-guard-1.4.13.tgz --repo ai-guard-dev/eslint-plugin-ai-guard
 ```
 
+The signature records the commit and workflow that built the file, which gives releases after
+1.4.12 [SLSA](https://slsa.dev/spec/v1.0/levels) v1.0 Build Level 2 (our own assessment, based on
+[GitHub's documentation](https://docs.github.com/en/actions/concepts/security/artifact-attestations)).
+
 The signature is also attached to the GitHub release as `<package file>.intoto.jsonl`; pass it with
 `--bundle` to use that copy. The command fails if the file was changed or was not built by this repository. Version
 1.4.12 and earlier were published without a project signature.

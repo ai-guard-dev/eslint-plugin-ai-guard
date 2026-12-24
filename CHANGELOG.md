@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - The release signature is also attached to the GitHub release as a file (`.intoto.jsonl`).
+- SLSA Build Level 2 is stated in SECURITY.md for releases after 1.4.12.
 - Fuzz tests for the parsers of install commands, package names, TOML, INI, JSONC and Python strings.
 
 ### Changed
