@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- The release signature is also attached to the GitHub release as a file (`.intoto.jsonl`).
+- Fuzz tests for the parsers of install commands, package names, TOML, INI, JSONC and Python strings.
+
+### Changed
+
+- Updated build and documentation tools with known vulnerabilities (esbuild, Vite). They were never part of the published package.
+
 ## [1.4.13] — 2026-12-24
 
 ### Security

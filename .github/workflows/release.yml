@@ -45,14 +45,26 @@ jobs:
         run: npm pack --ignore-scripts
 
       - name: Sign the package file
+        id: sign
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: eslint-plugin-ai-guard-*.tgz
 
+      # The same signature as a file on the release, for checks without GitHub's API
+      # (`gh attestation verify --bundle`) and for OpenSSF Scorecard.
+      - name: Save the signature next to the package file
+        env:
+          BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: |
+          package=$(ls eslint-plugin-ai-guard-*.tgz)
+          cp "$BUNDLE" "$package.intoto.jsonl"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          files: eslint-plugin-ai-guard-*.tgz
+          files: |
+            eslint-plugin-ai-guard-*.tgz
+            eslint-plugin-ai-guard-*.tgz.intoto.jsonl
           fail_on_unmatched_files: true
 
   publish-npm:

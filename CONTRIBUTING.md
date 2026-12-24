@@ -205,6 +205,7 @@ npm run test:watch        # Watch mode for development
 | `tests/rules/` | Rule valid/invalid cases via `@typescript-eslint/rule-tester` |
 | `tests/cli/` | CLI commands, SARIF output, fail-on logic, JSON output |
 | `tests/ci/` | SARIF schema compliance, persistence, GitHub env detection |
+| `tests/fuzz/` | Property-based tests (fast-check) of parsers that read untrusted text |
 | `tests/integration/` | End-to-end scans of Express and Next.js apps |
 
 ### Writing tests for SARIF output

@@ -89,6 +89,7 @@
     "chalk": "^5.6.2",
     "commander": "^14.0.3",
     "eslint": "^9.0.0",
+    "fast-check": "^4.11.1",
     "js-yaml": "4.3.2",
     "ora": "^8.2.0",
     "oxlint": "1.93.0",
@@ -116,5 +117,13 @@
   "homepage": "https://github.com/ai-guard-dev/eslint-plugin-ai-guard#readme",
   "author": "YashJadhav21",
   "license": "MIT",
-  "mcpName": "io.github.ai-guard-dev/ai-guard"
+  "mcpName": "io.github.ai-guard-dev/ai-guard",
+  "overrides": {
+    "tsup": {
+      "esbuild": "^0.28.2"
+    },
+    "vitepress": {
+      "vite": "^6.4.6"
+    }
+  }
 }

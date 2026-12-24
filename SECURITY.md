@@ -70,7 +70,8 @@ npm pack eslint-plugin-ai-guard@1.4.13
 gh attestation verify eslint-plugin-ai-guard-1.4.13.tgz --repo ai-guard-dev/eslint-plugin-ai-guard
 ```
 
-The command fails if the file was changed or was not built by this repository. Version
+The signature is also attached to the GitHub release as `<package file>.intoto.jsonl`; pass it with
+`--bundle` to use that copy. The command fails if the file was changed or was not built by this repository. Version
 1.4.12 and earlier were published without a project signature.
 
 ---
