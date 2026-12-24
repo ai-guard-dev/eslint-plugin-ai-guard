@@ -8,6 +8,15 @@ All notable changes to this project will be documented in this file.
 
 - `ai-guard report` opens the browser without a shell, so a folder or file name can no longer run commands. This only affected installs without the optional `open` package.
 
+### Fixed
+
+- `no-hardcoded-secret` reports keys in names ending in `token` or `credential` (`token`, `githubToken`, `refreshToken`), when the value looks issued by a service. It also reports `'Bearer …'` values, which it took for a sentence.
+- `no-empty-catch` reports a catch block whose only comment is a tool directive such as `// eslint-disable-next-line` or `// @ts-ignore`. A directive with a reason (`-- why`) still counts as an explanation.
+- `no-floating-promise` no longer reports calls to a `fetch` that the file defines itself as a plain synchronous function.
+- `no-sql-string-concat` docs: only executed SQL is reported, not SQL that is built or returned.
+
+Thanks to @milesrowan for testing 1.4.12 and reporting these.
+
 ### Added
 
 - Signed releases: CI signs the package file, and `gh attestation verify` checks it (see SECURITY.md).

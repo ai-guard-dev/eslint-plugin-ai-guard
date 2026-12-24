@@ -6,7 +6,11 @@
 
 ## What it does
 
-Detects string literals assigned to variables with names that suggest they contain secrets: `password`, `secret`, `apiKey`, `token`, `privateKey`, `credential`, `authToken`, and similar patterns.
+Detects string literals assigned to variables with names that suggest they contain secrets: `password`, `secret`, `apiKey`, `privateKey`, `authToken`, `accessToken` and similar.
+
+Names ending in `token` or `credential` (`token`, `githubToken`, `refresh_token`, `SLACK_TOKEN`) are reported too, but only when the value looks issued by a service: a provider key format (`ghp_`, `sk-`, `xoxb-`, a JWT and others), or 20 or more random-looking characters with an unbroken run of 16 letters and digits. The word alone is ambiguous: page, sync, CSRF, cancellation and design tokens, blockchain addresses and public tokens are not reported. In test files only provider formats count for these names, and JWT fixtures do not.
+
+A `Bearer`, `Basic` or `Token` prefix in the value is ignored, so `'Bearer eyJ…'` is judged by the credential after it.
 
 The literal is checked however it is bound: `const`/`let` declarations, assignments (`apiKey = '…'`, `cfg.apiKey = '…'`, `headers['x-api-key'] = '…'`), object properties (including quoted keys such as `'client_secret'`), class fields (`private apiKey = '…'`) and default values (`function connect(password = '…')`). For quoted keys the value must also look like a credential (no spaces, and a digit or 20+ characters), because string keys are often rule IDs or labels.
 

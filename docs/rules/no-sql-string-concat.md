@@ -29,7 +29,7 @@ const results = await connection.query(sql);
 
 // Builds conditions with user-controlled data
 const whereClause = 'status = ' + req.body.status;
-const fullQuery = `SELECT * FROM products WHERE ${whereClause}`;
+await db.query(`SELECT * FROM products WHERE ${whereClause}`);
 
 // Also flagged: non-builder sink method names used directly
 db.$queryRawUnsafe(`SELECT * FROM ${table}`);
@@ -56,6 +56,17 @@ const products = await Product.findAll({ where: { status: req.body.status } });
 knex.raw(`SELECT * FROM users WHERE id = ${userId}`);
 prisma.$queryRawUnsafe(`SELECT * FROM ${table}`);
 ```
+
+## Only SQL that is executed is reported
+
+The rule reports the call that runs the query, including when the string was put in a variable of the same file first. SQL that is only built or returned is **not** reported, because the rule cannot see how the caller uses it:
+
+```typescript
+// Not reported here
+export const byId = (id: string) => 'SELECT * FROM users WHERE id = ' + id;
+```
+
+Such a helper is just as unsafe when its result is executed. Return the SQL text and its parameters separately instead: `{ text: 'SELECT * FROM users WHERE id = $1', values: [id] }`.
 
 ## Builder-aware behavior
 

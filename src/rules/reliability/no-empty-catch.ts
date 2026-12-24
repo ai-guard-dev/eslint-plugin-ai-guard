@@ -62,10 +62,10 @@ export const noEmptyCatch = createRule({
     function emptiness(body: TSESTree.BlockStatement): 'ok' | 'empty' | 'placeholder' {
       if (body.body.length > 0) return 'ok';
       const comments = sourceCode.getCommentsInside(body);
-      const placeholderOnly = comments.length > 0 && comments.every((c) => PLACEHOLDER_COMMENT.test(c.value));
       // A comment that explains why the block is empty is a deliberate choice.
-      if (comments.length > 0 && !placeholderOnly) return 'ok';
-      return placeholderOnly ? 'placeholder' : 'empty';
+      // A TODO or a tool directive (`// eslint-disable-next-line`) explains nothing.
+      if (comments.some((c) => isExplanation(c.value))) return 'ok';
+      return comments.some((c) => PLACEHOLDER_COMMENT.test(c.value)) ? 'placeholder' : 'empty';
     }
 
     /** Rethrow from an empty rejection handler, naming the parameter if needed. */
@@ -130,12 +130,20 @@ export const noEmptyCatch = createRule({
 
 /**
  * Tool directives (`eslint-disable-line`, `@ts-expect-error`, `istanbul ignore`)
- * are instructions to a tool, not a reason for the reader.
+ * are instructions to a tool, not a reason for the reader. Only directive
+ * syntax counts: "ESLint is optional here" is an explanation.
  */
-const DIRECTIVE_COMMENT = /^\s*(?:eslint[\s-]|eslint$|oxlint-|biome-|@ts-|ts-|prettier-|istanbul\s|c8\s|v8\s|ai-guard|jshint|jscs|global\s|exported\s|noqa|type:\s*ignore)/i;
+const DIRECTIVE_COMMENT = /^\s*(?:(?:eslint|oxlint|ai-guard)-(?:disable|enable|env)\b|eslint\s+[\w@/-]+\s*:|biome-ignore|@ts-|prettier-ignore|(?:istanbul|c8|v8)\s+ignore\b|jshint\s+[\w-]+\s*:|jscs:|noqa\b|type:\s*ignore)/i;
+
+/** The reason written into a directive: `eslint-disable-line no-empty -- why`, `biome-ignore lint/x: why`. */
+const DIRECTIVE_REASON = /\s--+\s+(\S[\s\S]*)$|^\s*biome-ignore(?:-\w+)?\s+[\w/]+\s*:\s*(\S[\s\S]*)$/i;
 
 function isExplanation(text: string): boolean {
-  return text.trim().length > 0 && !PLACEHOLDER_COMMENT.test(text) && !DIRECTIVE_COMMENT.test(text);
+  if (text.trim().length === 0 || PLACEHOLDER_COMMENT.test(text)) return false;
+  if (!DIRECTIVE_COMMENT.test(text)) return true;
+  const match = DIRECTIVE_REASON.exec(text);
+  const reason = match?.[1] ?? match?.[2];
+  return reason !== undefined && !PLACEHOLDER_COMMENT.test(reason);
 }
 
 /**

@@ -237,9 +237,58 @@ function isLocallyAsyncCallee(
   return { isAsync: false, hasInternalErrorHandling: false };
 }
 
-function isKnownPromiseFactoryCall(node: TSESTree.CallExpression): boolean {
+const PLAIN_RETURN_TYPES = new Set<string>([
+  AST_NODE_TYPES.TSVoidKeyword, AST_NODE_TYPES.TSNumberKeyword, AST_NODE_TYPES.TSStringKeyword,
+  AST_NODE_TYPES.TSBooleanKeyword, AST_NODE_TYPES.TSUndefinedKeyword, AST_NODE_TYPES.TSNullKeyword,
+]);
+
+const PLAIN_VALUES = new Set<string>([
+  AST_NODE_TYPES.Literal, AST_NODE_TYPES.TemplateLiteral, AST_NODE_TYPES.BinaryExpression,
+  AST_NODE_TYPES.UnaryExpression, AST_NODE_TYPES.UpdateExpression, AST_NODE_TYPES.ArrayExpression,
+  AST_NODE_TYPES.ObjectExpression,
+]);
+
+/** Return statements of a function body, not of functions nested in it. */
+function returnStatements(node: TSESTree.Node): TSESTree.ReturnStatement[] {
+  if (node.type === AST_NODE_TYPES.ReturnStatement) return [node];
+  if (/Function/.test(node.type) || node.type === AST_NODE_TYPES.ClassBody) return [];
+  return Object.entries(node)
+    .filter(([key]) => key !== 'parent')
+    .flatMap(([, value]: [string, unknown]) => (Array.isArray(value) ? value : [value]))
+    .filter(isAstNode)
+    .flatMap(returnStatements);
+}
+
+/** A local function that clearly returns no promise. Anything unclear (it returns a call, say) is not. */
+function isPlainFunction(def: TSESTree.Node | undefined): boolean {
+  const fn = def?.type === AST_NODE_TYPES.VariableDeclarator ? def.init : def;
+  if (
+    fn?.type !== AST_NODE_TYPES.FunctionDeclaration &&
+    fn?.type !== AST_NODE_TYPES.FunctionExpression &&
+    fn?.type !== AST_NODE_TYPES.ArrowFunctionExpression
+  ) return false;
+  if (fn.async || fn.generator) return false;
+  if (fn.returnType) return PLAIN_RETURN_TYPES.has(fn.returnType.typeAnnotation.type);
+  if (fn.body.type !== AST_NODE_TYPES.BlockStatement) return PLAIN_VALUES.has(fn.body.type);
+  return fn.body.body.flatMap(returnStatements).every((r) => r.argument === null || PLAIN_VALUES.has(r.argument.type));
+}
+
+/**
+ * The name is a local function that returns no promise: `function fetch(id) { return id * 2; }`.
+ * An imported or injected `fetch` (node-fetch, SvelteKit's `load({ fetch })`) still counts as the real one.
+ */
+function isShadowedByPlainFunction(identifier: TSESTree.Identifier, context: Ctx): boolean {
+  let scope = context.sourceCode.getScope(identifier) as unknown as ScopeLike | null;
+  for (; scope; scope = scope.upper) {
+    const defs = findVariableInScope(scope, identifier.name)?.defs ?? [];
+    if (defs.length > 0) return defs.every((d) => (d.type === 'FunctionName' || d.type === 'Variable') && isPlainFunction(d.node));
+  }
+  return false;
+}
+
+function isKnownPromiseFactoryCall(node: TSESTree.CallExpression, context: Ctx): boolean {
   if (node.callee.type === AST_NODE_TYPES.Identifier) {
-    return KNOWN_PROMISE_FACTORIES.has(node.callee.name);
+    return KNOWN_PROMISE_FACTORIES.has(node.callee.name) && !isShadowedByPlainFunction(node.callee, context);
   }
 
   if (
@@ -572,7 +621,7 @@ function promiseKind(expr: TSESTree.Node, context: Ctx): PromiseKind {
   const local = isLocallyAsyncCallee(node, context);
   const info = local.isAsync ? local : thisMethodAsyncInfo(node);
   if (info.isAsync) return info.hasInternalErrorHandling ? 'self-handled' : 'promise';
-  if (isKnownPromiseFactoryCall(node) || isKnownSdkAsyncCall(node, context) || isPromiseLikeByTypeInfo(node, context)) return 'promise';
+  if (isKnownPromiseFactoryCall(node, context) || isKnownSdkAsyncCall(node, context) || isPromiseLikeByTypeInfo(node, context)) return 'promise';
   return 'unknown';
 }
 

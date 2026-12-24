@@ -82,6 +82,18 @@ try {
 } catch (e) { /* TODO: handle error */ } // still reported
 ```
 
+A tool directive does not count either, because it says nothing about the error:
+
+```typescript
+try {
+  await runTask();
+} catch {
+  // eslint-disable-next-line
+} // still reported
+```
+
+A directive with a reason does: `// eslint-disable-line no-empty -- storage is optional in private mode`.
+
 Editors offer one suggestion, applied by a person: rethrow the error (`catch (e) { throw e; }`; a `catch {}` without a binding becomes `catch (error) { throw error; }`).
 
 ## How to fix

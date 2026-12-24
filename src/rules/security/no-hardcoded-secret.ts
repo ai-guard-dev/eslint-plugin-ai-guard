@@ -14,6 +14,30 @@ const createRule = ESLintUtils.RuleCreator(
 const SECRET_NAME_PATTERN = /(?:secret|password|passwd|api[_-]?key|auth[_-]?token|access[_-]?token|private[_-]?key|client[_-]?secret|jwt[_-]?secret|encryption[_-]?key|signing[_-]?key)/i;
 
 /**
+ * Words that make a `…Token` something other than a credential: a pagination
+ * cursor, a CSRF or cancellation token, a design or lexer token, a public key.
+ */
+const NON_CREDENTIAL_TOKEN_WORDS = new Set([
+  'page', 'cursor', 'continuation', 'sync', 'csrf', 'xsrf', 'cancel', 'cancellation', 'design', 'color',
+  'theme', 'lexer', 'syntax', 'public', 'publishable',
+]);
+
+/**
+ * `token`, `githubToken`, `refresh_token`, `SLACK_TOKEN`, `credential`: the last
+ * word is token or credential. The word alone is ambiguous, so these names are
+ * reported only for values that look like an issued key (looksIssued).
+ */
+function isTokenName(name: string): boolean {
+  const words = nameWords(name);
+  return /^(?:token|credentials?)\d*$/.test(words[words.length - 1] ?? '') && !words.some((w) => NON_CREDENTIAL_TOKEN_WORDS.has(w));
+}
+
+/** Lower-case words of a camelCase, snake_case or kebab-case name. */
+function nameWords(name: string): string[] {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
  * Patterns that are definitely NOT secrets — common false positives.
  * Stored lowercase; comparison is case-insensitive (see isFalsePositiveValue).
  */
@@ -58,11 +82,8 @@ const DESCRIPTIVE_NAME_WORDS = new Set([
 ]);
 
 function describesSecret(name: string): boolean {
-  const words = name
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean);
-  const last = words[words.length - 1]?.toLowerCase();
+  const words = nameWords(name);
+  const last = words[words.length - 1];
   return words.length > 1 && last !== undefined && DESCRIPTIVE_NAME_WORDS.has(last);
 }
 
@@ -104,7 +125,7 @@ export const noHardcodedSecret = createRule({
      */
     function check(name: string, valueNode: TSESTree.Node | null | undefined, quoted = false): void {
       if (!valueNode) return;
-      if (!SECRET_NAME_PATTERN.test(name)) return;
+      if (!SECRET_NAME_PATTERN.test(name) && !isTokenName(name)) return;
       // Only flag string literals and template literals with no expressions
       const value = getStringValue(valueNode as TSESTree.Expression);
       if (value === null) return;
@@ -177,8 +198,10 @@ export const noHardcodedSecret = createRule({
  * @param quoted the name is a string key (`{ 'api-key': … }`): such keys are
  *   often rule IDs, paths or labels, so the value must also look like a credential.
  */
-export function isHardcodedSecret(name: string, value: string, opts: { quoted?: boolean; inTestFile?: boolean } = {}): boolean {
-  if (!SECRET_NAME_PATTERN.test(name)) return false;
+export function isHardcodedSecret(name: string, literal: string, opts: { quoted?: boolean; inTestFile?: boolean } = {}): boolean {
+  // `authToken = 'Bearer eyJ…'`: judge the credential, not the scheme before it
+  const value = literal.replace(/^(?:Bearer|Basic|Token)\s+(?=\S+$)/i, '');
+  if (!SECRET_NAME_PATTERN.test(name) && !(isTokenName(name) && looksIssued(value, opts.inTestFile === true))) return false;
   // Names that refer to hashes/digests/encrypted values, or describe a secret (its label, route, header, env var name…)
   if (NON_SECRET_NAME_SUFFIXES.test(name)) return false;
   if (describesSecret(name)) return false;
@@ -217,6 +240,22 @@ function looksLikeCredential(value: string): boolean {
 
 /** Provider key formats: OpenAI/Stripe `sk-`/`sk_`, AWS `AKIA`, GitHub `ghp_`, Slack `xoxb-`, Google `AIza`, JWTs. */
 const KNOWN_KEY_PREFIX = /^(?:sk|pk|rk)[-_]|^AKIA[0-9A-Z]|^gh[pousr]_|^github_pat_|^xox[abposr]-|^AIza|^eyJ[\w-]+\./;
+
+/** Blockchain addresses (`TOKEN = '0xA0b8…'`) and Mapbox public tokens are meant to be public. */
+const PUBLIC_VALUE = /^0x[0-9a-f]{40}$|^pk\.eyJ/i;
+
+/**
+ * A value some service issued: a provider key format, or an unbroken run of 16
+ * or more letters and digits that is random-looking. Dotted or dashed names
+ * (`color.primary.500`) have no such run. In tests only provider formats count,
+ * and JWTs do not: they are usual fixtures.
+ */
+function looksIssued(value: string, inTestFile: boolean): boolean {
+  if (PUBLIC_VALUE.test(value)) return false;
+  if (KNOWN_KEY_PREFIX.test(value)) return !(inTestFile && value.startsWith('eyJ'));
+  if (inTestFile || !looksGenerated(value)) return false;
+  return value.split(/[^A-Za-z0-9]+/).some((run) => run.length >= 16 && /\d/.test(run) && /[a-z]/i.test(run));
+}
 
 /** Test-runner configuration and setup files hold fake credentials for local runs. */
 const TEST_CONFIG_FILE = /(?:^|\/)(?:(?:playwright|cypress|vitest|jest)(?:\.[\w-]+)?\.config|(?:jest|vitest)\.setup|setup-?tests|test-?setup)\.[cm]?[jt]s$/i;

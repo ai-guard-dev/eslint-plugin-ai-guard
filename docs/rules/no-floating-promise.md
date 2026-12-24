@@ -14,7 +14,7 @@ What counts as handled:
 - `.catch(handler)` or `.then(onFulfilled, onRejected)` as the last call in the chain
 - `.finally(fn)` after one of those, because `.finally` passes its receiver's outcome through
 
-A `.then(onFulfilled)` or `.finally(fn)` alone does not handle a rejection, so `save().then(done)` is reported. It is only reported when the chain starts at a known promise (a local `async` function or method, `fetch`, `Promise.*`, a well-known async SDK, or a promise type from type information), so non-promise `.then` APIs such as Cypress chains are not flagged.
+A `.then(onFulfilled)` or `.finally(fn)` alone does not handle a rejection, so `save().then(done)` is reported. It is only reported when the chain starts at a known promise (a local `async` function or method, `fetch`, `Promise.*`, a well-known async SDK, or a promise type from type information), so non-promise `.then` APIs such as Cypress chains are not flagged. A `fetch` that the file defines itself as a function clearly returning no promise is not treated as the global one.
 
 The rule also covers `this.save()` calling an async method of the same class, optional calls (`save?.()`), and calls whose value a statement discards: `ready && save()`, `ok ? save() : retry()`, `log(), save()`.
 
