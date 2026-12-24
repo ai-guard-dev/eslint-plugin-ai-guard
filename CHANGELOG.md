@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.13] — 2026-12-24
+
 ### Security
 
 - `ai-guard report` opens the browser without a shell, so a folder or file name can no longer run commands. This only affected installs without the optional `open` package.
