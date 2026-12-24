@@ -18,7 +18,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639 # v9
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           stale-issue-message: 'This issue has been automatically marked as stale due to inactivity. Comment to keep it open.'
           close-issue-message: 'Closing this stale issue due to inactivity. Please reopen with updated context if needed.'
