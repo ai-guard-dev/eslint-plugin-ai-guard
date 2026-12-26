@@ -50,13 +50,15 @@
 
 ### Results on real projects
 
-Measured on 18 December 2026 with 1.4.11. Methods, raw numbers and the commands to reproduce them: [docs/evidence.md](./docs/evidence.md) and [benchmarks/](./benchmarks/).
+Measured on 25 December 2026 with 1.4.13 from npm. Raw results and how the run was done: [benchmarks/results/1.4.13/](./benchmarks/results/1.4.13/README.md).
 
-- **0 of 2,064** real dependencies blocked (from 15 large open-source projects, 9 JavaScript apps and 8 Python apps)
+- **0 of 1,816** real dependencies blocked (from 15 large open-source projects, 9 JavaScript apps and 8 Python apps)
 - **37 of 37** names from the 2017 crossenv malware campaign blocked
+- **299 of 300** recently reported malicious npm and PyPI packages blocked; the report for the other one had been withdrawn
 - **69 of 70** test weakenings planted in 12 real repositories reported by `ai-guard integrity`
 - **33 of 33** rules give identical results in ESLint and Oxlint, checked in CI
-- **33 of 114** reviewed lint findings on 23 AI-assisted apps were right. Fixes on `main` for the next release cut findings on the same apps from 1,839 to 530 while keeping every finding judged right; see [docs/benchmarks.md](./docs/benchmarks.md)
+- **1,839 → 552** lint findings on the same 23 AI-assisted apps since 1.4.11, with all 33 findings judged right still reported
+- **72 of 160** reviewed lint findings on 25 other AI-assisted apps were right (labels drafted by AI, not yet confirmed by a person); see [Benchmarks](#benchmarks)
 
 It is engineered to detect reliability bugs, async hazards, security vulnerabilities, and code-scaffolding defects frequently introduced during AI-assisted development (GitHub Copilot, Cursor, Claude Code, Gemini Code Assist, etc.).
 
@@ -700,17 +702,26 @@ npx eslint . --fix
 
 ## Benchmarks
 
-Every number below was measured with the published 1.4.11 package on public repositories chosen before the run. The scripts, corpus and raw results, including each reviewed lint finding with its label, are in [benchmarks/](./benchmarks/).
+Every number below was measured on 25 December 2026 with the published 1.4.13 package on public repositories. The scripts and corpus are in [benchmarks/](./benchmarks/); the raw results, including each reviewed lint finding with its label, are in [benchmarks/results/1.4.13/](./benchmarks/results/1.4.13/README.md).
 
-| What was measured | Result |
-| :--- | :--- |
-| Real dependencies blocked (15 large projects, 9 JavaScript apps, 8 Python apps) | **0 of 2,064** |
-| 2017 crossenv malware names blocked | **37 of 37** |
-| Planted test weakenings reported by `ai-guard integrity` (12 repositories) | **69 of 70** |
-| Rules identical in ESLint and Oxlint | **33 of 33** |
-| Reviewed lint findings that were right (23 AI-assisted apps, `recommended` preset) | **33 of 114** |
+| What was measured | 1.4.11 | 1.4.13 |
+| :--- | ---: | ---: |
+| Real dependencies blocked (15 large projects, 9 JavaScript apps, 8 Python apps) | 0 of 1,812 | **0 of 1,816** |
+| 2017 crossenv malware names blocked | 37 of 37 | **37 of 37** |
+| Recently reported malicious npm packages blocked | not run | **150 of 150** |
+| Recently reported malicious PyPI packages blocked | not run | **149 of 150** |
+| Planted test weakenings reported by `ai-guard integrity` (12 repositories) | 69 of 70 | **69 of 70** |
+| Rules identical in ESLint and Oxlint | 33 of 33 | **33 of 33** |
+| Lint findings on the same 23 AI-assisted apps (`recommended` preset) | 1,839 | **552** |
+| Reviewed lint findings that were right (a different sample for each version) | 33 of 114 (29%) | **72 of 160 (45%)** |
 
-Lint precision is the weak spot. One rule, `no-async-without-await`, made 60% of all findings, mostly mocks and stubs that must return a promise. Fixes on `main` for the next release cut findings on the same apps from 1,839 to 530; every finding the review judged right is still reported. Per-rule numbers and what is still not fixed: [docs/benchmarks.md](./docs/benchmarks.md). Package and integrity details: [docs/evidence.md](./docs/evidence.md).
+- **Dependencies:** 252 packages from a private index are skipped and not counted. Earlier versions of this page counted them, giving 0 of 2,064 for 1.4.11.
+- **PyPI:** the one package not blocked is `argus-fim`, whose malware report was withdrawn.
+- **Same apps:** all 33 findings judged right in the 1.4.11 review are still reported.
+
+Lint precision is still the weak spot. The 1.4.13 sample comes from 25 apps that were not used to fix the rules. Its labels were drafted by an AI model (Claude) and have not been confirmed by a person, while the 1.4.11 labels were published as one person's judgment, so compare the two percentages with care. All 10 `no-undeclared-import` findings in the sample came from one repository; without that rule, 62 of 150 (41%) were right. The noisiest rules with 10 reviewed findings were `no-unsafe-deserialize` (0 right), `no-async-without-await` (1) and `no-unsanitized-html` (1).
+
+The 1.4.11 write-ups explain the methods and rule fixes: [docs/benchmarks.md](./docs/benchmarks.md) for lint, [docs/evidence.md](./docs/evidence.md) for package and integrity checks.
 
 ### What AI Guard catches that conventional linters do not
 

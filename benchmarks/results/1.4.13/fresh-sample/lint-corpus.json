@@ -1,0 +1,31 @@
+{
+  "rule": "sha256(\"ai-guard-bench:\" + name), ranks 26-50 of the eligible candidates",
+  "eligible": 174,
+  "repos": [
+    "vibe-code-tours/team-06-app",
+    "AlesSystems/4ES-Dash",
+    "minhduc-dev-vn/247-Home",
+    "Swastik023/transactional-email-gateway",
+    "FrancoCostanzo/EchoChat",
+    "Kondasamy/nextjs-saas-template",
+    "FrknKoseoglu/webframeplayer",
+    "zaidanharith/dashboard-kematian-ternak",
+    "luvp21/Portfolio",
+    "programming-in-th/programming.in.th",
+    "fuyuzheju/worktree",
+    "abdullahsadik00/Learning-chunk",
+    "AnshulAgrawal7/zoe-sustainability-platform",
+    "yourhq/yourhq",
+    "lojapersonalprime/attendance-management-system",
+    "Melomakala/melo-erplite-nextjs",
+    "BbekShr/MCPpedia",
+    "Artur-Santana/romma",
+    "MazterGD/TravelNest",
+    "Kartikd09/Fuseguard",
+    "Kayange123/ecommerce-dashboard",
+    "senchabot-opensource/monorepo",
+    "Luyzz22/kanzlei-ai",
+    "openhab/openhab-cloud",
+    "victordedomenico/musiklash"
+  ]
+}
