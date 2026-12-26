@@ -1,0 +1,1628 @@
+{
+  "aiGuardVersion": "1.4.13",
+  "perRule": 10,
+  "labels": "tp = the finding is correct; fp = it is wrong for this code",
+  "items": [
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/components/features/FeatureSection.tsx",
+      "line": 1,
+      "message": "\"framer-motion\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"framer-motion\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1> import {motion} from 'framer-motion';\r\n2  import React from 'react';\r\n3  \r\n4  /**\r\n5   * A body section on a feature page: heading, optional intro, content.\r\n6   *\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/web/src/lib/contactStatus.tsx",
+      "line": 2,
+      "message": "\"@plunk/types\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"@plunk/types\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1  import type {Contact} from '@plunk/db';\r\n2> import type {ContactSubscriptionStatus} from '@plunk/types';\r\n3  import {Badge} from '@plunk/ui';\r\n4  import {Clock, MailCheck, MailX} from 'lucide-react';\r\n5  import React from 'react';\r\n6  \r\n7  /**\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/web/src/pages/segments/[id].tsx",
+      "line": 16,
+      "message": "\"@plunk/types\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"@plunk/types\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "11    IconSpinner,\r\n12    Input,\r\n13    Label,\r\n14  } from '@plunk/ui';\r\n15  import type {Contact, Segment} from '@plunk/db';\r\n16> import type {PaginatedResponse} from '@plunk/types';\r\n17  import {DashboardLayout} from '../../components/DashboardLayout';\r\n18  import {network} from '../../lib/network';\r\n19  import {ArrowLeft, Database, Filter, Layers, MailCheck, MailX, RefreshCw, Save, Trash2, UserMinus, Users} from 'lucide-react';\r\n20  import Link from 'next/link';\r\n21  import {useRouter} from 'next/router';\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/web/src/components/TeamSettings.tsx",
+      "line": 45,
+      "message": "\"@hookform/resolvers\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"@hookform/resolvers\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "40  } from '@plunk/ui';\r\n41  import {MembershipSchemas} from '@plunk/shared';\r\n42  import {MoreVertical, Trash2, UserPlus} from 'lucide-react';\r\n43  import {AnimatePresence, motion} from 'framer-motion';\r\n44  import {useForm} from 'react-hook-form';\r\n45> import {zodResolver} from '@hookform/resolvers/zod';\r\n46  import type {z} from 'zod';\r\n47  import {network} from '../lib/network';\r\n48  \r\n49  interface Member {\r\n50    userId: string;\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/BillingLimitService.ts",
+      "line": 4,
+      "message": "\"react\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"react\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1  import {EmailSourceType, EmailStatus} from '@plunk/db';\r\n2  import type {BillingLimitsResponse, CategoryUsage, LimitCheckResult} from '@plunk/types';\r\n3  import {BillingLimitExceededEmail, BillingLimitWarningEmail, sendPlatformEmail} from '@plunk/email';\r\n4> import React from 'react';\r\n5  import signale from 'signale';\r\n6  \r\n7  import {DASHBOARD_URI, LANDING_URI, STRIPE_ENABLED} from '../app/constants.js';\r\n8  import {stripe} from '../app/stripe.js';\r\n9  import {prisma} from '../database/prisma.js';\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/web/src/lib/hooks/useDashboardStats.ts",
+      "line": 1,
+      "message": "\"@plunk/types\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"@plunk/types\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1> import type {ActivityStats, CursorPaginatedResponse, PaginatedResponse} from '@plunk/types';\r\n2  import useSWR from 'swr';\r\n3  \r\n4  // Specific response types for dashboard (using unknown[] since we only need counts)\r\n5  type ContactsResponse = CursorPaginatedResponse<unknown>;\r\n6  type CampaignsResponse = PaginatedResponse<unknown>;\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/pages/pricing.tsx",
+      "line": 4,
+      "message": "\"framer-motion\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"framer-motion\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1  import {NextSeo} from 'next-seo';\r\n2  import React from 'react';\r\n3  import {Footer, Navbar, SectionHeader} from '../components';\r\n4> import {motion} from 'framer-motion';\r\n5  import {DASHBOARD_URI} from '../lib/constants';\r\n6  import {\r\n7    ArrowRight,\r\n8    BarChart3,\r\n9    Code2,\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/SecurityService.ts",
+      "line": 4,
+      "message": "\"react\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"react\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1  import crypto from 'crypto';\r\n2  \r\n3  import {ProjectDisabledEmail, sendPlatformEmail} from '@plunk/email';\r\n4> import React from 'react';\r\n5  import signale from 'signale';\r\n6  \r\n7  import {prisma} from '../database/prisma.js';\r\n8  import {redis} from '../database/redis.js';\r\n9  import {Keys} from './keys.js';\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/components/features/FeatureCTA.tsx",
+      "line": 1,
+      "message": "\"framer-motion\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"framer-motion\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1> import {motion} from 'framer-motion';\r\n2  import Link from 'next/link';\r\n3  import React from 'react';\r\n4  import {ArrowRight} from 'lucide-react';\r\n5  \r\n6  import {DASHBOARD_URI} from '../../lib/constants';\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-undeclared-import",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/components/sections/AgentExchange.tsx",
+      "line": 1,
+      "message": "\"framer-motion\" is not declared in package.json and is not installed. AI tools invent plausible package names, and attackers publish malware under them (slopsquatting). Confirm on npmjs.com that \"framer-motion\" is the package you meant before installing it, or fix the import if it should be a local module.",
+      "context": "1> import {motion, useReducedMotion} from 'framer-motion';\r\n2  import React from 'react';\r\n3  \r\n4  import {Surface} from '../home/Surface';\r\n5  \r\n6  export interface ToolCall {\r",
+      "label": "tp",
+      "note": "not declared in this workspace package or the root package.json; it resolves only through monorepo hoisting (a real package, not an invented name)"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-3/07-promises-async-await.js",
+      "line": 52,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "47  \r\n48  // Old callback hell (conceptual — not runnable):\r\n49  // step1(function(a) { step2(a, function(b) { step3(b, function(c) { ... }) }) })\r\n50  \r\n51  // Clean promise chain — values flow through .then():\r\n52> Promise.resolve(10)\r\n53      .then(a => {\r\n54          console.log(\"step1:\", a);   // 10\r\n55          return a * 2;               // return value → next .then gets it\r\n56      })\r\n57      .then(b => {\r",
+      "label": "fp",
+      "note": "tutorial chain on an already-resolved promise or allSettled whose callbacks only log; it cannot reject"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/crm/campaigns-tab.tsx",
+      "line": 297,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "292    }\r\n293  \r\n294    function handleNameKeyDown(e: React.KeyboardEvent) {\r\n295      if (e.key === \"Enter\" && !e.shiftKey) {\r\n296        e.preventDefault();\r\n297>       if (name.trim()) handleSubmit();\r\n298      }\r\n299    }\r\n300  \r\n301    if (!open) return null;\r\n302  \r",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/practice/07-promises-async-await.practice.js",
+      "line": 58,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "53      Promise.all([quick(50), fail(10), quick(30)])\r\n54          .then(vals => console.log(\"all resolved:\", vals))\r\n55          .catch(err => console.log(\"all rejected:\", err));  // A: ???\r\n56  \r\n57      // B: what does allSettled log?\r\n58>     Promise.allSettled([quick(50), fail(10), quick(30)])\r\n59          .then(results => results.forEach(r => {\r\n60              console.log(r.status === \"fulfilled\"\r\n61                  ? \"fulfilled: \" + r.value\r\n62                  : \"rejected:  \" + r.reason\r\n63              );\r",
+      "label": "fp",
+      "note": "tutorial chain on an already-resolved promise or allSettled whose callbacks only log; it cannot reject"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/organizations/org-form.tsx",
+      "line": 217,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "212    }\r\n213  \r\n214    function handleNameKeyDown(e: React.KeyboardEvent) {\r\n215      if (e.key === \"Enter\" && !e.shiftKey) {\r\n216        e.preventDefault();\r\n217>       if (form.name.trim()) handleSubmit();\r\n218      }\r\n219    }\r\n220  \r\n221    const selectedType = ORG_TYPES.find((t) => t.value === form.type);\r\n222    const selectedSize = ORG_SIZES.find((s) => s.value === form.size);\r",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-5/event-loops/index.js",
+      "line": 115,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "110  \r\n111  process.nextTick(() => {\r\n112    console.log(\"Inside the next tick is the highest priority\");\r\n113  });\r\n114  \r\n115> Promise.resolve().then(() => {\r\n116    console.log(\"Promise resolved\");\r\n117  });\r\n118  \r\n119  setImmediate(() => {\r\n120    console.log(\"setImmediate executed\");\r",
+      "label": "fp",
+      "note": "tutorial chain on an already-resolved promise or allSettled whose callbacks only log; it cannot reject"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "vibe-code-tours/team-06-app",
+      "file": "apps/web/app/(restaurant-owner)/owner/StaffManagementTab.tsx",
+      "line": 141,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "136                      event: '*',\r\n137                      schema: 'public',\r\n138                      table: 'invites',\r\n139                  },\r\n140                  () => {\r\n141>                     fetchPendingApprovals()\r\n142                      fetchPendingInvites()\r\n143                  }\r\n144              )\r\n145              .subscribe()\r\n146  \r",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "openhab/openhab-cloud",
+      "file": "src/socket/socket-server.ts",
+      "line": 250,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "245        this.saveConnectionEvent(openhabSocket.openhab!, 'online', 'good');\r\n246  \r\n247        // Handle ping (heartbeat) - renew lock\r\n248        socket.conn.on('packet', (packet: { type: string }) => {\r\n249          if (packet.type === 'ping') {\r\n250>           this.handlePing(openhabSocket);\r\n251          }\r\n252        });\r\n253  \r\n254        // Handle disconnect\r\n255        socket.on('disconnect', () => {\r",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "Artur-Santana/romma",
+      "file": "src/components/features/GestaoEdificios.js",
+      "line": 114,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "109    useEffect(() => {\r\n110      async function fetchDados() {\r\n111        await carregarDados()\r\n112        setLoadingInicial(false)\r\n113      }\r\n114>     fetchDados()\r\n115    }, []);\r\n116  \r\n117    async function handleCriar(e) {\r\n118      e.preventDefault();\r\n119      setLoading(true);\r",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/agents/agent-file-browser.tsx",
+      "line": 125,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "120          return;\r\n121        }\r\n122  \r\n123        toast.success(`Created ${path}`);\r\n124        await fetchTree();\r\n125>       handleSelectFile(path);\r\n126      } catch {\r\n127        toast.error(\"Failed to create file\");\r\n128      }\r\n129    }\r\n130  \r",
+      "label": "fp",
+      "note": "the called function awaits loadFile, which catches its own errors and shows a toast"
+    },
+    {
+      "rule": "no-floating-promise",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/system-design/challenges/c02-data-fetching-caching.ts",
+      "line": 109,
+      "message": "This async call is not awaited, returned, or error-handled (.catch). AI tools frequently generate floating promises, causing errors to be silently lost. Add `await`, `.catch()`, or assign the result.",
+      "context": "104    const c = await dedupe.fetch(\"k\", slow);\r\n105    assert(c === 7 && loads === 2, \"dedupe: after settling, a later call re-fetches\");\r\n106  \r\n107    console.log(\"\");\r\n108  }\r\n109> main();\r\n110  \r\n111  export {};\r\n112  ",
+      "label": "tp",
+      "note": "async call without await or .catch(); a rejection would be unhandled"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/lib/compliance/__tests__/model-gateway.test.ts",
+      "line": 43,
+      "message": "Possible hardcoded secret in variable `ANTHROPIC_API_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ANTHROPIC_API_KEY`) instead.",
+      "context": "38    actorId: \"u1\",\r\n39    useCase: \"test\"\r\n40  }\r\n41  \r\n42  test(\"Klasse 4 geht NIE ersatzweise extern, wenn lokal fehlt\", async () => {\r\n43>   await withEnv({ ANTHROPIC_API_KEY: \"sk-ant-x\" }, async () => {\r\n44      await assert.rejects(\r\n45        () => authorizeAiRequest({ ...baseInput, classification: 4 }),\r\n46        PolicyViolationError,\r\n47        \"Klasse 4 muss scheitern statt nach aussen zu wandern\"\r\n48      )\r",
+      "label": "fp",
+      "note": "fake key or token in a test"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/lib/compliance/__tests__/model-gateway.test.ts",
+      "line": 98,
+      "message": "Possible hardcoded secret in variable `ANTHROPIC_API_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ANTHROPIC_API_KEY`) instead.",
+      "context": "93  })\r\n94  \r\n95  test(\"Klasse 3 ohne Opt-in geht lokal, wenn lokal verfügbar\", async () => {\r\n96    await withEnv(\r\n97      {\r\n98>       ANTHROPIC_API_KEY: \"sk-ant-x\",\r\n99        LLAMA_API_KEY: \"k\",\r\n100        LLAMA_API_BASE: \"https://local.invalid\"\r\n101      },\r\n102      async () => {\r\n103        const r = await authorizeAiRequest({ ...baseInput, classification: 3 })\r",
+      "label": "fp",
+      "note": "fake key or token in a test"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "scripts/security-test.ts",
+      "line": 37,
+      "message": "Possible hardcoded secret in variable `password`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PASSWORD`) instead.",
+      "context": "32      // Create Attacker\r\n33      const attacker = await prisma.serviceProvider.create({\r\n34          data: {\r\n35              username: 'attacker_prov',\r\n36              // Hash for 'password123' (simplified)\r\n37>             password: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4hXw.vE/a6', \r\n38              email: 'attacker@test.com',\r\n39              credits: 10,\r\n40              userLimit: 100\r\n41          }\r\n42      });\r",
+      "label": "fp",
+      "note": "bcrypt hash of a throwaway password in a security test script"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "senchabot-opensource/monorepo",
+      "file": "apps/extensions/src/lib/i18n/ja.ts",
+      "line": 569,
+      "message": "Possible hardcoded secret in variable `wsPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.WS_PASSWORD`) instead.",
+      "context": "564      sectionConnection: 'OBSとの接続',\r\n565      wsUrl: 'WebSocket URL',\r\n566      wsUrlTip:\r\n567        'OBSを別のパソコンで動かしている場合や、ポートを変更した場合にだけ必要です。空欄なら ws://127.0.0.1:4455 を使います。',\r\n568      wsUrlPlaceholder: 'ws://127.0.0.1:4455（初期設定）',\r\n569>     wsPassword: 'WebSocketパスワード',\r\n570      wsPasswordTip:\r\n571        'OBSの「ツール → WebSocket サーバー設定 → 接続情報を表示」で確認できます。パスワードはツールURLに保存されるので、そのリンクはパスワードと同じように扱ってください。',\r\n572      wsPasswordPlaceholder: 'なければ空欄のまま',\r\n573      previewTitle: 'ツールのプレビュー',\r\n574      previewIframeTitle: 'OBS Bridgeのプレビュー',\r",
+      "label": "fp",
+      "note": "translated UI label \"WebSocket password\""
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/api/tests/owner.test.ts",
+      "line": 273,
+      "message": "Possible hardcoded secret in variable `confirmPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.CONFIRM_PASSWORD`) instead.",
+      "context": "268    it(\"should reject registration with mismatched passwords\", async () => {\r\n269      const response = await request(app)\r\n270        .post(`${API_BASE}/owner/register`)\r\n271        .send({\r\n272          ...validOwnerData,\r\n273>         confirmPassword: \"DifferentPassword123!\",\r\n274        });\r\n275  \r\n276      expect(response.status).toBe(400);\r\n277      expect(response.body.success).toBe(false);\r\n278      expect(response.body.error.message).toContain(\"Passwords do not match\");\r",
+      "label": "fp",
+      "note": "test password in a test file"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/lib/security/__tests__/admin-route-guard.test.ts",
+      "line": 22,
+      "message": "Possible hardcoded secret in variable `accessToken`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.ACCESS_TOKEN`) instead.",
+      "context": "17    assert.equal(result.someSecret, \"[REDACTED]\")\r\n18    assert.equal(result.normal, \"visible\")\r\n19  })\r\n20  \r\n21  test(\"sanitizeDiagnosticOutput: redacts keys matching 'token'\", () => {\r\n22>   const input = { accessToken: \"eyJhbGciOi...\", ok: true }\r\n23    const result = sanitizeDiagnosticOutput(input)\r\n24    assert.equal(result.accessToken, \"[REDACTED]\")\r\n25    assert.equal(result.ok, true)\r\n26  })\r\n27  \r",
+      "label": "fp",
+      "note": "fake key or token in a test"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "prisma/seed.ts",
+      "line": 12,
+      "message": "Possible hardcoded secret in variable `demoPassword`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.DEMO_PASSWORD`) instead.",
+      "context": "7    'STAFF',\r\n8    'TECHNICIAN',\r\n9    'MANAGER',\r\n10    'ADMIN',\r\n11  ] as const;\r\n12> const demoPassword = 'LocalDemoOnly-247Home';\r\n13  \r\n14  function deterministicSeedCuid(scope: string, value: string) {\r\n15    return `c${createHash('sha256').update(`${scope}:${value}`).digest('hex').slice(0, 24)}`;\r\n16  }\r\n17  \r",
+      "label": "tp",
+      "note": "seed script commits a working password, also used for an admin account"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/lib/security/__tests__/admin-route-guard.test.ts",
+      "line": 81,
+      "message": "Possible hardcoded secret in variable `apiKey`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.API_KEY`) instead.",
+      "context": "76    assert.equal(result.outer.inner.safe, \"value\")\r\n77  })\r\n78  \r\n79  test(\"sanitizeDiagnosticOutput: handles arrays recursively\", () => {\r\n80    const input = [\r\n81>     { model: \"claude\", apiKey: \"sk-ant-xxxx\" },\r\n82      { model: \"gpt4\", ok: true }\r\n83    ]\r\n84    const result = sanitizeDiagnosticOutput(input)\r\n85    assert.equal(result[0].apiKey, \"[REDACTED]\")\r\n86    assert.equal(result[0].model, \"claude\")\r",
+      "label": "fp",
+      "note": "fake key or token in a test"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/async_nodejs/src/routes/airQualityRoutes.js",
+      "line": 15,
+      "message": "Possible hardcoded secret in variable `x-rapidapi-key`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.X_RAPIDAPI_KEY`) instead.",
+      "context": "10  const createOptions = (city) => ({\r\n11      method: 'GET',\r\n12      url: 'https://air-quality-by-api-ninjas.p.rapidapi.com/v1/airquality',\r\n13      params: { city }, // Pass city as query param\r\n14      headers: {\r\n15>         'x-rapidapi-key': \"[key redacted]\",\r\n16          'x-rapidapi-host': 'air-quality-by-api-ninjas.p.rapidapi.com'\r\n17      }\r\n18  });\r\n19  \r\n20  /**\r",
+      "label": "tp",
+      "note": "real-looking RapidAPI key committed in application code"
+    },
+    {
+      "rule": "no-hardcoded-secret",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/mcp/src/__tests__/config.test.ts",
+      "line": 44,
+      "message": "Possible hardcoded secret in variable `PLUNK_API_KEY`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.PLUNK_API_KEY`) instead.",
+      "context": "39    });\r\n40  \r\n41    it('lets PLUNK_MCP_API_KEY win over PLUNK_API_KEY', () => {\r\n42      // The API server uses PLUNK_API_KEY for its own platform-notification key,\r\n43      // so an environment can legitimately hold one that belongs elsewhere.\r\n44>     const config = loadConfig({PLUNK_API_KEY: 'sk_platform', PLUNK_MCP_API_KEY: 'sk_mine'}, []);\r\n45      expect(config.apiKey).toBe('sk_mine');\r\n46    });\r\n47  \r\n48    it('lets PLUNK_MCP_API_URL win over PLUNK_API_URL', () => {\r\n49      const config = loadConfig(\r",
+      "label": "fp",
+      "note": "fake key or token in a test"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/onboarding/wizard/onboarding-wizard.tsx",
+      "line": 448,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "443      router.refresh();\r\n444    }, [isHosted, router]);\r\n445  \r\n446    const navigateToTasks = useCallback(() => {\r\n447      clearWizardSession();\r\n448>     markOnboardingComplete().catch(() => {});\r\n449      trackEvent(\"onboarding_completed\", {\r\n450        intent_key: (data.intentKey as string) ?? null,\r\n451        is_hosted: isHosted,\r\n452        agent_id: (data.agentId as string) ?? null,\r\n453      });\r",
+      "label": "tp",
+      "note": "saving the onboarding state fails silently; it is neither retried nor logged"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "main.js",
+      "line": 15,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "10  // FILE LOGGING (debug için)\r\n11  // ============================================================================\r\n12  const logFile = path.join(app.getPath('userData'), 'electron-debug.log');\r\n13  function log(msg) {\r\n14    const line = `[${new Date().toISOString()}] ${msg}\\n`;\r\n15>   try { fs.appendFileSync(logFile, line); } catch(e) {}\r\n16    console.log(msg);\r\n17  }\r\n18  \r\n19  process.on('uncaughtException', (error) => {\r\n20    log(`UNCAUGHT EXCEPTION: ${error.stack || error.message}`);\r",
+      "label": "fp",
+      "note": "the logger itself cannot write its file; the message still goes to the console"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "src/components/player/MpvPlayer.tsx",
+      "line": 205,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "200               if (t.length > 0) {\r\n201                 setTracks(t);\r\n202                 trackParsed = true;\r\n203               }\r\n204            }\r\n205>         } catch(e) {}\r\n206        }\r\n207        \r\n208        // Poll volume\r\n209        const vol = window.mpv.getProperty('volume');\r\n210        if (vol) setVolume(Number(vol));\r",
+      "label": "fp",
+      "note": "polling: the read is tried again on the next tick"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/agents/agent-channel-card.tsx",
+      "line": 277,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "272    }, [agent.id, agent.slug, channelType, pairingCode, onAgentUpdated, inFlightKey]);\r\n273  \r\n274    const handleSkipPairing = useCallback(() => {\r\n275      try {\r\n276        sessionStorage.removeItem(inFlightKey);\r\n277>     } catch {}\r\n278      setPhase(\"connected\");\r\n279      onAgentUpdated?.();\r\n280    }, [onAgentUpdated, inFlightKey]);\r\n281  \r\n282    // ── Connected state ──────────────────────────────────────────\r",
+      "label": "fp",
+      "note": "best-effort sessionStorage or test cleanup"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/app/dashboard/page.tsx",
+      "line": 68,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "63  \r\n64    useEffect(() => {\r\n65      fetch(\"/api/dashboard/stats\")\r\n66        .then(r => r.ok ? r.json() : null)\r\n67        .then(data => { if (data) setStats(data) })\r\n68>       .catch(() => {})\r\n69        .finally(() => setLoading(false))\r\n70  \r\n71      const checkout = searchParams.get(\"checkout\")\r\n72      if (checkout === \"success\") setCheckoutMsg(\"✅ Plan erfolgreich aktiviert!\")\r\n73      if (checkout === \"cancelled\") setCheckoutMsg(\"ℹ️ Checkout abgebrochen.\")\r",
+      "label": "tp",
+      "note": "a failed data load is swallowed; the user sees nothing and nothing is logged"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "Artur-Santana/romma",
+      "file": "e2e/auth-confirm.spec.js",
+      "line": 84,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "79    test.afterAll(async () => {\r\n80      if (inviteLocatarioId) {\r\n81        try { await admin.from('locatarios').delete().eq('id', inviteLocatarioId) } catch (_) {}\r\n82      }\r\n83      if (inviteUserId) {\r\n84>       try { await admin.auth.admin.deleteUser(inviteUserId) } catch (_) {}\r\n85      }\r\n86    })\r\n87  \r\n88    test('BUG-03 — status_convite vira \"aceito\" após verifyOtp com token real de invite', async ({ page }) => {\r\n89      // Verificar que status_convite começa como 'pendente'\r",
+      "label": "fp",
+      "note": "best-effort sessionStorage or test cleanup"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "frontend/src/stores/callStore.ts",
+      "line": 657,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "652        if (!call?.isGroup && call) {\r\n653          // Persistir el resultado para que quede el evento en el chat/historial.\r\n654          callsApi.updateStatus(call.id, {\r\n655            status: reason === 'busy' ? 'missed' : 'rejected',\r\n656            end_reason: reason === 'busy' ? 'no_answer' : 'rejected',\r\n657>         }).catch(() => {});\r\n658          get()._cleanup();\r\n659          set({ status: 'idle', call: null, endReason: reason });\r\n660        }\r\n661      }\r\n662    },\r",
+      "label": "tp",
+      "note": "the call result is meant to be persisted for the history; a failure is lost without a log"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/components/onboarding/wizard/onboarding-wizard.tsx",
+      "line": 517,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "512          patch({ agentId: opts.agentId });\r\n513        }\r\n514        if (opts.needsManualLogin) {\r\n515          setNeedsManualLogin(true);\r\n516        }\r\n517>       markOnboardingComplete().catch(() => {});\r\n518        setShowCelebration(true);\r\n519      },\r\n520      [patch],\r\n521    );\r\n522  \r",
+      "label": "tp",
+      "note": "saving the onboarding state fails silently; it is neither retried nor logged"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/app/api/dynamics/sync/route.ts",
+      "line": 99,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "94      await prisma.dynamicsIntegration\r\n95        .update({\r\n96          where: { tenantId: ctx.tenantId },\r\n97          data: { lastSyncAt: new Date(), lastSyncStatus: \"error\", lastSyncError: msg.slice(0, 500) }\r\n98        })\r\n99>       .catch(() => {})\r\n100  \r\n101      return NextResponse.json({ error: msg }, { status: 500 })\r\n102    }\r\n103  }\r\n104  ",
+      "label": "fp",
+      "note": "recording the error is secondary; the original error is returned to the caller"
+    },
+    {
+      "rule": "no-empty-catch",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "desktop/src/main/updater.ts",
+      "line": 37,
+      "message": "Catch block is empty. AI tools frequently generate empty catch blocks that silently swallow errors. Handle the error (log, rethrow, or recover), or add a comment explaining why it is intentionally empty.",
+      "context": "32      // haber un proxy corporativo que bloquee GitHub, que es justo el entorno\r\n33      // donde más se despliega EchoChat.\r\n34      console.error('[updater]', error instanceof Error ? error.message : error);\r\n35    });\r\n36  \r\n37>   const check = () => { void autoUpdater.checkForUpdates().catch(() => {}); };\r\n38  \r\n39    check();\r\n40    setInterval(check, CHECK_INTERVAL_MS);\r\n41  }\r\n42  \r",
+      "label": "fp",
+      "note": "autoUpdater reports the same error through its \"error\" event, which is logged"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/services/message.service.ts",
+      "line": 136,
+      "message": "Sequential `await` inside a for loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "131      });\r\n132  \r\n133      // Add attachments if any\r\n134      if (data.attachment_ids && data.attachment_ids.length > 0) {\r\n135        for (let i = 0; i < data.attachment_ids.length; i++) {\r\n136>         await messageRepository.addAttachment(message.id, data.attachment_ids[i], i);\r\n137        }\r\n138      }\r\n139  \r\n140      const full = await messageRepository.findWithAttachments(message.id);\r\n141      logger.info({ messageId: message.id, conversationId: data.conversation_id }, 'Message sent');\r",
+      "label": "tp",
+      "note": "independent inserts, position passed explicitly"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "BbekShr/MCPpedia",
+      "file": "bots/compute-scores.ts",
+      "line": 604,
+      "message": "Sequential `await` inside a for loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "599    const endpoint = `${siteUrl.replace(/\\/$/, '')}/api/revalidate`\r\n600    console.log(`Revalidating ${all.length} compare page(s) for ${movedSlugs.size} moved slug(s)...`)\r\n601    for (let i = 0; i < all.length; i += 200) {\r\n602      const batch = all.slice(i, i + 200)\r\n603      try {\r\n604>       const res = await fetch(endpoint, {\r\n605          method: 'POST',\r\n606          headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` },\r\n607          body: JSON.stringify({ paths: batch }),\r\n608        })\r\n609        if (!res.ok) {\r",
+      "label": "fp",
+      "note": "already batched; the batches are sequential to limit load"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/services/poll.service.ts",
+      "line": 29,
+      "message": "Sequential `await` inside a for loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "24        body: data.question,\r\n25      });\r\n26  \r\n27      const poll = await pollRepository.createPoll(message.id, data);\r\n28      for (let i = 0; i < data.options.length; i++) {\r\n29>       await pollRepository.addOption(poll.id, data.options[i], i);\r\n30      }\r\n31  \r\n32      const response = await this._buildMessageWithPoll(message.id, userId);\r\n33      try {\r\n34        toConversation(data.conversation_id, 'message:new', response);\r",
+      "label": "tp",
+      "note": "independent inserts, position passed explicitly"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/services/message.service.ts",
+      "line": 774,
+      "message": "Sequential `await` inside a for loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "769          forwarded_from_conv: source.conversation_id,\r\n770        });\r\n771  \r\n772        // Forwarded copies reference the same storage objects (no re-upload).\r\n773        for (let i = 0; i < objectIds.length; i++) {\r\n774>         await messageRepository.addAttachment(created.id, objectIds[i], i);\r\n775        }\r\n776  \r\n777        const full = await messageRepository.findWithAttachments(created.id);\r\n778        const response = toMessageResponse(full)!;\r\n779        try {\r",
+      "label": "tp",
+      "note": "independent inserts, position passed explicitly"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "BbekShr/MCPpedia",
+      "file": "scripts/enrich-top-servers.ts",
+      "line": 66,
+      "message": "Sequential `await` inside a for...of loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "61  ]\r\n62  \r\n63  async function main() {\r\n64    for (const e of enrichments) {\r\n65      const { slug, ...data } = e\r\n66>     const { error } = await s.from('servers').update(data).eq('slug', slug)\r\n67      console.log(slug + ': ' + (error ? 'ERROR ' + error.message : 'OK'))\r\n68    }\r\n69    console.log('\\nDone!')\r\n70  }\r\n71  \r",
+      "label": "tp",
+      "note": "independent updates, one per item"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "scripts/cleanup-operations-fixtures.ts",
+      "line": 15,
+      "message": "Sequential `await` inside a for...of loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "10  }\r\n11  \r\n12  async function main() {\r\n13    try {\r\n14      for (const namespace of namespaces) {\r\n15>       await cleanupOperationsFixtureNamespace(namespace, prisma);\r\n16        process.stdout.write(\r\n17          `Cleaned Operations fixture namespace ${namespace}.\\n`,\r\n18        );\r\n19      }\r\n20    } finally {\r",
+      "label": "tp",
+      "note": "independent updates, one per item"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/SegmentService.ts",
+      "line": 594,
+      "message": "Sequential `await` inside a for loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "589  \r\n590      const REMOVE_BATCH_SIZE = 500;\r\n591      for (let i = 0; i < toRemove.length; i += REMOVE_BATCH_SIZE) {\r\n592        const batch = toRemove.slice(i, i + REMOVE_BATCH_SIZE);\r\n593  \r\n594>       await prisma.segmentMembership.updateMany({\r\n595          where: {\r\n596            segmentId,\r\n597            contactId: {in: batch},\r\n598            exitedAt: null,\r\n599          },\r",
+      "label": "fp",
+      "note": "already batched; the batches are sequential to limit load"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/config/db/upsert.ts",
+      "line": 91,
+      "message": "Sequential `await` inside a for...of loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "86      await db.insertInto(table).values(rows).onConflict((oc) => oc.doNothing()).execute();\r\n87      return;\r\n88    }\r\n89    for (const row of rows) {\r\n90      try {\r\n91>       await db.insertInto(table).values(row).execute();\r\n92      } catch (err) {\r\n93        if (!isUniqueViolation(err)) throw err;\r\n94      }\r\n95    }\r\n96  }\r",
+      "label": "unsure",
+      "note": "shared helper; some callers may pass a transaction"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/QueueService.ts",
+      "line": 778,
+      "message": "Sequential `await` inside a for...of loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "773      });\r\n774  \r\n775      if (sendingCampaigns.length > 0) {\r\n776        const {CampaignService} = await import('./CampaignService.js');\r\n777        for (const campaign of sendingCampaigns) {\r\n778>         const actualEmailCount = await prisma.email.count({where: {campaignId: campaign.id}});\r\n779          await prisma.campaign.update({\r\n780            where: {id: campaign.id},\r\n781            data: {totalRecipients: actualEmailCount},\r\n782          });\r\n783          await CampaignService.finalizeIfDone(campaign.id);\r",
+      "label": "tp",
+      "note": "independent updates, one per item"
+    },
+    {
+      "rule": "no-await-in-loop",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "scripts/normpilot-smoke-check.mjs",
+      "line": 172,
+      "message": "Sequential `await` inside a for...of loop — if the iterations are independent, collect the promises and `await Promise.all(...)` after the loop. If order matters (rate limits, each step needs the last), keep it and say so in a comment.",
+      "context": "167    const files = [\r\n168      ...await collectFiles(\"src/lib/normpilot\", isSourceFile),\r\n169      ...await collectFiles(\"src/app/dashboard/normpilot\", isSourceFile)\r\n170    ]\r\n171    for (const file of files) {\r\n172>     const source = await read(file)\r\n173      for (const pattern of providerCallPatterns) {\r\n174        if (pattern.test(source)) fail(`${file} contains provider-call pattern ${pattern}`)\r\n175      }\r\n176      for (const fragment of providerUrlFragments) {\r\n177        if (source.includes(fragment)) fail(`${file} contains provider URL fragment ${fragment}`)\r",
+      "label": "tp",
+      "note": "independent file reads"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "app/api/v1/admin/products/[id]/route.ts",
+      "line": 34,
+      "message": "Route handler `DELETE /api/v1/admin/products/[id]` has no visible authentication check. Call your auth helper first (e.g. `auth()`, `getServerSession()`, `currentUser()`) and return 401 when there is no user, or protect the path in middleware.ts.",
+      "context": "29          requestId,\r\n30        ),\r\n31    );\r\n32  }\r\n33  \r\n34> export async function DELETE(\r\n35    request: Request,\r\n36    context: { params: Promise<{ id: string }> },\r\n37  ) {\r\n38    return withMutation(\r\n39      request,\r",
+      "label": "fp",
+      "note": "getCurrentActor() is called in the callback given to withMutation / withJsonMutation"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "app/api/v1/cart/items/[id]/route.ts",
+      "line": 14,
+      "message": "Route handler `PATCH /api/v1/cart/items/[id]` has no visible authentication check. Call your auth helper first (e.g. `auth()`, `getServerSession()`, `currentUser()`) and return 401 when there is no user, or protect the path in middleware.ts.",
+      "context": "9    withApiHandler,\r\n10    withJsonMutation,\r\n11    withMutation,\r\n12  } from '@/shared/http/api-handler';\r\n13  import { createSuccessResponse } from '@/shared/http/response';\r\n14> export async function PATCH(\r\n15    request: Request,\r\n16    context: { params: Promise<{ id: string }> },\r\n17  ) {\r\n18    return withJsonMutation(\r\n19      request,\r",
+      "label": "fp",
+      "note": "getCurrentActor() is called in the callback given to withMutation / withJsonMutation"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "AnshulAgrawal7/zoe-sustainability-platform",
+      "file": "backend/src/routes/feed.ts",
+      "line": 10,
+      "message": "Route `GET /:source/:id` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "5  \r\n6  // Public, read-only merged \"What's New\" feed.\r\n7  router.get('/', getFeed);\r\n8  \r\n9  // Single entry (full body) — source is 'feed' (imported) or 'project'.\r\n10> router.get('/:source/:id', getFeedItem);\r\n11  \r\n12  export default router;\r\n13  ",
+      "label": "fp",
+      "note": "public read-only feed, documented as public"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/routes/notification.routes.ts",
+      "line": 22,
+      "message": "Route `POST /email/unsubscribe` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "17  router.post('/push/action', validate(pushActionDto), (req, res) => notificationController.runPushAction(req, res));\r\n18  \r\n19  // Baja de los emails de avisos con el link firmado del correo. El token va en\r\n20  // la query para que funcione también el \"Darse de baja\" del cliente de correo\r\n21  // (RFC 8058, que hace un POST a la URL tal cual).\r\n22> router.post('/email/unsubscribe', (req, res) => notificationController.unsubscribeEmail(req, res));\r\n23  \r\n24  router.use(authenticate);\r\n25  \r\n26  router.get('/', withAuth((req, res) => notificationController.getNotifications(req, res)));\r\n27  router.get('/count', withAuth((req, res) => notificationController.getUnreadCount(req, res)));\r",
+      "label": "fp",
+      "note": "authorised by the signed token in the unsubscribe link (RFC 8058)"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "app/api/v1/cart/items/[id]/route.ts",
+      "line": 31,
+      "message": "Route handler `DELETE /api/v1/cart/items/[id]` has no visible authentication check. Call your auth helper first (e.g. `auth()`, `getServerSession()`, `currentUser()`) and return 401 when there is no user, or protect the path in middleware.ts.",
+      "context": "26          requestId,\r\n27        );\r\n28      },\r\n29    );\r\n30  }\r\n31> export async function DELETE(\r\n32    request: Request,\r\n33    context: { params: Promise<{ id: string }> },\r\n34  ) {\r\n35    return withMutation(\r\n36      request,\r",
+      "label": "fp",
+      "note": "getCurrentActor() is called in the callback given to withMutation / withJsonMutation"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "app/api/v1/admin/product-variants/[id]/route.ts",
+      "line": 14,
+      "message": "Route handler `PATCH /api/v1/admin/product-variants/[id]` has no visible authentication check. Call your auth helper first (e.g. `auth()`, `getServerSession()`, `currentUser()`) and return 401 when there is no user, or protect the path in middleware.ts.",
+      "context": "9    withJsonMutation,\r\n10    withMutation,\r\n11  } from '@/shared/http/api-handler';\r\n12  import { createSuccessResponse } from '@/shared/http/response';\r\n13  \r\n14> export async function PATCH(\r\n15    request: Request,\r\n16    context: { params: Promise<{ id: string }> },\r\n17  ) {\r\n18    return withJsonMutation(\r\n19      request,\r",
+      "label": "fp",
+      "note": "getCurrentActor() is called in the callback given to withMutation / withJsonMutation"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/middlewares/01-ratelimitter.js",
+      "line": 37,
+      "message": "Route `POST /user` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "32  \r\n33  app.get('/user', function(req, res) {\r\n34    res.status(200).json({ name: 'john' });\r\n35  });\r\n36  \r\n37> app.post('/user', function(req, res) {\r\n38    res.status(200).json({ msg: 'created dummy user' });\r\n39  });\r\n40  \r\n41  module.exports = app;",
+      "label": "fp",
+      "note": "rate-limiter exercise returning a constant"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "frontend/course-rating-app/src/routes/courseInfo.js",
+      "line": 100,
+      "message": "Route `POST /:courseId/averageRating` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "95          });\r\n96      });\r\n97  });\r\n98  \r\n99  // POST update course rating\r\n100> courseRoutes.post('/:courseId/averageRating', (req, res) => {\r\n101      const courseId = Number(req.params.courseId);\r\n102      const rating = Number(req.body.rating);\r\n103  \r\n104      if (isNaN(rating) || rating < 0 || rating > 5) {\r\n105          return res.status(400).json({ message: \"Invalid rating value\" });\r",
+      "label": "tp",
+      "note": "unauthenticated route writes ratings to the data file"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "openhab/openhab-cloud",
+      "file": "src/routes/index.ts",
+      "line": 502,
+      "message": "Route `ALL /{*path}` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "497    // For non-vhost requests, next('route') skips to normal web routes below.\r\n498  \r\n499    const proxyRoute = createProxyHandler(io, requestTracker, systemConfig, logger);\r\n500    const redirectToLogin = createLoginRedirectAuthenticated(systemConfig);\r\n501  \r\n502>   router.all('/{*path}', (req: Request, _res: Response, next: NextFunction) => {\r\n503      if (!req.isVhostProxy) return next('route');\r\n504      next();\r\n505    }, (req: Request, res: Response, next: NextFunction) => {\r\n506      const guard = req.isBrowserVhost ? redirectToLogin : ensureRestAuthenticated;\r\n507      return guard(req, res, next);\r",
+      "label": "fp",
+      "note": "the next handler in the same route applies the auth guard"
+    },
+    {
+      "rule": "require-auth-middleware",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/realtime/src/day49-email-storage/index.ts",
+      "line": 334,
+      "message": "Route `POST /upload/image` appears to lack authentication middleware. Verify that auth is applied at the router level, or add middleware (e.g., `protect`, `authenticate`) to the handler chain.",
+      "context": "329  });\r\n330  \r\n331  // ─── File upload routes ────────────────────────────────────────────\r\n332  \r\n333  // POST /upload/image — disk storage, images only, max 5MB\r\n334> app.post('/upload/image', uploadImage.single('image'), (req: Request, res: Response): void => {\r\n335    if (!req.file) {\r\n336      res.status(400).json({ error: 'No file uploaded' });\r\n337      return;\r\n338    }\r\n339  \r",
+      "label": "tp",
+      "note": "anyone can upload files; no authentication in the app"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/S3Service.ts",
+      "line": 54,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "49      await s3Client.send(\r\n50        new HeadBucketCommand({\r\n51          Bucket: S3_BUCKET,\r\n52        }),\r\n53      );\r\n54>   } catch (error: unknown) {\r\n55      const isNotFoundError =\r\n56        error &&\r\n57        typeof error === 'object' &&\r\n58        (('name' in error && error.name === 'NotFound') ||\r\n59          ('$metadata' in error &&\r",
+      "label": "fp",
+      "note": "catch (e: unknown) that is narrowed, rethrown or collected: the safe pattern the rule documentation recommends"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/web/src/app/[locale]/owner/drivers/[id]/edit/page.tsx",
+      "line": 58,
+      "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "53          name: name.trim(),\r\n54          phone: phone.trim(),\r\n55          status,\r\n56        });\r\n57        router.push(`/${locale}/owner/drivers`);\r\n58>     } catch (err: any) {\r\n59        setError(err.message || t(\"saveError\"));\r\n60      } finally {\r\n61        setSubmitting(false);\r\n62      }\r\n63    };\r",
+      "label": "tp",
+      "note": "catch parameter typed any, as the rule describes"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/app/dashboard/actions/briefing.ts",
+      "line": 10,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "5  import type { BriefingSummary, BriefingAgentUpdate } from \"@/lib/types/dashboard\";\r\n6  \r\n7  async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {\r\n8    try {\r\n9      return await fn();\r\n10>   } catch (e: unknown) {\r\n11      const err = e as { message?: string };\r\n12      console.error(`[briefing] ${fn.name || \"query\"} failed:`, err.message || e);\r\n13      return fallback;\r\n14    }\r\n15  }\r",
+      "label": "tp",
+      "note": "typed unknown, then cast instead of narrowed"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "tests/e2e/operations.helpers.ts",
+      "line": 95,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "90            name: `close browser context ${index + 1}`,\r\n91            run: () => context.close(),\r\n92          })),\r\n93          { name: `cleanup fixture ${fixture.namespace}`, run: fixture.cleanup },\r\n94        ]);\r\n95>     } catch (cleanupError: unknown) {\r\n96        if (testError)\r\n97          throw new AggregateError(\r\n98            [testError, cleanupError],\r\n99            'Operations E2E test and cleanup both failed.',\r\n100          );\r",
+      "label": "fp",
+      "note": "catch (e: unknown) that is narrowed, rethrown or collected: the safe pattern the rule documentation recommends"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/typescript/09-practice.ts",
+      "line": 693,
+      "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "688  const orderSvc = new OrderService();\r\n689  console.log(orderSvc.createOrder(\"laptop\", 2));\r\n690  \r\n691  try {\r\n692      orderSvc.createOrder(\"phone\", -1);\r\n693> } catch (e: any) {\r\n694      console.log(\"H7 validation error:\", e.message);\r\n695  }\r\n696  \r\n697  // ─── H8 ─────────────────────────────────────────────────────────\r\n698  // Q: Discriminated union state machine — traffic light with strict transitions.\r",
+      "label": "tp",
+      "note": "catch parameter typed any, as the rule describes"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "app/api/v1/admin/products/[id]/images/route.ts",
+      "line": 37,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "32            altText: input.altText,\r\n33            mimeType: input.contentType,\r\n34            byteSize: stored.byteSize,\r\n35          });\r\n36          return createSuccessResponse(image, requestId, { status: 201 });\r\n37>       } catch (error: unknown) {\r\n38          try {\r\n39            await removeLocalProductImage(stored.storageKey);\r\n40          } catch (cleanupError: unknown) {\r\n41            throw new AggregateError(\r\n42              [error, cleanupError],\r",
+      "label": "fp",
+      "note": "catch (e: unknown) that is narrowed, rethrown or collected: the safe pattern the rule documentation recommends"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "minhduc-dev-vn/247-Home",
+      "file": "tests/fixtures/warranty.ts",
+      "line": 298,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "293        () => client.user.deleteMany({ where: { id: { in: userIds } } }),\r\n294      ];\r\n295      for (const step of steps) {\r\n296        try {\r\n297          await step();\r\n298>       } catch (error: unknown) {\r\n299          errors.push(error);\r\n300        }\r\n301      }\r\n302      if (errors.length) {\r\n303        throw new AggregateError(errors, `Failed to clean ${namespace}.`);\r",
+      "label": "fp",
+      "note": "catch (e: unknown) that is narrowed, rethrown or collected: the safe pattern the rule documentation recommends"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/DomainService.ts",
+      "line": 94,
+      "message": "Catch parameter has an overly broad type annotation `unknown`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "89        while (attempt < maxAttempts && !success) {\r\n90          try {\r\n91            await verifyDomain(domain.domain);\r\n92            success = true;\r\n93            signale.success(`[DOMAIN-SERVICE] Restarted verification for ${domain.domain}`);\r\n94>         } catch (e: unknown) {\r\n95            const error = e as {Code?: string; name?: string; message?: string};\r\n96            if (error?.Code === 'Throttling' || error?.name === 'Throttling' || error?.message?.includes('Throttling')) {\r\n97              signale.warn(\r\n98                `[DOMAIN-SERVICE] Throttling detected, waiting ${delay / 1000} seconds (attempt ${attempt + 1})`,\r\n99              );\r",
+      "label": "tp",
+      "note": "typed unknown, then cast instead of narrowed"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/web/src/app/[locale]/dashboard/bookings/[id]/BookingDetailsPageContent.tsx",
+      "line": 117,
+      "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "112      try {\r\n113        setLoading(true);\r\n114        const response = await bookingService.getById(bookingId);\r\n115        const data = response as any;\r\n116        setBooking(data.booking || data);\r\n117>     } catch (err: any) {\r\n118        console.error(\"Error fetching booking:\", err);\r\n119        setError(err.message || \"Failed to load booking details\");\r\n120      } finally {\r\n121        setLoading(false);\r\n122      }\r",
+      "label": "tp",
+      "note": "catch parameter typed any, as the rule describes"
+    },
+    {
+      "rule": "no-broad-exception",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/web/src/app/[locale]/dashboard/bookings/[id]/BookingDetailsContent.tsx",
+      "line": 336,
+      "message": "Catch parameter has an overly broad type annotation `any`. AI tools frequently generate `catch (e: any)` which hides the real error type. Use a specific error type or narrow with `instanceof` checks inside the catch block.",
+      "context": "331          comment: review || undefined,\r\n332          isRecommended: true,\r\n333        });\r\n334        setShowRatingDialog(false);\r\n335        await fetchBookingDetails();\r\n336>     } catch (err: any) {\r\n337        console.error(\"Error submitting rating:\", err);\r\n338        alert(err.message || t(\"ratingDialog.error\"));\r\n339      } finally {\r\n340        setRatingLoading(false);\r\n341      }\r",
+      "label": "tp",
+      "note": "catch parameter typed any, as the rule describes"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "Kartikd09/Fuseguard",
+      "file": "packages/core/src/index.ts",
+      "line": 277,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "272        id?: string;\r\n273      };\r\n274    };\r\n275  \r\n276    try {\r\n277>     payload = JSON.parse(body) as typeof payload;\r\n278    } catch {\r\n279      return new Response(JSON.stringify({ error: \"invalid JSON\" }), { status: 400 });\r\n280    }\r\n281  \r\n282    const eventName = payload.meta?.event_name ?? \"\";\r",
+      "label": "fp",
+      "note": "webhook signature is verified before parsing"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/todo.js",
+      "line": 71,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "66          fs.readFile(filePath, 'utf8', (err, data) => {\r\n67              if (err) {\r\n68                  console.error(\"Error reading todos:\", err);\r\n69                  return;\r\n70              }\r\n71>             const todos = JSON.parse(data);\r\n72              todos.forEach(todo => {\r\n73                  console.log(`${todo.id}: ${todo.item}`);\r\n74              });\r\n75          });\r\n76      });\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/controllers/Auth.ts",
+      "line": 188,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "183  \r\n184      if (!data) {\r\n185        throw new BadRequest('Invalid or expired verification token');\r\n186      }\r\n187  \r\n188>     const {userId} = JSON.parse(data);\r\n189  \r\n190      // Update user\r\n191      await prisma.user.update({\r\n192        where: {id: userId},\r\n193        data: {emailVerified: true},\r",
+      "label": "fp",
+      "note": "reads back a value the server itself wrote to Redis"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/todo.js",
+      "line": 86,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "81      .action((id) => {\r\n82          console.log(`Deleted todo with ID: ${id}`);\r\n83          fs.readFile(filePath, 'utf8', (err, data) => {\r\n84              let todos = [];\r\n85              if (!err) {\r\n86>                 todos = JSON.parse(data);\r\n87                  todos = todos.filter(t => t.id != id);\r\n88                  fs.writeFile(filePath, JSON.stringify(todos, null, 2), 'utf8', (err) => {\r\n89                      if (err) {\r\n90                          console.error(\"Error deleting todo:\", err);\r\n91                      }\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/lib/tailscale/detect.ts",
+      "line": 86,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "81  \r\n82  export async function detectTailscale(): Promise<TailscaleStatus> {\r\n83    for (const socketPath of SOCKET_CANDIDATES) {\r\n84      try {\r\n85        const body = await getStatusJson(socketPath);\r\n86>       const parsed = JSON.parse(body);\r\n87  \r\n88        // Tailscale's status JSON has `Self` with TailscaleIPs, HostName, DNSName\r\n89        const self = parsed?.Self;\r\n90        const backendState = parsed?.BackendState as string | undefined;\r\n91  \r",
+      "label": "fp",
+      "note": "status from the local Tailscale socket, read with optional chaining inside try"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/todo.js",
+      "line": 47,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "42      .action((id, item) => {\r\n43          console.log(`Updated todo with ID: ${id}`);\r\n44          fs.readFile(filePath, 'utf8', (err, data) => {\r\n45              let todos = [];\r\n46              if (!err) {\r\n47>                 todos = JSON.parse(data);\r\n48                  let todo = todos.find(t => t.id == id);\r\n49                  if (todo) {\r\n50                      todo.item = item + \" (updated)\";\r\n51                      fs.writeFile(filePath, JSON.stringify(todos, null, 2), 'utf8', (err) => {\r\n52                          if (err) {\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "openhab/openhab-cloud",
+      "file": "tests/mocha/unit/routes/webhook-middleware.test.ts",
+      "line": 417,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "412        function send(path: string): Promise<{ status: number; body: any }> {\r\n413          return new Promise((resolve, reject) => {\r\n414            const req = http.request({ host: '127.0.0.1', port, path, method: 'POST' }, (res) => {\r\n415              let data = '';\r\n416              res.on('data', (chunk) => (data += chunk));\r\n417>             res.on('end', () => resolve({ status: res.statusCode!, body: JSON.parse(data) }));\r\n418            });\r\n419            req.on('error', reject);\r\n420            req.end();\r\n421          });\r\n422        }\r",
+      "label": "fp",
+      "note": "test code parsing its own response"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "frontend/course-rating-app/src/routes/courseInfo.js",
+      "line": 113,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "108      fs.readFile(courseDataPath, 'utf-8', (err, data) => {\r\n109          if (err) {return res.status(500).json({ message: \"Internal Server Error\" });}\r\n110  \r\n111          let courseData;\r\n112          try {\r\n113>             courseData = JSON.parse(data);\r\n114          } catch (parseErr) {\r\n115              return res.status(500).json({ message: \"Corrupted JSON file\" });\r\n116          }\r\n117  \r\n118          const courseIndex = courseData.poonaCollege.findIndex(c => c.courseId === courseId);\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "frontend/course-rating-app/src/routes/courseInfo.js",
+      "line": 81,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "76      fs.readFile(courseDataPath, 'utf-8', (err, data) => {\r\n77          if (err) {return res.status(500).json({ message: \"Internal Server Error\" });}\r\n78  \r\n79          let courseData;\r\n80          try {\r\n81>             courseData = JSON.parse(data);\r\n82          } catch (parseErr) {\r\n83              return res.status(500).json({ message: \"Corrupted JSON file\" });\r\n84          }\r\n85  \r\n86          courseData.poonaCollege.push(newCourse);\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-unsafe-deserialize",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "frontend/course-rating-app/src/routes/courseInfo.js",
+      "line": 46,
+      "message": "JSON.parse() on likely untrusted input without visible schema validation. Validate the parsed value with a schema before using it: `const data = Schema.parse(JSON.parse(raw))` (zod), or valibot/ajv/joi.",
+      "context": "41  \r\n42      fs.readFile(courseDataPath, 'utf-8', (err, data) => {\r\n43          if (err) {return res.status(500).json({ message: \"Internal Server Error\" });}\r\n44  \r\n45          try {\r\n46>             const courseData = JSON.parse(data);\r\n47              const filteredCourse = courseData.poonaCollege.filter(c => c.courseId === courseId);\r\n48  \r\n49              if (filteredCourse.length > 0) {\r\n50                  res.status(200).json(filteredCourse);\r\n51              } else {\r",
+      "label": "fp",
+      "note": "the program reads back its own local data file"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/api/tests/happy-path.test.ts",
+      "line": 900,
+      "message": "Test \"should create another quotation for rejection test\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "895  // ============================================\r\n896  \r\n897  describe(\"14. Quotation Rejection Flow\", () => {\r\n898    let rejectQuotationId: string;\r\n899  \r\n900>   it(\"should create another quotation for rejection test\", async () => {\r\n901      const futureDate = new Date();\r\n902      futureDate.setDate(futureDate.getDate() + 14);\r\n903      const endDate = new Date(futureDate);\r\n904      endDate.setDate(endDate.getDate() + 1);\r\n905  \r",
+      "label": "tp",
+      "note": "setup step written as a test: it passes even when the request fails"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/__tests__/integration/campaigns.test.ts",
+      "line": 167,
+      "message": "Test \"should not update a completed campaign\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "162        });\r\n163  \r\n164        expect(updated.name).toBe('Updated Name');\r\n165      });\r\n166  \r\n167>     it('should not update a completed campaign', async () => {\r\n168        const _campaign = await factories.createCampaign({\r\n169          projectId,\r\n170          status: CampaignStatus.COMPLETED,\r\n171        });\r\n172  \r",
+      "label": "tp",
+      "note": "the assertions are commented out"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/middleware/__tests__/requestLogger.test.ts",
+      "line": 310,
+      "message": "Test \"should respect REQUEST_LOGGING=false environment variable\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "305  \r\n306    // ========================================\r\n307    // CONFIGURATION & ERROR HANDLING\r\n308    // ========================================\r\n309    describe('Configuration & Error Handling', () => {\r\n310>     it('should respect REQUEST_LOGGING=false environment variable', async () => {\r\n311        const originalEnv = process.env.REQUEST_LOGGING;\r\n312        process.env.REQUEST_LOGGING = 'false';\r\n313  \r\n314        // Re-import to get updated config\r\n315        // Note: This test may need to be adjusted based on how your module caching works\r",
+      "label": "tp",
+      "note": "body checks nothing; comments say what should be asserted"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "openhab/openhab-cloud",
+      "file": "tests/mocha/unit/lib/websocket-upgrade.test.ts",
+      "line": 125,
+      "message": "Test \"survives a client reset during a /ws/ handshake\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "120          socket.destroy();\r\n121        }\r\n122        server.close();\r\n123      });\r\n124  \r\n125>     it('survives a client reset during a /ws/ handshake', async () => {\r\n126        const handshakeStarted = new Promise<void>((resolve) => {\r\n127          app = () => resolve(); // never answers, like a slow openHAB\r\n128        });\r\n129        const port = await start();\r\n130        const { client } = connect(port, '/ws/foo');\r",
+      "label": "fp",
+      "note": "survival test: it waits for the server socket to close and times out otherwise"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "openhab/openhab-cloud",
+      "file": "tests/integration/pages/account.test.ts",
+      "line": 181,
+      "message": "Test \"should not leak sensitive information in HTML\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "176            // Should have CSRF token\r\n177          });\r\n178        }\r\n179      });\r\n180  \r\n181>     it('should not leak sensitive information in HTML', async function () {\r\n182        const page = await webClient.getPage('/account');\r\n183  \r\n184        // Secret should be masked or hidden\r\n185        // Check it's not in plain text multiple times\r\n186        const secretMatches = page.html.match(\r",
+      "label": "tp",
+      "note": "body checks nothing; comments say what should be asserted"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/__tests__/components/agents/agent-knowledge-section.test.tsx",
+      "line": 110,
+      "message": "Test \"renders empty state when no items\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "105      await waitFor(() => {\r\n106        expect(screen.getByText(\"Skills (2)\")).toBeInTheDocument();\r\n107      });\r\n108    });\r\n109  \r\n110>   it(\"renders empty state when no items\", async () => {\r\n111      vi.doMock(\"@/lib/supabase/client\", () => ({\r\n112        createClient: () => ({\r\n113          from: () => buildChain({ data: [] }),\r\n114        }),\r\n115      }));\r",
+      "label": "tp",
+      "note": "body checks nothing; comments say what should be asserted"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "openhab/openhab-cloud",
+      "file": "tests/integration/pages/account.test.ts",
+      "line": 168,
+      "message": "Test \"should include CSRF protection on forms\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "163        expect(page.statusCode).to.be.oneOf([200, 302, 404]);\r\n164      });\r\n165    });\r\n166  \r\n167    describe('Security Features', function () {\r\n168>     it('should include CSRF protection on forms', async function () {\r\n169        const page = await webClient.getPage('/account');\r\n170  \r\n171        // If there are forms, they should have CSRF tokens\r\n172        const forms = page.$('form');\r\n173        if (forms.length > 0) {\r",
+      "label": "tp",
+      "note": "body checks nothing; comments say what should be asserted"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/__tests__/integration/campaigns.test.ts",
+      "line": 63,
+      "message": "Test \"should validate required fields\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "58        });\r\n59  \r\n60        expect(campaign.name).toBe('Test Campaign');\r\n61      });\r\n62  \r\n63>     it('should validate required fields', async () => {\r\n64        // Test that API validates required fields\r\n65        // This would fail without name, subject, etc.\r\n66  \r\n67        const _invalidData = {\r\n68          from: 'test@example.com',\r",
+      "label": "tp",
+      "note": "the assertions are commented out"
+    },
+    {
+      "rule": "no-assertionless-test",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/api/tests/happy-path.test.ts",
+      "line": 1005,
+      "message": "Test \"should create booking for cancellation test\" has no assertions, so it passes no matter what the code does. AI agents write tests like this to show coverage or to make a failing suite pass. Add an expect(...) for the behaviour the test name describes.",
+      "context": "1000  \r\n1001  describe(\"15. Booking Cancellation Flow\", () => {\r\n1002    let cancelBookingId: string;\r\n1003    let cancelQuotationId: string;\r\n1004  \r\n1005>   it(\"should create booking for cancellation test\", async () => {\r\n1006      const futureDate = new Date();\r\n1007      futureDate.setDate(futureDate.getDate() + 10); // 10 days from now\r\n1008      const endDate = new Date(futureDate);\r\n1009      endDate.setDate(endDate.getDate() + 1);\r\n1010  \r",
+      "label": "tp",
+      "note": "setup step written as a test: it passes even when the request fails"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Kartikd09/Fuseguard",
+      "file": "packages/core/src/proxy/worker.test.ts",
+      "line": 807,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "802      expect(response.status).toBe(401);\r\n803    });\r\n804  \r\n805    it(\"returns 401 for unknown FuseGuard key\", async () => {\r\n806      const { env } = await buildEnv();\r\n807>     env.lookupKey = async () => null; // key not found\r\n808  \r\n809      const handler = createProxyHandler();\r\n810      const response = await handler(makeRequest(BASE_MESSAGES_BODY), env);\r\n811  \r\n812      expect(response.status).toBe(401);\r",
+      "label": "fp",
+      "note": "async mock for an interface that returns a Promise"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/lib/ai/cache.ts",
+      "line": 22,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "17  \r\n18  export function setCached<T>(key: string, value: T, ttlMs = 5 * 60 * 1000): void {\r\n19    memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs })\r\n20  }\r\n21  \r\n22> export async function getRedisCached<T>(): Promise<T | null> {\r\n23    // Optionaler Redis-Hook für Produktionsbetrieb (z. B. Upstash/ElastiCache)\r\n24    return null\r\n25  }\r\n26  ",
+      "label": "fp",
+      "note": "stub that keeps the Promise signature of a future Redis lookup"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/backend/20-performance.ts",
+      "line": 295,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "290    Prisma's @db.Char vs @db.VarChar matters here — use parameterized queries\r\n291    always (Prisma does this automatically, raw SQL via $queryRaw does too).\r\n292  */\r\n293  \r\n294  // Demonstrate timing a simulated \"slow\" vs \"fast\" query pattern\r\n295> async function demonstrateQueryTiming(): Promise<void> {\r\n296      const start1 = process.hrtime.bigint();\r\n297      // Simulated seq scan (loop over all rows)\r\n298      const allRows = Array.from({ length: 500_000 }, (_, i) => ({ id: i, email: `user${i}@example.com` }));\r\n299      const found = allRows.find(r => r.email === \"user499999@example.com\");\r\n300      const end1 = process.hrtime.bigint();\r",
+      "label": "tp",
+      "note": "synchronous work only; async adds nothing"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/api/src/services/WorkflowExecutionService.ts",
+      "line": 507,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "502    }\r\n503  \r\n504    /**\r\n505     * TRIGGER step - Entry point of workflow\r\n506     */\r\n507>   private static async executeTrigger(\r\n508      _step: WorkflowStep,\r\n509      _execution: WorkflowExecutionWithRelations,\r\n510      _stepExecution: WorkflowStepExecution,\r\n511      config: StepConfig,\r\n512    ): Promise<StepResult> {\r",
+      "label": "fp",
+      "note": "one of a family of step executors sharing a Promise-returning signature"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Kartikd09/Fuseguard",
+      "file": "packages/core/src/proxy/worker.test.ts",
+      "line": 851,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "846      const keyDO = makeBudgetDO(10);\r\n847      await initialiseDO(keyDO, 10);\r\n848      const eventSink = vi.fn();\r\n849  \r\n850      const { env } = await buildEnv({ limitUsd: 10.0, upstreamFetch, eventSink });\r\n851>     env.lookupKey = async () => ({\r\n852        orgId: \"org-1\",\r\n853        anthropicKey: \"sk-ant-real\",\r\n854        limitUsd: 10,\r\n855        hasBudget: true,\r\n856        keyDO,\r",
+      "label": "fp",
+      "note": "async mock for an interface that returns a Promise"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Kartikd09/Fuseguard",
+      "file": "packages/core/src/proxy/worker.test.ts",
+      "line": 934,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "929      await initialiseDO(keyDO, 100);\r\n930      const sessionDO = makeBudgetDO(0); // zero session budget\r\n931      await initialiseDO(sessionDO, 0);\r\n932  \r\n933      const { env } = await buildEnv({ limitUsd: 100.0, upstreamFetch });\r\n934>     env.lookupKey = async () => ({\r\n935        orgId: \"org-1\",\r\n936        anthropicKey: \"sk-ant-real\",\r\n937        limitUsd: 100,\r\n938        hasBudget: true,\r\n939        keyDO,\r",
+      "label": "fp",
+      "note": "async mock for an interface that returns a Promise"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "senchabot-opensource/monorepo",
+      "file": "apps/extensions/src/features/tools/use-chat-command-users.test.ts",
+      "line": 18,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "13    OBSWebSocket: class {\r\n14      on() {}\r\n15      once() {}\r\n16      off() {}\r\n17      async connect() {}\r\n18>     async disconnect() {}\r\n19      async call(request: string) {\r\n20        obsCall(request);\r\n21      }\r\n22    },\r\n23  }));\r",
+      "label": "fp",
+      "note": "async mock for an interface that returns a Promise"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "Kartikd09/Fuseguard",
+      "file": "packages/core/src/proxy/worker.test.ts",
+      "line": 542,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "537  \r\n538    // FINDING #2 FIX: unconfigured lookupKey (returns null) → 402 \"not configured\", no upstream.\r\n539    it(\"unconfigured key store (lookupKey returns null) → 401, no upstream call\", async () => {\r\n540      const upstreamFetch = makeUpstreamFetch(VALID_ANTHROPIC_RESPONSE);\r\n541      const { env } = await buildEnv({ limitUsd: 10.0, upstreamFetch, failureMode: \"closed\" });\r\n542>     env.lookupKey = async () => null; // no key found\r\n543  \r\n544      const handler = createProxyHandler();\r\n545      const response = await handler(makeRequest(BASE_MESSAGES_BODY), env);\r\n546  \r\n547      expect(response.status).toBe(401);\r",
+      "label": "fp",
+      "note": "async mock for an interface that returns a Promise"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/backend/09-redis-caching.ts",
+      "line": 665,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "660      this.store.set(key, token);\r\n661      setTimeout(() => this.store.delete(key), ttlMs); // EX semantics\r\n662      return true;\r\n663    }\r\n664  \r\n665>   async release(key: string, token: string): Promise<boolean> {\r\n666      // Lua script semantics: only delete if token matches\r\n667      if (this.store.get(key) === token) {\r\n668        this.store.delete(key);\r\n669        return true;\r\n670      }\r",
+      "label": "fp",
+      "note": "in-memory stand-in for an async Redis interface"
+    },
+    {
+      "rule": "no-async-without-await",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/typescript/09-practice.ts",
+      "line": 831,
+      "message": "Async function does not contain `await`. AI tools frequently add `async` unnecessarily, which can mislead callers and mask intent. Remove `async` or add proper await logic.",
+      "context": "826  const authMw: MiddlewareFn = async (ctx, next) => {\r\n827      ctx.state.user = { id: \"u1\", role: \"admin\" };\r\n828      await next();\r\n829  };\r\n830  \r\n831> const handlerMw: MiddlewareFn = async (ctx) => {\r\n832      ctx.response.status = 200;\r\n833      ctx.response.body   = { message: \"OK\", user: ctx.state.user };\r\n834  };\r\n835  \r\n836  const pipeline = new Pipeline().use(loggerMw).use(authMw).use(handlerMw);\r",
+      "label": "fp",
+      "note": "the MiddlewareFn type needs a Promise"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "src/app/workspace/copilot/page.tsx",
+      "line": 79,
+      "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+      "context": "74      .replace(/\\n/g, '<br/>')\r\n75  }\r\n76  \r\n77  function MarkdownContent({ content, className }: { content: string; className?: string }) {\r\n78    const html = useMemo(() => renderMarkdown(content), [content])\r\n79>   return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />\r\n80  }\r\n81  \r\n82  const quickActions = [\r\n83    { label: \"🔴 Kritische Risiken\", prompt: \"Welche kritischen Risiken gibt es typischerweise in SaaS-Verträgen nach deutschem Recht? Nenne die Top 5 mit Erklärung.\" },\r\n84    { label: \"📅 Kündigungsfristen\", prompt: \"Erkläre mir die gesetzlichen Regelungen zu Kündigungsfristen bei Dauerschuldverhältnissen nach deutschem Recht (BGB). Wann sind kurze Fristen unwirksam?\" },\r",
+      "label": "tp",
+      "note": "model output outside code blocks is turned into HTML without escaping: XSS"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "BbekShr/MCPpedia",
+      "file": "app/badge/page.tsx",
+      "line": 142,
+      "message": "`dangerouslySetInnerHTML` receives `JSON.stringify()` output, which does not escape `<`. A value containing `</script><script>...` closes the tag and runs as script (common with JSON-LD). Escape it: `JSON.stringify(data).replace(/</g, '\\\\u003c')`.",
+      "context": "137  \r\n138    return (\r\n139      <div className=\"max-w-[900px] mx-auto px-4 py-12\">\r\n140        <script\r\n141          type=\"application/ld+json\"\r\n142>         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}\r\n143        />\r\n144  \r\n145        {/* Breadcrumbs */}\r\n146        <nav aria-label=\"Breadcrumb\" className=\"text-sm text-text-muted mb-8\">\r\n147          <ol className=\"flex items-center gap-1.5\">\r",
+      "label": "fp",
+      "note": "JSON-LD built only from constants"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "packages/ui/src/components/atoms/Chart.tsx",
+      "line": 83,
+      "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+      "context": "78      return null;\r\n79    }\r\n80  \r\n81    return (\r\n82      <style\r\n83>       dangerouslySetInnerHTML={{\r\n84          __html: `[data-chart=\"${id}\"] {\r\n85  ${Object.entries(config)\r\n86    .filter(([_, config]) => config.theme || config.color)\r\n87    .map(([key, itemConfig]) => {\r\n88      const color = typeof itemConfig.color === 'string' ? itemConfig.color : itemConfig.color;\r",
+      "label": "fp",
+      "note": "CSS built from the developer's own theme config"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "src/components/landing/FAQ.tsx",
+      "line": 35,
+      "message": "`dangerouslySetInnerHTML` receives `JSON.stringify()` output, which does not escape `<`. A value containing `</script><script>...` closes the tag and runs as script (common with JSON-LD). Escape it: `JSON.stringify(data).replace(/</g, '\\\\u003c')`.",
+      "context": "30    };\r\n31  \r\n32    return (\r\n33      <script\r\n34        type=\"application/ld+json\"\r\n35>       dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}\r\n36      />\r\n37    );\r\n38  }\r\n39  \r\n40  export function FAQ() {\r",
+      "label": "fp",
+      "note": "JSON-LD built only from constants"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/pages/index.tsx",
+      "line": 269,
+      "message": "`dangerouslySetInnerHTML` receives `JSON.stringify()` output, which does not escape `<`. A value containing `</script><script>...` closes the tag and runs as script (common with JSON-LD). Escape it: `JSON.stringify(data).replace(/</g, '\\\\u003c')`.",
+      "context": "264            after hydration, so none of this page's structured data was present in\r\n265            the server-rendered HTML. */}\r\n266        <script\r\n267          id={`corp-schema-index`}\r\n268          type=\"application/ld+json\"\r\n269>         dangerouslySetInnerHTML={{\r\n270            __html: JSON.stringify({\r\n271              '@context': 'https://schema.org',\r\n272              '@type': 'Corporation',\r\n273              'name': 'Plunk',\r\n274              'alternateName': 'UsePlunk',\r",
+      "label": "fp",
+      "note": "JSON-LD built only from constants"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Kondasamy/nextjs-saas-template",
+      "file": "components/theme-styles.tsx",
+      "line": 20,
+      "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+      "context": "15  \t\tconst minifiedCSS = css.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').trim()\r\n16  \r\n17  \t\treturn (\r\n18  \t\t\t<style\r\n19  \t\t\t\tid=\"theme-styles\"\r\n20> \t\t\t\tdangerouslySetInnerHTML={{ __html: minifiedCSS }}\r\n21  \t\t\t/>\r\n22  \t\t)\r\n23  \t} catch (error) {\r\n24  \t\tconsole.error('Error loading theme styles:', error)\r\n25  \t\t// Return empty style tag if there's an error\r",
+      "label": "fp",
+      "note": "CSS built from the developer's own theme config"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "frontend/src/components/DynamicMessageInput.tsx",
+      "line": 76,
+      "message": "`innerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+      "context": "71    selection.removeAllRanges();\r\n72    selection.addRange(range);\r\n73  }\r\n74  \r\n75  function applyRawToDom(el: HTMLElement, raw: string): void {\r\n76>   el.innerHTML = renderLiveFormatHtml(raw);\r\n77    if (raw) delete el.dataset.empty;\r\n78    else el.dataset.empty = 'true';\r\n79  }\r\n80  \r\n81  /** Simula el shape mínimo de un `ChangeEvent` de textarea (`{ target: { value } }`) — no es un evento real de React. */\r",
+      "label": "fp",
+      "note": "text is passed through escapeHtml before insertion"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Kondasamy/nextjs-saas-template",
+      "file": "components/ui/chart.tsx",
+      "line": 87,
+      "message": "`dangerouslySetInnerHTML` receives a dynamic value that is not sanitized. If any part comes from users, URLs, an API or a model response, this is an XSS hole. Sanitize it with `DOMPurify.sanitize()`, or use `textContent` / JSX text so the browser never parses it as HTML.",
+      "context": "82  \t\treturn null\r\n83  \t}\r\n84  \r\n85  \treturn (\r\n86  \t\t<style\r\n87> \t\t\tdangerouslySetInnerHTML={{\r\n88  \t\t\t\t__html: Object.entries(THEMES)\r\n89  \t\t\t\t\t.map(\r\n90  \t\t\t\t\t\t([theme, prefix]) => `\r\n91  ${prefix} [data-chart=${id}] {\r\n92  ${colorConfig\r",
+      "label": "fp",
+      "note": "CSS built from the developer's own theme config"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "victordedomenico/musiklash",
+      "file": "components/JsonLd.tsx",
+      "line": 7,
+      "message": "`dangerouslySetInnerHTML` receives `JSON.stringify()` output, which does not escape `<`. A value containing `</script><script>...` closes the tag and runs as script (common with JSON-LD). Escape it: `JSON.stringify(data).replace(/</g, '\\\\u003c')`.",
+      "context": "2    data: Record<string, unknown> | Array<Record<string, unknown>>;\r\n3  };\r\n4  \r\n5  export default function JsonLd({ data }: JsonLdProps) {\r\n6    return (\r\n7>     <script type=\"application/ld+json\" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />\r\n8    );\r\n9  }\r\n10  ",
+      "label": "fp",
+      "note": "JSON-LD built only from constants"
+    },
+    {
+      "rule": "no-unsanitized-html",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "apps/landing/src/components/FAQSection.tsx",
+      "line": 27,
+      "message": "`dangerouslySetInnerHTML` receives `JSON.stringify()` output, which does not escape `<`. A value containing `</script><script>...` closes the tag and runs as script (common with JSON-LD). Escape it: `JSON.stringify(data).replace(/</g, '\\\\u003c')`.",
+      "context": "22            never see, which defeats the point of emitting it. Rendering the tag\r\n23            directly puts it in the document. */}\r\n24        <script\r\n25          id={schemaId}\r\n26          type=\"application/ld+json\"\r\n27>         dangerouslySetInnerHTML={{\r\n28            __html: JSON.stringify({\r\n29              '@context': 'https://schema.org',\r\n30              '@type': 'FAQPage',\r\n31              'mainEntity': faqs.map(faq => ({\r\n32                '@type': 'Question',\r",
+      "label": "fp",
+      "note": "JSON-LD built only from constants"
+    },
+    {
+      "rule": "no-sql-string-concat",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/scripts/encrypt-existing-messages.js",
+      "line": 19,
+      "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+      "context": "14  \r\n15  const isEncrypted = (v) => typeof v === 'string' && v.startsWith('enc:');\r\n16  \r\n17  async function backfillColumn(table, idCol, col, label, idCast = '') {\r\n18    const { rows } = await pool.query(\r\n19>     `SELECT ${idCol} AS id, ${col} AS val FROM ${table}\r\n20       WHERE ${col} IS NOT NULL AND ${col} NOT LIKE 'enc:%'`\r\n21    );\r\n22    let n = 0;\r\n23    for (const r of rows) {\r\n24      await pool.query(`UPDATE ${table} SET ${col} = $1 WHERE ${idCol} = $2${idCast}`, [encrypt(r.val), r.id]);\r",
+      "label": "fp",
+      "note": "table and column names are constants passed by the script itself"
+    },
+    {
+      "rule": "no-sql-string-concat",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "test/helpers/database.ts",
+      "line": 39,
+      "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+      "context": "34    adminUrl.searchParams.delete('pool_timeout');\r\n35  \r\n36    const admin = new PrismaClient({datasources: {db: {url: adminUrl.toString()}}});\r\n37    try {\r\n38      const rows = await admin.$queryRawUnsafe<{exists: boolean}[]>(\r\n39>       `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = '${workerDbName}') AS exists`,\r\n40      );\r\n41      if (!rows[0]?.exists) {\r\n42        await admin.$executeRawUnsafe(`CREATE DATABASE \"${workerDbName}\"`);\r\n43      }\r\n44    } finally {\r",
+      "label": "fp",
+      "note": "test helper; the database name comes from the test worker id"
+    },
+    {
+      "rule": "no-sql-string-concat",
+      "repo": "Swastik023/transactional-email-gateway",
+      "file": "test/helpers/database.ts",
+      "line": 42,
+      "message": "Potential SQL injection: string concatenation or interpolation detected in a SQL query. AI tools frequently generate this pattern. Use parameterized queries (e.g., `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`) instead.",
+      "context": "37    try {\r\n38      const rows = await admin.$queryRawUnsafe<{exists: boolean}[]>(\r\n39        `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = '${workerDbName}') AS exists`,\r\n40      );\r\n41      if (!rows[0]?.exists) {\r\n42>       await admin.$executeRawUnsafe(`CREATE DATABASE \"${workerDbName}\"`);\r\n43      }\r\n44    } finally {\r\n45      await admin.$disconnect();\r\n46    }\r\n47  }\r",
+      "label": "fp",
+      "note": "test helper; the database name comes from the test worker id"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/lib/jwt.ts",
+      "line": 3,
+      "message": "`JWT_SECRET` falls back to the hardcoded value \"dev-secret\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.JWT_SECRET) throw new Error(\"JWT_SECRET is not set\")`.",
+      "context": "1  import jwt from 'jsonwebtoken';\r\n2  \r\n3> const ACCESS_SECRET = process.env.JWT_SECRET ?? 'dev-secret';\r\n4  const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret';\r\n5  \r\n6  export function signAccessToken(userId: string): string {\r\n7    return jwt.sign({ sub: userId }, ACCESS_SECRET, {\r\n8      expiresIn: (process.env.ACCESS_TOKEN_EXPIRY ?? '15m') as jwt.SignOptions['expiresIn'],\r",
+      "label": "tp",
+      "note": "JWT secret falls back to a value in the source"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "zaidanharith/dashboard-kematian-ternak",
+      "file": "frontend/src/proxy.ts",
+      "line": 7,
+      "message": "`JWT_SECRET` falls back to the hardcoded value \"fallback_secret_for_d...\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.JWT_SECRET) throw new Error(\"JWT_SECRET is not set\")`.",
+      "context": "2  import type { NextRequest } from \"next/server\";\r\n3  import { jwtVerify } from \"jose\";\r\n4  import { SESSION_COOKIE } from \"@/lib/constants\";\r\n5  \r\n6  const JWT_SECRET = new TextEncoder().encode(\r\n7>   process.env.JWT_SECRET || \"fallback_secret_for_development\",\r\n8  );\r\n9  \r\n10  async function isValidSession(token: string | undefined): Promise<boolean> {\r\n11    if (!token) return false;\r\n12    try {\r",
+      "label": "tp",
+      "note": "JWT secret falls back to a value in the source"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "Luyzz22/kanzlei-ai",
+      "file": "scripts/run-contract-evals.ts",
+      "line": 41,
+      "message": "This catch block turns any failure of the awaited call into `[]`. Callers cannot tell \"no data\" from \"the request failed\", and the error is never logged. Log and rethrow, or return an explicit error state the caller must handle.",
+      "context": "36  async function loadCases(dir: string): Promise<ContractEvalCaseFile[]> {\r\n37    let names: string[] = []\r\n38    try {\r\n39      names = await readdir(dir)\r\n40    } catch {\r\n41>     return []\r\n42    }\r\n43    const jsonFiles = names.filter((n) => n.endsWith(\".json\"))\r\n44    const cases: ContractEvalCaseFile[] = []\r\n45    for (const name of jsonFiles) {\r\n46      const raw = await readFile(path.join(dir, name), \"utf8\")\r",
+      "label": "fp",
+      "note": "the caller reports the empty result as an error and exits 1"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/lib/jwt.ts",
+      "line": 4,
+      "message": "`JWT_REFRESH_SECRET` falls back to the hardcoded value \"dev-refresh-secret\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.JWT_REFRESH_SECRET) throw new Error(\"JWT_REFRESH_SECRET is not set\")`.",
+      "context": "1  import jwt from 'jsonwebtoken';\r\n2  \r\n3  const ACCESS_SECRET = process.env.JWT_SECRET ?? 'dev-secret';\r\n4> const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret';\r\n5  \r\n6  export function signAccessToken(userId: string): string {\r\n7    return jwt.sign({ sub: userId }, ACCESS_SECRET, {\r\n8      expiresIn: (process.env.ACCESS_TOKEN_EXPIRY ?? '15m') as jwt.SignOptions['expiresIn'],\r\n9    });\r",
+      "label": "tp",
+      "note": "JWT secret falls back to a value in the source"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "zaidanharith/dashboard-kematian-ternak",
+      "file": "backend/src/middlewares/auth.middleware.js",
+      "line": 3,
+      "message": "`JWT_SECRET` falls back to the hardcoded value \"fallback_secret_for_d...\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.JWT_SECRET) throw new Error(\"JWT_SECRET is not set\")`.",
+      "context": "1  const jwt = require('jsonwebtoken');\r\n2  \r\n3> const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_for_development';\r\n4  \r\n5  module.exports = (req, res, next) => {\r\n6    const authHeader = req.headers.authorization;\r\n7  \r\n8    if (!authHeader || !authHeader.startsWith('Bearer ')) {\r",
+      "label": "tp",
+      "note": "JWT secret falls back to a value in the source"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "src/lib/xtream-adapter.ts",
+      "line": 192,
+      "message": "This catch block turns any failure of the awaited call into `[]`. Callers cannot tell \"no data\" from \"the request failed\", and the error is never logged. Log and rethrow, or return an explicit error state the caller must handle.",
+      "context": "187        'get_short_epg',\r\n188        { stream_id: streamId, limit }\r\n189      );\r\n190      return response?.epg_listings || [];\r\n191    } catch {\r\n192>     return [];\r\n193    }\r\n194  }\r\n195  \r\n196  // Fetch Full EPG via XMLTV\r\n197  export async function fetchFullEpg(\r",
+      "label": "tp",
+      "note": "a failed request looks the same as no data"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "backend/src/config/storage/local.provider.ts",
+      "line": 93,
+      "message": "This catch block turns any failure of the awaited call into `{}`. Callers cannot tell \"no data\" from \"the request failed\", and the error is never logged. Log and rethrow, or return an explicit error state the caller must handle.",
+      "context": "88    async readMeta(bucket: string, key: string): Promise<ObjectMeta> {\r\n89      try {\r\n90        const raw = await fs.readFile(this.resolvePath(bucket, key) + META_SUFFIX, 'utf8');\r\n91        return JSON.parse(raw) as ObjectMeta;\r\n92      } catch {\r\n93>       return {};\r\n94      }\r\n95    }\r\n96  \r\n97    getSignedUrl(bucket: string, key: string, ttlSeconds: number): Promise<string> {\r\n98      return Promise.resolve(this.buildUrl('get', bucket, key, ttlSeconds));\r",
+      "label": "fp",
+      "note": "optional metadata file; missing is a normal case"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "FrancoCostanzo/EchoChat",
+      "file": "frontend/src/stores/callStore.ts",
+      "line": 350,
+      "message": "This catch block turns any failure of the awaited call into `{}`. Callers cannot tell \"no data\" from \"the request failed\", and the error is never logged. Log and rethrow, or return an explicit error state the caller must handle.",
+      "context": "345          dir[m.user_id] = { display_name: m.display_name || '', avatar_url: null };\r\n346        }\r\n347        set((s) => ({ directory: { ...s.directory, ...dir } }));\r\n348        return dir;\r\n349      } catch {\r\n350>       return {};\r\n351      }\r\n352    },\r\n353  \r\n354    // ── Iniciar una llamada (saliente) ───────────────────────────────────\r\n355    startCall: async ({ conversationId, type = 'voice', isGroup = false, conversationName, self }) => {\r",
+      "label": "tp",
+      "note": "a failed request looks the same as no data"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/express/src/day39-auth/server.ts",
+      "line": 56,
+      "message": "`REFRESH_TOKEN_SECRET` falls back to the hardcoded value \"dev-refresh-secret-ch...\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.REFRESH_TOKEN_SECRET) throw new Error(\"REFRESH_TOKEN_SECRET is not set\")`.",
+      "context": "51  // ─────────────────────────────────────────────────────────────────\r\n52  // SECRETS — in production these come from environment variables, never source code\r\n53  // Use a secrets manager (AWS Secrets Manager, Vault, Doppler) in production\r\n54  // ─────────────────────────────────────────────────────────────────\r\n55  const ACCESS_TOKEN_SECRET  = process.env.ACCESS_TOKEN_SECRET  ?? 'dev-access-secret-change-in-prod';\r\n56> const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET ?? 'dev-refresh-secret-change-in-prod';\r\n57  \r\n58  // Secret sanity check for production\r\n59  if (process.env.NODE_ENV === 'production') {\r\n60    if (!process.env.ACCESS_TOKEN_SECRET || !process.env.REFRESH_TOKEN_SECRET) {\r\n61      console.error('FATAL: JWT secrets must be set in production');\r",
+      "label": "fp",
+      "note": "the process exits in production when the variable is missing"
+    },
+    {
+      "rule": "no-silent-fallback",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "paytm/backend/config.js",
+      "line": 1,
+      "message": "`JWT_SECRET` falls back to the hardcoded value \"myjwtsecret\" when the env var is missing. In production that means running with a secret anyone can read in the repository (for a JWT secret, anyone can forge tokens). Fail at startup instead: `if (!process.env.JWT_SECRET) throw new Error(\"JWT_SECRET is not set\")`.",
+      "context": "1> const JWT_SECRET = process.env.JWT_SECRET || \"myjwtsecret\";\r\n2  \r\n3  module.exports = {\r\n4      JWT_SECRET,\r\n5  };",
+      "label": "tp",
+      "note": "JWT secret falls back to a value in the source"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/typescript/challenges/c08-type-guards.ts",
+      "line": 131,
+      "message": "`makeSound` is a placeholder: its body only returns `\"\"` next to a \"TODO: use isCat to narrow, then call meow() or bark()\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "126    return false;\r\n127  }\r\n128  \r\n129  // makeSound calls the right method based on what kind of animal it is.\r\n130  export function makeSound(animal: Animal): string {\r\n131>   // TODO: use isCat to narrow, then call meow() or bark()\r\n132    return \"\";\r\n133  }\r\n134  \r\n135  // ── ASSERTIONS (do not modify) ────────────────────────────\r\n136  console.log(\"\\n── C08 Type Guards assertions ──\");\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "FrknKoseoglu/webframeplayer",
+      "file": "src/components/player/VideoPlayer.tsx",
+      "line": 352,
+      "message": "Elision comment \"... rest of component ...\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full.",
+      "context": "347          </div>\r\n348        </div>\r\n349      );\r\n350    }\r\n351  \r\n352>   // ... rest of component ...\r\n353  \r\n354    if (!src) {\r\n355      return (\r\n356        <div className=\"aspect-video w-full bg-gradient-to-br from-zinc-900 via-zinc-950 to-black flex items-center justify-center\">\r\n357          <div className=\"relative\">\r",
+      "label": "unsure",
+      "note": "code follows the comment; cannot tell whether anything is missing"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-2/Assignment/week-2-js/medium/countVowels.js",
+      "line": 9,
+      "message": "Elision comment \"Your code here\" stands in for code that is not there. AI tools write this when they rewrite a file without reproducing all of it, which silently deletes the original code. Restore the missing code from version control or write it out in full.",
+      "context": "4  \r\n5    Once you've implemented the logic, test your code by running\r\n6  */\r\n7  \r\n8  function countVowels(str) {\r\n9>     // Your code here\r\n10      let vowels = ['a', 'e', 'i', 'o', 'u'];\r\n11      let strArray = str.toLowerCase().split('');\r\n12      let count = 0;\r\n13      for(let i = 0; i < strArray.length; i++){\r\n14        \r",
+      "label": "fp",
+      "note": "leftover exercise comment above a finished implementation"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/typescript/challenges/c03-functions.ts",
+      "line": 87,
+      "message": "`sortBy` is a placeholder: its body only returns `[]` next to a \"TODO: implement (return a new sorted array, don't mutate)\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "82  //\r\n83  // Example:\r\n84  //   sortBy([{name:\"Bob\"},{name:\"Alice\"}], \"name\")\r\n85  //   → [{name:\"Alice\"},{name:\"Bob\"}]\r\n86  export function sortBy<T, K extends keyof T>(rows: T[], key: K): T[] {\r\n87>   // TODO: implement (return a new sorted array, don't mutate)\r\n88    return [];\r\n89  }\r\n90  \r\n91  // ══════════════════════════════════════════════════════════\r\n92  // PART 6 — Optional parameter with default behaviour\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/hard/routes/todo.js",
+      "line": 15,
+      "message": "`anonymous function` is a placeholder: its body is empty next to a \"Implement delete todo logic\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "10  router.put('/', adminMiddleware, (req, res) => {\r\n11      // Implement update todo  logic\r\n12  });\r\n13  \r\n14  router.delete('/', adminMiddleware, (req, res) => {\r\n15>     // Implement delete todo logic\r\n16  });\r\n17  \r\n18  router.delete('/:id', adminMiddleware, (req, res) => {\r\n19      // Implement delete todo by id logic\r\n20  });\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "practice/phase-0/day-03/cold-reps.js",
+      "line": 16,
+      "message": "`myCall` is a placeholder: its body is empty next to a \"TODO: your implementation\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "11  function whoAmI(greeting) {\r\n12      return greeting + \" \" + this.name;\r\n13  }\r\n14  \r\n15  function myCall(func, context, ...args) {\r\n16>     // TODO: your implementation\r\n17  }\r\n18  \r\n19  // spec\r\n20  console.assert(myCall(whoAmI, { name: \"Sam\" }, \"Hi\") === \"Hi Sam\", \"myCall failed\");\r\n21  \r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/backend/challenges/c11-websockets.ts",
+      "line": 48,
+      "message": "`presenceCount` is a placeholder: its body only returns `0` next to a \"TODO: count unique connection ids across all rooms\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "43      return []; // placeholder — replace\r\n44    }\r\n45  \r\n46    // Number of DISTINCT connections currently in ANY room.\r\n47    presenceCount(): number {\r\n48>     // TODO: count unique connection ids across all rooms\r\n49      return 0; // placeholder — replace\r\n50    }\r\n51  \r\n52    // Return the recipients of a broadcast: everyone in `room` EXCEPT\r\n53    // the sender. Order does not matter.\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/typescript/challenges/c02-type-system.ts",
+      "line": 109,
+      "message": "`handleProductResponse` is a placeholder: its body only returns `\"\"` next to a \"TODO: implement — use the `status` discriminant to narrow...\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "104  \r\n105  // Return a human-readable string describing the response:\r\n106  //   Success: \"Found <total> products\"\r\n107  //   Error:   \"Error <code>: <message>\"\r\n108  export function handleProductResponse(res: ApiResponse<Product[]>): string {\r\n109>   // TODO: implement — use the `status` discriminant to narrow the union\r\n110    return \"\";\r\n111  }\r\n112  \r\n113  // ── ASSERTIONS (do not modify) ────────────────────────────\r\n114  console.log(\"\\n── C02 Type System assertions ──\");\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/week-4/hard/routes/todo.js",
+      "line": 24,
+      "message": "`anonymous function` is a placeholder: its body is empty next to a \"Implement fetching all todo logic\" comment. AI agents leave stubs like this and report the task as done. Implement it, or throw an explicit error if it must not be called yet.",
+      "context": "19      // Implement delete todo by id logic\r\n20  });\r\n21  \r\n22  \r\n23  router.get('/', adminMiddleware, (req, res) => {\r\n24>     // Implement fetching all todo logic\r\n25  });\r\n26  \r\n27  router.get('/:id', adminMiddleware, (req, res) => {\r\n28      // Implement fetching todo by id logic\r\n29  });\r",
+      "label": "tp",
+      "note": "the function is an unimplemented stub"
+    },
+    {
+      "rule": "no-placeholder-implementation",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/react/12-system-design-frontend.tsx",
+      "line": 879,
+      "message": "`FAKE_SUGGESTIONS` is hardcoded mock data served from production code. Agents substitute mock data when they cannot reach the real data source, so the feature looks finished while returning fake results. Load it from the real source, or move it into a test fixture.",
+      "context": "874  \r\n875      return debounced;\r\n876  }\r\n877  \r\n878  // Fake suggestions (in real life: React Query fetch)\r\n879> const FAKE_SUGGESTIONS = [\r\n880      'React performance optimization',\r\n881      'React compound components',\r\n882      'React error boundaries',\r\n883      'React Query vs SWR',\r\n884      'React Server Components',\r",
+      "label": "fp",
+      "note": "demo data in a teaching file, labelled as such"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/routes/collections.ts",
+      "line": 160,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "155  \r\n156  collectionsRouter.patch(\r\n157    '/:id',\r\n158    auth,\r\n159    validate(updateCollectionSchema),\r\n160>   async (req: Request, res: Response, next: NextFunction): Promise<void> => {\r\n161      try {\r\n162        const { userId } = req as AuthRequest;\r\n163        const { id } = req.params;\r\n164        const data = req.body as z.infer<typeof updateCollectionSchema>;\r\n165  \r",
+      "label": "fp",
+      "note": "a permission helper checks the user against the resource first"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/routes/collections.ts",
+      "line": 182,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "177    },\r\n178  );\r\n179  \r\n180  // ─── DELETE /:id — delete collection ─────────────────────────────────────────\r\n181  \r\n182> collectionsRouter.delete('/:id', auth, async (req: Request, res: Response, next: NextFunction): Promise<void> => {\r\n183    try {\r\n184      const { userId } = req as AuthRequest;\r\n185      const { id } = req.params;\r\n186  \r\n187      await checkPermission(userId, id, ['owner']);\r",
+      "label": "fp",
+      "note": "a permission helper checks the user against the resource first"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/express/src/day38-rest-api/server.ts",
+      "line": 221,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "216  // PATCH vs PUT:\r\n217  //   PUT   — client sends the full resource. Server replaces it entirely.\r\n218  //   PATCH — client sends only the fields to change. Server merges.\r\n219  //   In practice: PATCH is almost always what you want.\r\n220  //   PUT is useful for idempotent operations like: \"set config to exactly this\".\r\n221> app.patch('/api/posts/:id', (req: Request, res: Response) => {\r\n222    const post = posts.get(req.params.id);\r\n223    if (!post) return sendError(res, 404, `Post '${req.params.id}' not found`);\r\n224  \r\n225    const { title, body, tags } = req.body as Partial<Post>;\r\n226  \r",
+      "label": "tp",
+      "note": "anyone can change any post; no ownership check"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "yourhq/yourhq",
+      "file": "apps/worker/src/routes/workspaces.ts",
+      "line": 98,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "93    });\r\n94  });\r\n95  \r\n96  // Persist hosted onboarding progress in the master control plane. The tenant\r\n97  // project remains the source of truth for product data; this is only wizard state.\r\n98> app.patch(\"/workspaces/:id/onboarding\", async (c) => {\r\n99    const ws = await getWorkspace(c.req.param(\"id\"));\r\n100    if (!ws) return c.json({ error: \"Not found\" }, 404);\r\n101  \r\n102    const body = await c.req.json<{\r\n103      step?: string;\r",
+      "label": "fp",
+      "note": "service-to-service route behind an internal bearer token or key"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "yourhq/yourhq",
+      "file": "apps/worker/src/routes/workspaces.ts",
+      "line": 120,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "115    await updateWorkspace(ws.id, { setup_metadata: next } as Record<string, unknown>);\r\n116    return c.json({ ok: true, setup_metadata: next });\r\n117  });\r\n118  \r\n119  // Get workspace provisioning status (polled by /provision page)\r\n120> app.get(\"/workspaces/:id/status\", async (c) => {\r\n121    const ws = await getWorkspace(c.req.param(\"id\"));\r\n122    if (!ws) return c.json({ error: \"Not found\" }, 404);\r\n123  \r\n124    let autoLoginTokenHash: string | null = null;\r\n125    let autoLoginType = \"magiclink\";\r",
+      "label": "fp",
+      "note": "service-to-service route behind an internal bearer token or key"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "fuyuzheju/worktree",
+      "file": "server/src/routes/auth.ts",
+      "line": 104,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "99          current: t.id === res.locals.tokenId,\r\n100        })),\r\n101      });\r\n102    });\r\n103  \r\n104>   router.delete('/tokens/:id', async (req, res) => {\r\n105      const id = Number(req.params.id);\r\n106      if (!Number.isInteger(id) || id <= 0) {\r\n107        res.status(404).json({ error: 'not found' });\r\n108        return;\r\n109      }\r",
+      "label": "fp",
+      "note": "the query is scoped to the signed-in user: revokeToken(userId, id)"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/routes/collections.ts",
+      "line": 203,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "198  \r\n199  collectionsRouter.post(\r\n200    '/:id/members',\r\n201    auth,\r\n202    validate(memberSchema),\r\n203>   async (req: Request, res: Response, next: NextFunction): Promise<void> => {\r\n204      try {\r\n205        const { userId } = req as AuthRequest;\r\n206        const { id: collectionId } = req.params;\r\n207        const { userId: targetUserId, role } = req.body as z.infer<typeof memberSchema>;\r\n208  \r",
+      "label": "fp",
+      "note": "a permission helper checks the user against the resource first"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "zaidanharith/dashboard-kematian-ternak",
+      "file": "backend/src/routes/internal.routes.js",
+      "line": 95,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "90      console.error('Internal Delete Peternak Error:', error);\r\n91      return res.status(500).json({ success: false, message: 'Gagal menghapus peternak.', error: error.message });\r\n92    }\r\n93  });\r\n94  \r\n95> router.put('/laporan-kematian/:id', async (req, res) => {\r\n96    try {\r\n97      const { kodeTernak, jenisKelamin, rasRumpun, tanggalLahir, peternakId, penyebabKematianNama, petugasId, tanggalKematian, catatan, nomorBeritaAcara } =\r\n98        req.body;\r\n99  \r\n100      if (!kodeTernak || !peternakId || !penyebabKematianNama || !petugasId || !tanggalKematian) {\r",
+      "label": "fp",
+      "note": "service-to-service route behind an internal bearer token or key"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "backend/production/src/day51-testing/app.ts",
+      "line": 184,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "179  // PATCH (partial) vs PUT (full replacement):\r\n180  //   PUT  /posts/1 { title, content, published } — replaces entire resource\r\n181  //   PATCH /posts/1 { published: true }           — updates only `published`\r\n182  // Use PATCH for partial updates. It's less error-prone for clients.\r\n183  \r\n184> app.patch('/api/posts/:id', (req: Request, res: Response) => {\r\n185    const id = parseInt(req.params.id, 10);\r\n186    const postIndex = posts.findIndex((p) => p.id === id);\r\n187  \r\n188    if (postIndex === -1) {\r\n189      return res.status(404).json({ error: 'Post not found' });\r",
+      "label": "tp",
+      "note": "anyone can change any post; no ownership check"
+    },
+    {
+      "rule": "require-authz-check",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "projects/snippets/backend/src/routes/snippets.ts",
+      "line": 161,
+      "message": "Handler accesses resource identifiers (e.g., req.params.id, c.req.param('id')) without a visible authorization check. Load the resource and compare its owner with the signed-in user before returning or changing it (`if (post.authorId !== req.user.id) return res.sendStatus(403)`), or add role middleware such as `requireRole('admin')`.",
+      "context": "156  \r\n157  snippetsRouter.patch(\r\n158    '/:id',\r\n159    auth,\r\n160    validate(updateSnippetSchema),\r\n161>   async (req: Request, res: Response, next: NextFunction): Promise<void> => {\r\n162      try {\r\n163        const { userId } = req as AuthRequest;\r\n164        const { id } = req.params;\r\n165        const updates = req.body as z.infer<typeof updateSnippetSchema>;\r\n166  \r",
+      "label": "fp",
+      "note": "a permission helper checks the user against the resource first"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/__tests__/lib/import-parse.test.ts",
+      "line": 56,
+      "message": "Invisible character U+FEFF (ZERO WIDTH NO-BREAK SPACE) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "51        expect(result.headers).toEqual([\"name\", \"email\"]);\r\n52        expect(result.rows[0].name).toBe(\"Alice\");\r\n53      });\r\n54  \r\n55      test(\"strips UTF-8 BOM from JSON\", () => {\r\n56>       const bom = \"﻿\";\r\n57        const result = parseText(`${bom}[{\"name\":\"Alice\"}]`);\r\n58        expect(result.format).toBe(\"json\");\r\n59        expect(result.rows[0].name).toBe(\"Alice\");\r\n60      });\r\n61    });\r",
+      "label": "tp",
+      "note": "raw invisible character in a test string; deliberate, but an escape would make it visible"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/lib/agents/roster.ts",
+      "line": 48,
+      "message": "Invisible character U+200D (ZERO WIDTH JOINER) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "43        { label: \"Blocker alerts\", detail: \"Surfaces overdue items and bottlenecks before they become problems\" },\r\n44        { label: \"Status updates\", detail: \"Prepares summaries and reports so you always know where things stand\" },\r\n45      ],\r\n46    },\r\n47    {\r\n48>     key: \"researcher\", branch: \"template/assistant\", name: \"Researcher\", emoji: \"\\u{1F9D1}‍\\u{1F52C}\", role: \"Research & Analysis\",\r\n49      description: \"Your research analyst — digs deep into topics, synthesizes findings, and keeps your knowledge organized.\",\r\n50      capabilities: [\r\n51        { label: \"Deep research\", detail: \"Investigates markets, companies, and trends with structured analysis\" },\r\n52        { label: \"Brief creation\", detail: \"Synthesizes findings into clear, actionable summaries\" },\r\n53        { label: \"Monitoring\", detail: \"Tracks topics over time and surfaces new developments\" },\r",
+      "label": "fp",
+      "note": "zero-width joiner inside an emoji sequence"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "programming-in-th/programming.in.th",
+      "file": "src/app/api/user/filterName.spec.ts",
+      "line": 47,
+      "message": "Invisible character 17x U+200B (ZERO WIDTH SPACE) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "42      const e3 = '👍🏿 👍🏿 👍🏿 👍🏿👍🏿'\r\n43      expect(filterName(e3)).toEqual(e3)\r\n44    })\r\n45  \r\n46    it('Invisible characters', () => {\r\n47>     const zeroWidth = 'สัน​​​​​​​​​​​​​​​​​โตะ'\r\n48      const normalStr = 'สันโตะ'\r\n49  \r\n50      expect(zeroWidth).not.toEqual(normalStr)\r\n51      expect(filterName(zeroWidth)).toEqual(normalStr)\r\n52  \r",
+      "label": "tp",
+      "note": "raw invisible character in a test string; deliberate, but an escape would make it visible"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/__tests__/lib/import-parse.test.ts",
+      "line": 49,
+      "message": "Invisible character U+FEFF (ZERO WIDTH NO-BREAK SPACE) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "44      });\r\n45    });\r\n46  \r\n47    describe(\"BOM stripping\", () => {\r\n48      test(\"strips UTF-8 BOM from CSV\", () => {\r\n49>       const bom = \"﻿\";\r\n50        const result = parseText(`${bom}name,email\\nAlice,a@b.com`);\r\n51        expect(result.headers).toEqual([\"name\", \"email\"]);\r\n52        expect(result.rows[0].name).toBe(\"Alice\");\r\n53      });\r\n54  \r",
+      "label": "tp",
+      "note": "raw invisible character in a test string; deliberate, but an escape would make it visible"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "programming-in-th/programming.in.th",
+      "file": "src/app/api/user/filterName.spec.ts",
+      "line": 53,
+      "message": "Invisible character 2x U+3164 (HANGUL FILLER) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "48      const normalStr = 'สันโตะ'\r\n49  \r\n50      expect(zeroWidth).not.toEqual(normalStr)\r\n51      expect(filterName(zeroWidth)).toEqual(normalStr)\r\n52  \r\n53>     const testStr = 'ㅤㅤ ㅤㅤ'\r\n54      const expectedStr = ''\r\n55      expect(testStr).not.toEqual(expectedStr)\r\n56      expect(filterName(testStr)).toEqual(expectedStr)\r\n57  \r\n58      const หยุดเกียน = '⠀⠀⠀'\r",
+      "label": "tp",
+      "note": "raw invisible character in a test string; deliberate, but an escape would make it visible"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "programming-in-th/programming.in.th",
+      "file": "src/app/api/user/filterName.spec.ts",
+      "line": 53,
+      "message": "Invisible character 2x U+3164 (HANGUL FILLER) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "48      const normalStr = 'สันโตะ'\r\n49  \r\n50      expect(zeroWidth).not.toEqual(normalStr)\r\n51      expect(filterName(zeroWidth)).toEqual(normalStr)\r\n52  \r\n53>     const testStr = 'ㅤㅤ ㅤㅤ'\r\n54      const expectedStr = ''\r\n55      expect(testStr).not.toEqual(expectedStr)\r\n56      expect(filterName(testStr)).toEqual(expectedStr)\r\n57  \r\n58      const หยุดเกียน = '⠀⠀⠀'\r",
+      "label": "tp",
+      "note": "raw invisible character in a test string; deliberate, but an escape would make it visible"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/lib/agents/roster.ts",
+      "line": 28,
+      "message": "Invisible character U+200D (ZERO WIDTH JOINER) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "23        { label: \"Pipeline tracking\", detail: \"Keeps your deals organized and flags follow-ups before they slip\" },\r\n24        { label: \"Meeting prep\", detail: \"Summarizes notes, tracks next steps, and preps you before every call\" },\r\n25      ],\r\n26    },\r\n27    {\r\n28>     key: \"ghost\", branch: \"template/ghostwriter\", name: \"Ghost\", emoji: \"\\u{1F469}‍\\u{1F4BB}\", role: \"Content Writer\",\r\n29      description: \"Your writing partner — drafts in your voice, researches topics, and keeps your content calendar full.\",\r\n30      capabilities: [\r\n31        { label: \"Content drafting\", detail: \"Writes newsletters, blog posts, and social threads in your voice\" },\r\n32        { label: \"Topic research\", detail: \"Finds angles, pulls sources, and builds outlines before you write\" },\r\n33        { label: \"Editing & refinement\", detail: \"Tightens drafts, adjusts tone, and incorporates your feedback\" },\r",
+      "label": "fp",
+      "note": "zero-width joiner inside an emoji sequence"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "BbekShr/MCPpedia",
+      "file": "__tests__/star-attribution.test.ts",
+      "line": 5,
+      "message": "Invisible character U+200B (ZERO WIDTH SPACE) in a comment. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "1  import { describe, it, expect, vi, afterEach } from 'vitest'\r\n2  import { decideStarAttribution, normalizeRepoUrl, repoKey, isRepoSubdirectoryUrl, fetchNpmRepositoryDirectory, fetchNpmRepositoryUrl, npmRepoMatchesGithub } from '@/bots/lib/star-attribution'\r\n3  \r\n4  describe('normalizeRepoUrl', () => {\r\n5>   // npm writes `git+https://…​.git`, GitHub writes `https://…`, and both must\r\n6    // collapse to the same key or the shared-repo census undercounts and the\r\n7    // inherited stars survive.\r\n8    it('collapses npm and GitHub spellings of one repo', () => {\r\n9      const forms = [\r\n10        'git+https://github.com/facebook/react.git',\r",
+      "label": "tp",
+      "note": "zero-width space inside a comment; it breaks the URL or cron line when copied"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "apps/ui/src/lib/agents/roster.ts",
+      "line": 58,
+      "message": "Invisible character U+200D (ZERO WIDTH JOINER) in a string literal. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "53        { label: \"Monitoring\", detail: \"Tracks topics over time and surfaces new developments\" },\r\n54        { label: \"Knowledge organization\", detail: \"Files research into your knowledge base so nothing gets lost\" },\r\n55      ],\r\n56    },\r\n57    {\r\n58>     key: \"assistant\", branch: \"template/assistant\", name: \"Assistant\", emoji: \"\\u{1F9D1}‍\\u{1F4BC}\", role: \"General Assistant\",\r\n59      description: \"Your right hand — manages tasks, tracks what matters, and handles the day-to-day so you can focus.\",\r\n60      capabilities: [\r\n61        { label: \"Task management\", detail: \"Organizes your to-dos, sets priorities, and tracks deadlines\" },\r\n62        { label: \"Research & writing\", detail: \"Looks into topics and drafts docs, messages, and quick write-ups\" },\r\n63        { label: \"Project tracking\", detail: \"Monitors progress across workstreams and flags what needs attention\" },\r",
+      "label": "fp",
+      "note": "zero-width joiner inside an emoji sequence"
+    },
+    {
+      "rule": "no-invisible-unicode",
+      "repo": "yourhq/yourhq",
+      "file": "infra/e2b/keepalive-sandboxes.mjs",
+      "line": 7,
+      "message": "Invisible character U+200B (ZERO WIDTH SPACE) in a comment. Zero-width and filler characters make different identifiers or strings look identical. Remove it, or write it as an escape sequence if it is intentional.",
+      "context": "2   * E2B sandbox keepalive, health-check, backup, and auto-recovery.\r\n3   *\r\n4   * Two cron schedules on the EC2 host:\r\n5   *\r\n6   *   # Health check — every 20 minutes\r\n7>  *   *​/20 * * * *  cd ~/yourhq && E2B_API_KEY=... node infra/e2b/keepalive-sandboxes.mjs >> ~/keepalive-sandboxes.log 2>&1\r\n8   *\r\n9   *   # Daily renewal + backup — 02:00 UTC\r\n10   *   0 2 * * *     cd ~/yourhq && E2B_API_KEY=... node infra/e2b/keepalive-sandboxes.mjs --renew >> ~/keepalive-sandboxes.log 2>&1\r\n11   *\r\n12   * Health-check runs (default, no flags):\r",
+      "label": "tp",
+      "note": "zero-width space inside a comment; it breaks the URL or cron line when copied"
+    },
+    {
+      "rule": "no-dead-branch",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-3/02-scope-chain.js",
+      "line": 51,
+      "message": "This condition is always `true` — the branch is never skipped. AI tools often generate this as leftover scaffolding. Remove the condition or replace it with the intended logic.",
+      "context": "46  // ───────────────────────────────────────────────────────────────\r\n47  \r\n48  console.log(\"\\n=== 3. Block Scope ===\");\r\n49  \r\n50  // eslint-disable-next-line no-constant-condition\r\n51> if (true) {\r\n52      var  blockVar   = \"var in block\";   // leaks out (function-scoped)\r\n53      let  blockLet   = \"let in block\";   // stays inside\r\n54      const blockConst = \"const in block\"; // stays inside\r\n55      console.log(blockVar, blockLet, blockConst); // all accessible inside\r\n56  }\r",
+      "label": "fp",
+      "note": "deliberate block-scope demonstration"
+    },
+    {
+      "rule": "no-dead-branch",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/practice/02-scope-chain.practice.js",
+      "line": 20,
+      "message": "This condition is always `true` — the branch is never skipped. AI tools often generate this as leftover scaffolding. Remove the condition or replace it with the intended logic.",
+      "context": "15  console.log(\"\\n── Predict 1 ──\");\r\n16  // Predict the output.  Mark any line you think throws an error with \"throws\".\r\n17  //   A: ???\r\n18  //   B: ???\r\n19  \r\n20> if (true) {\r\n21      var leaked = \"I escaped!\";\r\n22      let trapped = \"I stay inside\";\r\n23  }\r\n24  console.log(leaked);     // A\r\n25  // console.log(trapped); // B — uncomment to verify your prediction\r",
+      "label": "fp",
+      "note": "deliberate block-scope demonstration"
+    },
+    {
+      "rule": "no-eval-dynamic",
+      "repo": "senchabot-opensource/monorepo",
+      "file": "apps/extensions/src/lib/i18n/landing.test.ts",
+      "line": 29,
+      "message": "Dangerous use of `new Function()` with a dynamic argument. AI tools frequently generate this pattern which enables arbitrary code execution. Use safer alternatives like a lookup table or pre-defined functions.",
+      "context": "24    const localStorage = {\r\n25      getItem: (key: string) => storage.get(key) ?? null,\r\n26      setItem: (key: string, value: string) => storage.set(key, value),\r\n27    };\r\n28    const navigator = { languages, language: languages[0] };\r\n29>   new Function('location', 'localStorage', 'navigator', LANDING_SCRIPT)(\r\n30      location,\r\n31      localStorage,\r\n32      navigator,\r\n33    );\r\n34    return { redirect, saved: storage.get('lang') ?? null };\r",
+      "label": "fp",
+      "note": "test runs the project's own inline script"
+    },
+    {
+      "rule": "no-eval-dynamic",
+      "repo": "senchabot-opensource/monorepo",
+      "file": "apps/extensions/src/test/pages/navigation.test.tsx",
+      "line": 382,
+      "message": "Dangerous use of `new Function()` with a dynamic argument. AI tools frequently generate this pattern which enables arbitrary code execution. Use safer alternatives like a lookup table or pre-defined functions.",
+      "context": "377  \r\n378    // The inline script paints before React. Anything it disagrees with flips at hydration.\r\n379    const paintBeforeReact = (path: string) => {\r\n380      window.history.replaceState(null, '', path);\r\n381      document.documentElement.className = '';\r\n382>     new Function(THEME_INIT_SCRIPT)();\r\n383    };\r\n384  \r\n385    /** Collects the `dark` classes React replaces while the page starts: each one is a flash. */\r\n386    const watchDarkFlashes = (html: HTMLElement) => {\r\n387      const seen: string[] = [];\r",
+      "label": "fp",
+      "note": "test runs the project's own inline script"
+    },
+    {
+      "rule": "no-eval-dynamic",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-2/Assignment/week-2-js/hard/calculator.js",
+      "line": 65,
+      "message": "Dangerous use of `eval()` with a dynamic argument. AI tools frequently generate `eval()` or `new Function()` patterns that enable code injection attacks. Use safer alternatives like JSON.parse(), a lookup table, or a sandboxed evaluator.",
+      "context": "60      if (!isValidExpression) {\r\n61        throw new Error(\"Invalid expression.\");\r\n62      }\r\n63    \r\n64      try {\r\n65>       this.result = eval(inputExpression);\r\n66      } catch (error) {\r\n67        throw new Error(\"Invalid expression.\");\r\n68      }\r\n69    \r\n70      if (this.result === Infinity) {\r",
+      "label": "fp",
+      "note": "input is limited to digits and operators before eval"
+    },
+    {
+      "rule": "no-async-array-callback",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/week-3/07-promises-async-await.js",
+      "line": 244,
+      "message": "Async callback passed to Array.forEach(). This returns an array of Promises, not resolved values. AI tools frequently generate this pattern. Wrap with `await Promise.all(array.forEach(...))` or use a for...of loop.",
+      "context": "239  const ids = [1, 2, 3];\r\n240  \r\n241  // ❌ forEach does NOT await — all run simultaneously unintentionally\r\n242  async function badLoop() {\r\n243      const results = [];\r\n244>     ids.forEach(async (id) => {     // async callback — forEach ignores the promise\r\n245          const v = await delay(10 * id, `item-${id}`);\r\n246          results.push(v);\r\n247      });\r\n248      // results is empty here — forEach finished before any awaits resolved\r\n249      console.log(\"  badLoop results (too early):\", results);\r",
+      "label": "tp",
+      "note": "forEach ignores the promises, as the file itself demonstrates"
+    },
+    {
+      "rule": "no-insecure-random",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/backend/09-redis-caching.ts",
+      "line": 679,
+      "message": "`tokenB` is made with Math.random(), which is predictable and not suitable for secrets. Use `crypto.randomBytes(32).toString(\"hex\")` or `crypto.randomUUID()` in Node, or `crypto.getRandomValues()` in the browser.",
+      "context": "674  \r\n675  async function demonstrateDistributedLock(): Promise<void> {\r\n676    const lock = new DistributedLock();\r\n677    const lockKey = \"lock:payment:order:789\";\r\n678    const tokenA = \"uuid-server-A-\" + Math.random().toString(36).slice(2);\r\n679>   const tokenB = \"uuid-server-B-\" + Math.random().toString(36).slice(2);\r\n680  \r\n681    const acquiredA = await lock.acquire(lockKey, tokenA, 5000);\r\n682    console.log(\"Server A acquired lock:\", acquiredA); // true\r\n683  \r\n684    const acquiredB = await lock.acquire(lockKey, tokenB, 5000);\r",
+      "label": "fp",
+      "note": "lock token in a demo; it must be unique, not secret"
+    },
+    {
+      "rule": "no-insecure-random",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/api/src/utils/storage.ts",
+      "line": 26,
+      "message": "`token` is made with Math.random(), which is predictable and not suitable for secrets. Use `crypto.randomBytes(32).toString(\"hex\")` or `crypto.randomUUID()` in Node, or `crypto.getRandomValues()` in the browser.",
+      "context": "21  const normalizeFileName = (fileName: string) =>\r\n22    fileName.replace(/[^a-zA-Z0-9._-]/g, \"_\");\r\n23  \r\n24  const buildPath = (prefix: string, fileName: string) => {\r\n25    const safeName = normalizeFileName(fileName);\r\n26>   const token = Math.random().toString(36).slice(2, 10);\r\n27    return `${prefix}/${Date.now()}_${token}_${safeName}`;\r\n28  };\r\n29  \r\n30  export const uploadBuffer = async (params: {\r\n31    prefix: string;\r",
+      "label": "fp",
+      "note": "collision suffix in a public file name"
+    },
+    {
+      "rule": "no-insecure-random",
+      "repo": "abdullahsadik00/Learning-chunk",
+      "file": "basics/backend/09-redis-caching.ts",
+      "line": 678,
+      "message": "`tokenA` is made with Math.random(), which is predictable and not suitable for secrets. Use `crypto.randomBytes(32).toString(\"hex\")` or `crypto.randomUUID()` in Node, or `crypto.getRandomValues()` in the browser.",
+      "context": "673  }\r\n674  \r\n675  async function demonstrateDistributedLock(): Promise<void> {\r\n676    const lock = new DistributedLock();\r\n677    const lockKey = \"lock:payment:order:789\";\r\n678>   const tokenA = \"uuid-server-A-\" + Math.random().toString(36).slice(2);\r\n679    const tokenB = \"uuid-server-B-\" + Math.random().toString(36).slice(2);\r\n680  \r\n681    const acquiredA = await lock.acquire(lockKey, tokenA, 5000);\r\n682    console.log(\"Server A acquired lock:\", acquiredA); // true\r\n683  \r",
+      "label": "fp",
+      "note": "lock token in a demo; it must be unique, not secret"
+    },
+    {
+      "rule": "no-tautological-assertion",
+      "repo": "MazterGD/TravelNest",
+      "file": "apps/api/tests/happy-path.test.ts",
+      "line": 1214,
+      "message": "This assertion always passes: it checks true, a constant, instead of anything your code produced. AI agents write assertions like `expect(true).toBe(true)` to make a test pass. Assert on the result of the code under test.",
+      "context": "1209      console.log(`Quotation ID: ${quotationId || \"Not created\"}`);\r\n1210      console.log(`Booking ID: ${bookingId || \"Not created\"}`);\r\n1211      console.log(\"=\".repeat(60) + \"\\n\");\r\n1212  \r\n1213      // This test passes if we got to this point\r\n1214>     expect(true).toBe(true);\r\n1215    });\r\n1216  });\r\n1217  ",
+      "label": "tp",
+      "note": "expect(true).toBe(true) in place of a real check"
+    }
+  ],
+  "reviewer": "Labels drafted by Claude (AI) from the surrounding source; not yet confirmed by a person."
+}

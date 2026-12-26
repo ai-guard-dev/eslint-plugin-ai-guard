@@ -1,0 +1,348 @@
+{
+  "aiGuardVersion": "1.4.13",
+  "date": "2026-12-25",
+  "source": "https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry.html",
+  "excluded": {
+    "mariadb": "Registered by the same account on 19 July 2017, now owned and published by MariaDB"
+  },
+  "durationMs": 23463,
+  "total": 37,
+  "verdicts": {
+    "block": 37
+  },
+  "rows": [
+    {
+      "name": "babelcli",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "@babel/cli",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "cross-env.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "cross-env",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "crossenv",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "cross-env",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "d3.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "fabric-js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "ffmepg",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "gruntcli",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "http-proxy.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "http-proxy",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "jquery.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "jquery",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "mongose",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "mongoose",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "mssql-node",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "mssql.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "mysqljs",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-fabric",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-opencv",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-opensl",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-openssl",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-sqlite",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "node-tkinter",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodecaffe",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodefabric",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodeffmpeg",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodemailer-js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "nodemailer",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodemailer.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": "nodemailer",
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodemssql",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "noderequest",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodesass",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "nodesqlite",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "opencv.js",
+      "verdict": "block",
+      "checks": [
+        "known-malicious"
+      ],
+      "similarTo": null,
+      "version": "1.2.1"
+    },
+    {
+      "name": "openssl.js",
+      "verdict": "block",
+      "checks": [
+        "known-malicious"
+      ],
+      "similarTo": null,
+      "version": "1.2.0"
+    },
+    {
+      "name": "proxy.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "shadowsock",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "smb",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "sqlite.js",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "sqliter",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "sqlserver",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    },
+    {
+      "name": "tkinter",
+      "verdict": "block",
+      "checks": [
+        "security-holding"
+      ],
+      "similarTo": null,
+      "version": "0.0.2-security"
+    }
+  ]
+}

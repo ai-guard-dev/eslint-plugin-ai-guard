@@ -1,0 +1,11 @@
+{
+  "aiGuardVersion": "1.4.13",
+  "date": "2026-12-25",
+  "oxlint": "1.93.0",
+  "command": "scripts/oxlint-parity.mjs with the published 1.4.13 dist",
+  "eslintFindings": 59,
+  "oxlintFindings": 59,
+  "rulesExercised": "33/33",
+  "identical": true,
+  "note": "Fixture set in tests/fixtures/oxlint as of the 1.4.13 release commit (1b9acb0), every rule at error."
+}

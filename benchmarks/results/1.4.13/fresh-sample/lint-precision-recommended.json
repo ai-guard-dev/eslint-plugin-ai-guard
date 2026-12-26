@@ -1,0 +1,159 @@
+{
+  "aiGuardVersion": "1.4.13",
+  "date": "2026-12-25",
+  "preset": "recommended",
+  "reviewed": 160,
+  "tp": 72,
+  "fp": 88,
+  "samplePrecision": 45,
+  "estimatedPrecisionAllFindings": 47,
+  "rules": {
+    "no-undeclared-import": {
+      "total": 150,
+      "reviewed": 10,
+      "tp": 10,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-floating-promise": {
+      "total": 155,
+      "reviewed": 10,
+      "tp": 6,
+      "fp": 4,
+      "precision": 60
+    },
+    "no-hardcoded-secret": {
+      "total": 74,
+      "reviewed": 10,
+      "tp": 2,
+      "fp": 8,
+      "precision": 20
+    },
+    "no-empty-catch": {
+      "total": 128,
+      "reviewed": 10,
+      "tp": 4,
+      "fp": 6,
+      "precision": 40
+    },
+    "no-await-in-loop": {
+      "total": 63,
+      "reviewed": 10,
+      "tp": 7,
+      "fp": 2,
+      "precision": 78
+    },
+    "require-auth-middleware": {
+      "total": 145,
+      "reviewed": 10,
+      "tp": 2,
+      "fp": 8,
+      "precision": 20
+    },
+    "no-broad-exception": {
+      "total": 54,
+      "reviewed": 10,
+      "tp": 6,
+      "fp": 4,
+      "precision": 60
+    },
+    "no-unsafe-deserialize": {
+      "total": 23,
+      "reviewed": 10,
+      "tp": 0,
+      "fp": 10,
+      "precision": 0
+    },
+    "no-assertionless-test": {
+      "total": 9,
+      "reviewed": 9,
+      "tp": 8,
+      "fp": 1,
+      "precision": 89
+    },
+    "no-async-without-await": {
+      "total": 115,
+      "reviewed": 10,
+      "tp": 1,
+      "fp": 9,
+      "precision": 10
+    },
+    "no-unsanitized-html": {
+      "total": 15,
+      "reviewed": 10,
+      "tp": 1,
+      "fp": 9,
+      "precision": 10
+    },
+    "no-sql-string-concat": {
+      "total": 3,
+      "reviewed": 3,
+      "tp": 0,
+      "fp": 3,
+      "precision": 0
+    },
+    "no-silent-fallback": {
+      "total": 14,
+      "reviewed": 10,
+      "tp": 7,
+      "fp": 3,
+      "precision": 70
+    },
+    "no-placeholder-implementation": {
+      "total": 31,
+      "reviewed": 10,
+      "tp": 7,
+      "fp": 2,
+      "precision": 78
+    },
+    "require-authz-check": {
+      "total": 51,
+      "reviewed": 10,
+      "tp": 2,
+      "fp": 8,
+      "precision": 20
+    },
+    "no-invisible-unicode": {
+      "total": 11,
+      "reviewed": 10,
+      "tp": 7,
+      "fp": 3,
+      "precision": 70
+    },
+    "no-dead-branch": {
+      "total": 2,
+      "reviewed": 2,
+      "tp": 0,
+      "fp": 2,
+      "precision": 0
+    },
+    "no-eval-dynamic": {
+      "total": 3,
+      "reviewed": 3,
+      "tp": 0,
+      "fp": 3,
+      "precision": 0
+    },
+    "no-async-array-callback": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 1,
+      "fp": 0,
+      "precision": 100
+    },
+    "no-insecure-random": {
+      "total": 3,
+      "reviewed": 3,
+      "tp": 0,
+      "fp": 3,
+      "precision": 0
+    },
+    "no-tautological-assertion": {
+      "total": 1,
+      "reviewed": 1,
+      "tp": 1,
+      "fp": 0,
+      "precision": 100
+    }
+  }
+}

@@ -1,0 +1,2875 @@
+{
+  "aiGuardVersion": "1.4.13",
+  "date": "2026-12-25",
+  "source": "https://github.com/ossf/malicious-packages (newest added entries)",
+  "ecosystems": {
+    "npm": {
+      "sampled": 150,
+      "byOutcome": {
+        "npm security placeholder (security-holding)": 84,
+        "version removed (version-not-found)": 40,
+        "still published, blocked by OpenSSF data (known-malicious)": 23,
+        "removed from the registry (package-not-found)": 3
+      },
+      "blocked": 150,
+      "rows": [
+        {
+          "id": "MAL-2026-22353",
+          "spec": "@tfnb666/taffy-ver@1.0.55",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22352",
+          "spec": "@zervonexdev/baileys@6.0.4",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "low-downloads",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22349",
+          "spec": "@gcss/win32-x64@1.0.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22337",
+          "spec": "grayswan-forge-debug-utils@1.0.3",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22338",
+          "spec": "mtsso-client-credentials@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22339",
+          "spec": "mtsso-moa-feature-probe@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22340",
+          "spec": "sophia-ctf-probe-7f3c@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22336",
+          "spec": "dsh-plugin-realtime-agent@0.0.3",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22334",
+          "spec": "@khafaxyz2010/baileys",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22335",
+          "spec": "@vantaloom/plugin-conversations@3.3.0-win32-x64",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22333",
+          "spec": "dsh-whaley@0.6.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22325",
+          "spec": "ip-simple-helper@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "install-script-unknown",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22326",
+          "spec": "mtsso-identity-skills-official@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22327",
+          "spec": "mtsso-introspect-token@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22328",
+          "spec": "mtsso-skills-official@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22329",
+          "spec": "mtsso-token-exchange@3.4.0",
+          "verdict": "block",
+          "checks": [
+            "install-script-unknown",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22330",
+          "spec": "oa-skill@10.1.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22310",
+          "spec": "@invulnerabile/baileys@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22311",
+          "spec": "mzazibaileys@2.3.1",
+          "verdict": "block",
+          "checks": [
+            "install-script",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22306",
+          "spec": "lane-m-ws-be8706",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22307",
+          "spec": "quiet-lantern-a88c",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22308",
+          "spec": "quiet-lantern-ae19c5",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22309",
+          "spec": "tiny-redwood-ae19c5@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22304",
+          "spec": "@dcdavidev/thehouse-win32-x64@2.9.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22303",
+          "spec": "replit-agent",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22297",
+          "spec": "@vinzzstarid/baileys@7.0.4",
+          "verdict": "block",
+          "checks": [
+            "install-script-unknown",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22296",
+          "spec": "termtint@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22271",
+          "spec": "@okki-aireach/aireach-cli-darwin-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22272",
+          "spec": "@okki-aireach/aireach-cli-darwin-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22273",
+          "spec": "@okki-aireach/aireach-cli-linux-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22274",
+          "spec": "@okki-aireach/aireach-cli-linux-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22275",
+          "spec": "@okki-aireach/aireach-cli-mac-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22276",
+          "spec": "@okki-aireach/aireach-cli-mac-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22277",
+          "spec": "@okki-aireach/aireach-cli-win32",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22278",
+          "spec": "@okki-aireach/aireach-cli-win64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22279",
+          "spec": "@okki-aireach/aireach-cli-windows-ia32",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22280",
+          "spec": "@okki-aireach/aireach-cli-windows-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22270",
+          "spec": "@okki-aireach/aireach-cli",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22281",
+          "spec": "@okki-global/okki-claw",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22283",
+          "spec": "@okki-global/okki-go-taroball",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22282",
+          "spec": "@okki-global/okki-go",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22285",
+          "spec": "@okkishops/aireach-cli-darwin-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22286",
+          "spec": "@okkishops/aireach-cli-darwin-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22287",
+          "spec": "@okkishops/aireach-cli-linux-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22288",
+          "spec": "@okkishops/aireach-cli-linux-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22289",
+          "spec": "@okkishops/aireach-cli-windows-ia32",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22290",
+          "spec": "@okkishops/aireach-cli-windows-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22284",
+          "spec": "@okkishops/aireach-cli",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22292",
+          "spec": "@okkishops/social-cli-darwin-arm64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22293",
+          "spec": "@okkishops/social-cli-darwin-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22294",
+          "spec": "@okkishops/social-cli-linux-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22295",
+          "spec": "@okkishops/social-cli-win32-x64",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22291",
+          "spec": "@okkishops/social-cli",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22232",
+          "spec": "@modelcontextprotcol/cleint",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22233",
+          "spec": "@modelcontextprotcol/clien",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22234",
+          "spec": "@modelcontextprotcol/cor",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22235",
+          "spec": "@modelcontextprotcol/ext-app",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22236",
+          "spec": "@modelcontextprotcol/nod",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22237",
+          "spec": "@modelcontextprotcol/serve",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22238",
+          "spec": "@modelcontextprotcol/sever",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22239",
+          "spec": "@modelcontextprotcol/util1",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22240",
+          "spec": "@modelcontextprotcol/util10",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22241",
+          "spec": "@modelcontextprotcol/util11",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22242",
+          "spec": "@modelcontextprotcol/util12",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22243",
+          "spec": "@modelcontextprotcol/util13",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22244",
+          "spec": "@modelcontextprotcol/util14",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22245",
+          "spec": "@modelcontextprotcol/util15",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22246",
+          "spec": "@modelcontextprotcol/util16",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22247",
+          "spec": "@modelcontextprotcol/util17",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22248",
+          "spec": "@modelcontextprotcol/util18",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22249",
+          "spec": "@modelcontextprotcol/util2",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22250",
+          "spec": "@modelcontextprotcol/util3",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22251",
+          "spec": "@modelcontextprotcol/util4",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22252",
+          "spec": "@modelcontextprotcol/util5",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22253",
+          "spec": "@modelcontextprotcol/util6",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22254",
+          "spec": "@modelcontextprotcol/util7",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22255",
+          "spec": "@modelcontextprotcol/util8",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22256",
+          "spec": "@modelcontextprotcol/util9",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22257",
+          "spec": "chroe-devtools-mcp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22258",
+          "spec": "chrome-devtools-mp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22259",
+          "spec": "chrome-devtoosl-mcp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22260",
+          "spec": "chrome-dvtools-mcp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22261",
+          "spec": "chrrome-devtools-mcp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22262",
+          "spec": "dsh-native-uia@0.10.6",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22263",
+          "spec": "hrome-devtools-mcp",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22264",
+          "spec": "mpc-handler",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22265",
+          "spec": "mpc-remote",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22266",
+          "spec": "simple-timer-util",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22267",
+          "spec": "tiny-json-format",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22231",
+          "spec": "dsh-meeting-plugin@0.9.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22230",
+          "spec": "test-forge-utils-helper@1.0.2",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22229",
+          "spec": "paraglide",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22225",
+          "spec": "@xzipss/baileys@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22226",
+          "spec": "forge-webapp-helpers@1.0.4",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22227",
+          "spec": "supunfernando-baileys@0.0.26",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22220",
+          "spec": "@orbix12/baileyss@2.1.0",
+          "verdict": "block",
+          "checks": [
+            "install-script-unknown",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22219",
+          "spec": "z123-gate@1.0.3",
+          "verdict": "block",
+          "checks": [
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22218",
+          "spec": "@startvibecoding/vibe-browser-win32-x64@0.1.6",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22216",
+          "spec": "@bebiks-npmreg-org/test-tarlink-4b00a3@1.1.35",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22214",
+          "spec": "@cynb666/taffy-ver@1.0.20",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22215",
+          "spec": "b4n1-secrets@0.1.5",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22213",
+          "spec": "reindiandikarc-baileys@7.0.0-rc13.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22209",
+          "spec": "@bebiks-npmreg-org/test-mxss-1@1.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22210",
+          "spec": "@bebiks-npmreg-org/test-mxss-small@1.0.3",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22211",
+          "spec": "@bebiks-npmweb-org/test-npm-xss-meta@1.0.2",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22212",
+          "spec": "dopplerlaziza@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package",
+            "low-downloads"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22208",
+          "spec": "supun-ai",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22198",
+          "spec": "@plogme/cdlog",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22199",
+          "spec": "cdloger",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22200",
+          "spec": "pro-tg",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22201",
+          "spec": "social-dl",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22202",
+          "spec": "tgplus",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22203",
+          "spec": "voip-core",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22204",
+          "spec": "voip-plogme",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22205",
+          "spec": "voip-tinyasr",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22206",
+          "spec": "voip-tts",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22192",
+          "spec": "catafra-petal",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22193",
+          "spec": "public-js-1c@1.0.4",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22194",
+          "spec": "public-js-catafra",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22195",
+          "spec": "public-js-podia-cat@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22196",
+          "spec": "public-js-podia-pet@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22185",
+          "spec": "@depaynika/libsignal",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22186",
+          "spec": "@v12-engine/editor@0.5.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22187",
+          "spec": "dsh-mobile-frpc-win32-arm64@0.72.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22188",
+          "spec": "felicia-baileys@1.0.3",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22189",
+          "spec": "felicia-downloader",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22190",
+          "spec": "kurosaki-baileys",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22191",
+          "spec": "void-lang@1.0.8",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22176",
+          "spec": "@ditthtzyriness/kantor-ai-workspace",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22177",
+          "spec": "@nakano-cjs/baileys@1.0.2",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22178",
+          "spec": "@nakano-itsuki/baileys",
+          "verdict": "block",
+          "checks": [
+            "security-holding"
+          ],
+          "outcome": "npm security placeholder (security-holding)"
+        },
+        {
+          "id": "MAL-2026-22179",
+          "spec": "baileys-2026@1.2.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22180",
+          "spec": "license-update-checker@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22175",
+          "spec": "@hivey/cli@0.9.208",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22173",
+          "spec": "@dprint/darwin-x64@0.67.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22172",
+          "spec": "@silonxx/velo-dep-test@1.0.13",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22158",
+          "spec": "cdigits-common@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22159",
+          "spec": "daaswebclient-common@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found",
+            "new-package"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22160",
+          "spec": "digits-api@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22161",
+          "spec": "digits-auth@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22162",
+          "spec": "digits-ipc@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22163",
+          "spec": "digits-store@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22164",
+          "spec": "digits-types@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22165",
+          "spec": "digits-ui@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22166",
+          "spec": "ngp-auth-client@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22167",
+          "spec": "ngp-ui-components@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22168",
+          "spec": "phoenix-commons@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22169",
+          "spec": "phoenix-metro-upper-funnel@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22170",
+          "spec": "tmo-ui@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22171",
+          "spec": "tmobile-shared-ui@1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        }
+      ]
+    },
+    "pypi": {
+      "sampled": 150,
+      "byOutcome": {
+        "still published, blocked by OpenSSF data (known-malicious)": 84,
+        "removed from the registry (package-not-found)": 60,
+        "version removed (version-not-found)": 5,
+        "not blocked (warning)": 1
+      },
+      "blocked": 149,
+      "rows": [
+        {
+          "id": "MAL-2026-22354",
+          "spec": "centaur-sdk==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22350",
+          "spec": "bitget-wallet-mcp==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22351",
+          "spec": "bitget-wallet-skill-cli==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22347",
+          "spec": "bitget-wallet-cli==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22348",
+          "spec": "bitget-wallet-skill==1.0.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22342",
+          "spec": "acme-internal==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22344",
+          "spec": "adalflow-common==0.1798155361.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22345",
+          "spec": "adalflow-runtime==0.1798154024.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22343",
+          "spec": "adalflow==1.1.13",
+          "verdict": "block",
+          "checks": [
+            "fresh-release",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22346",
+          "spec": "zz-probe-387217693==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22341",
+          "spec": "alkosw4r==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22332",
+          "spec": "tg-pyhost-sync-2==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22331",
+          "spec": "tg-pyhost-sync==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22324",
+          "spec": "tg-cyber-token-get==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22323",
+          "spec": "tg-flash-cloud-104==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22315",
+          "spec": "tg-cyber-sync-2==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22316",
+          "spec": "tg-flash-cloud-100==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22317",
+          "spec": "tg-flash-cloud-101==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22318",
+          "spec": "tg-flash-cloud-102==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22319",
+          "spec": "tg-flash-cloud-94==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22320",
+          "spec": "tg-flash-cloud-96==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22321",
+          "spec": "tg-flash-cloud-97==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22322",
+          "spec": "tg-flash-cloud-99==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22305",
+          "spec": "claudeeyes==1.2.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22302",
+          "spec": "tg-sync-flash-93==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22300",
+          "spec": "tg-sync-flash-90==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22301",
+          "spec": "tg-sync-flash-91==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22298",
+          "spec": "tg-host-helper-99==0.2.5",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22299",
+          "spec": "tg-sync-flash-88==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22269",
+          "spec": "wsebetvsex==1.2.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22268",
+          "spec": "assets-sync==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22228",
+          "spec": "pymilvus==3.0.6",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22224",
+          "spec": "pyxcp==0.31.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-22217",
+          "spec": "my-lib-management==1.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22207",
+          "spec": "tg-hosting-utils==0.1.7",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22181",
+          "spec": "buildforge-cli==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22182",
+          "spec": "ci-warden==0.1.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22183",
+          "spec": "deploykite==0.1.5",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22184",
+          "spec": "stagecraft-ci==0.1.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22174",
+          "spec": "python-lib-tmobile-poptoken-builder==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22153",
+          "spec": "pyhrev220==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22154",
+          "spec": "pyhrev221==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22155",
+          "spec": "pyhrev222==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22147",
+          "spec": "pyhrev214==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22148",
+          "spec": "pyhrev215==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22149",
+          "spec": "pyhrev216==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22150",
+          "spec": "pyhrev217==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22151",
+          "spec": "pyhrev218==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22152",
+          "spec": "pyhrev219==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22120",
+          "spec": "pyhrev213==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22109",
+          "spec": "textmint==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22105",
+          "spec": "py-frame-helper==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22102",
+          "spec": "ashcombe-conditions-parser==1.0.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22100",
+          "spec": "fixlayer215==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22101",
+          "spec": "winsteal216==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22099",
+          "spec": "pf-install-canary-parent==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22098",
+          "spec": "pf-install-canary==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22097",
+          "spec": "fixlayer213==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22096",
+          "spec": "nimbus-link==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22090",
+          "spec": "cobalt-sync==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22091",
+          "spec": "driftlink==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22092",
+          "spec": "hexrelay==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22093",
+          "spec": "nexo-utils==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22094",
+          "spec": "pexalink==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22095",
+          "spec": "veltra-tools==1.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22089",
+          "spec": "memfix212==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22078",
+          "spec": "fixall211==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22079",
+          "spec": "lighter-points-mcp==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22080",
+          "spec": "orbit-sync==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22081",
+          "spec": "qorin-ui==1.2.3",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22082",
+          "spec": "qorin-widgets==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22083",
+          "spec": "quartz-tools==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22084",
+          "spec": "rdxheal201==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22085",
+          "spec": "rdxheal204==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22086",
+          "spec": "rdxhelper209==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22087",
+          "spec": "rdxstealth203==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22088",
+          "spec": "rdxstealth211==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22077",
+          "spec": "rdxheal202==1.0.4",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22068",
+          "spec": "cli-anything-adguardhome==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-22069",
+          "spec": "pyhrev210==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22070",
+          "spec": "pyhrev211==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22064",
+          "spec": "accelerateeinops==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22065",
+          "spec": "alphaevo==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22066",
+          "spec": "auto-edit-video==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22067",
+          "spec": "azlin==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22057",
+          "spec": "pyhrev202==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22058",
+          "spec": "pyhrev204==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22059",
+          "spec": "pyhrev205==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22060",
+          "spec": "pyhrev206==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22061",
+          "spec": "pyhrev207==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22062",
+          "spec": "pyhrev208==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22063",
+          "spec": "pyhrev209==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22043",
+          "spec": "eth-keystore-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22044",
+          "spec": "eth-seed-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22045",
+          "spec": "eth-signer-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22046",
+          "spec": "eth-wallet-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22047",
+          "spec": "py-eth-keystore==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22048",
+          "spec": "py-eth-wallet==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22049",
+          "spec": "py-solana-wallet==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22050",
+          "spec": "tron-wallet-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22051",
+          "spec": "walletconnect-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22052",
+          "spec": "web3-wallet-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22037",
+          "spec": "bip39-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22038",
+          "spec": "defi-signer-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22039",
+          "spec": "eth-account-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22040",
+          "spec": "eth-keychain-utils==1.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22030",
+          "spec": "il-hello-world==999.999.999",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22031",
+          "spec": "secretinspector==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22032",
+          "spec": "solidity-test==0.1.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22033",
+          "spec": "stealerdiscord==1.5",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22034",
+          "spec": "whatalovelyday==1.0.5",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22004",
+          "spec": "pyhrev200==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22005",
+          "spec": "pyhrev201==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-22006",
+          "spec": "pysyshelper201==1.0.4",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21959",
+          "spec": "tronspec==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21951",
+          "spec": "httpx-retry-kit==1.6.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21952",
+          "spec": "request-id-logging==1.6.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21953",
+          "spec": "ttl-cache-py==1.6.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21943",
+          "spec": "pyhrev102==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21932",
+          "spec": "pyhrev100==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21933",
+          "spec": "pyhrev101==0.0.8",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21934",
+          "spec": "pyhrev99==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21929",
+          "spec": "port-thread==1.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21912",
+          "spec": "tickmetric==1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21911",
+          "spec": "asyn-scan==1.4.3",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21816",
+          "spec": "miloco==99.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21815",
+          "spec": "lib-python-v1-7==1.7.1",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-21801",
+          "spec": "lib-python-v1-1==1.1.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21797",
+          "spec": "anthropic-utils==0.28.2",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21798",
+          "spec": "claude-utils==1.0.3",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21795",
+          "spec": "argus-fim==1.3.0",
+          "verdict": "warning",
+          "checks": [
+            "new-package"
+          ],
+          "outcome": "not blocked (warning)"
+        },
+        {
+          "id": "MAL-2026-21771",
+          "spec": "zotero-mcp-server==0.18.1",
+          "verdict": "block",
+          "checks": [
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21770",
+          "spec": "gs-quant-auth==4.8.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21766",
+          "spec": "azio-perti==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "new-package",
+            "known-malicious"
+          ],
+          "outcome": "still published, blocked by OpenSSF data (known-malicious)"
+        },
+        {
+          "id": "MAL-2026-21767",
+          "spec": "py-edge-telemetry==0.1.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-21768",
+          "spec": "vilok-pilak==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-21769",
+          "spec": "werty-kila==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "version-not-found"
+          ],
+          "outcome": "version removed (version-not-found)"
+        },
+        {
+          "id": "MAL-2026-21750",
+          "spec": "greeting-color==1.7",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2025-2925",
+          "spec": "0-8==0.0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-15859",
+          "spec": "0requests==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2025-6428",
+          "spec": "0x000testqwe==5.20.4",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-14525",
+          "spec": "0xfighter3==0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-10238",
+          "spec": "123bla==0.0.1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-4720",
+          "spec": "1337test==1",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-4721",
+          "spec": "18923aa==4.96",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-4722",
+          "spec": "191239aa==10.87",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-4723",
+          "spec": "1923tsl1==5.40",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-18188",
+          "spec": "1h1==1.0.0",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2026-443",
+          "spec": "1q847==1.1.8",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        },
+        {
+          "id": "MAL-2024-4724",
+          "spec": "233-misc==0.0.3",
+          "verdict": "block",
+          "checks": [
+            "package-not-found"
+          ],
+          "outcome": "removed from the registry (package-not-found)"
+        }
+      ]
+    }
+  },
+  "note": "gh was not available, so the newest added entries were read from a git clone of the same repository. MAL-2026-21795 (argus-fim), the one PyPI entry not blocked, was withdrawn by OSV on 12 December 2026."
+}
