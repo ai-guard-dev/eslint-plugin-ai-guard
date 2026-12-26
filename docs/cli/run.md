@@ -15,7 +15,7 @@ ai-guard run [options]
 | Option | Default | Description |
 |---|---|---|
 | `--path <target>` | `.` (current directory) | Directory or file to scan |
-| `--strict` | off | Use the strict preset — all 27 rules at `error` |
+| `--strict` | off | Use the strict preset — all 33 rules at `error` |
 | `--security` | off | Use the security-only preset |
 | `--json` | off | Output results as machine-readable JSON |
 | `--max-warnings <n>` | none | Exit with code 1 if warnings exceed `n` |
@@ -140,6 +140,6 @@ When using `--json`, output is written to stdout:
 
 | Flag | Rules enabled | Severity |
 |---|---|---|
-| (none) | recommended (22 rules: 6 at `error`, 16 at `warn`) | balanced |
-| `--strict` | all 27 rules | all `error` |
-| `--security` | 11 security rules (6 at `error`) | `error`/`warn` |
+| (none) | recommended (27 rules: 6 at `error`, 21 at `warn`) | balanced |
+| `--strict` | all 33 rules | all `error` |
+| `--security` | 14 security rules (6 at `error`) | `error`/`warn` |

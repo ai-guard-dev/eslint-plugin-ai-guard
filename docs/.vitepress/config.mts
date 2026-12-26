@@ -15,7 +15,10 @@ export default defineConfig({
         items: [
           { text: 'Overview', link: '/index' },
           { text: 'Getting Started', link: '/getting-started' },
+          { text: 'Configuration', link: '/configuration' },
+          { text: 'AI Guard and other linters', link: '/comparison' },
           { text: 'Results on real projects', link: '/evidence' },
+          { text: 'Benchmarks', link: '/benchmarks' },
           { text: 'Security Assurance Case', link: '/assurance-case' },
           { text: 'Full Setup Guide', link: '/guides/getting-started' },
           { text: 'Migrating Existing Project', link: '/guides/migrating-existing-project' },

@@ -58,6 +58,96 @@ This produces:
 
 ---
 
+## The AI Guard Action
+
+The Action runs the same scan without writing the commands yourself.
+
+```yaml
+# .github/workflows/ai-guard.yml
+name: AI Guard
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  ai-guard-scan:
+    name: AI Guard Code Review
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for git diff comparison
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Run AI Guard
+        id: aiguard
+        uses: ai-guard-dev/eslint-plugin-ai-guard@v1
+        with:
+          preset: 'recommended'
+          fail-on: 'high'
+          changed-only: 'true'
+
+      # The Action writes SARIF; this step sends it to Code Scanning.
+      # if: always() uploads it even when the scan step fails the job.
+      - name: Upload to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.aiguard.outputs.sarif-file }}
+          category: ai-guard
+```
+
+The Action annotates the pull request and writes the job summary by itself. Alerts in **Security → Code scanning** need the upload step.
+
+### Inputs
+
+| Input | Description | Default |
+| :--- | :--- | :---: |
+| `preset` | Rule preset: `recommended` \| `strict` \| `security` | `'recommended'` |
+| `fail-on` | Severity threshold to fail CI: `high` \| `medium` \| `any` \| `none` | `'high'` |
+| `changed-only` | Scan only files changed in this PR / commit | `'true'` |
+| `path` | Target file or directory to scan | `'.'` |
+| `upload-sarif` | Always write the SARIF file (`sarif-file` output) for an `upload-sarif` step, even when the scan produced none. The Action does not upload to Code Scanning by itself | `'true'` |
+| `github-summary` | Write an execution breakdown to the GitHub Actions Job Summary | `'true'` |
+| `working-directory`| Working directory for scanning (ideal for monorepos) | `'.'` |
+| `package-manager` | Package manager: `auto` \| `npm` \| `pnpm` \| `yarn` | `'auto'` |
+| `sarif-output` | Output filepath for generated SARIF report | `'ai-guard-results.sarif'` |
+| `install-deps` | Install project dependencies prior to scanning | `'true'` |
+| `baseline` | Committed baseline file; with `changed-only`, report only findings not in it | `''` |
+| `integrity` | Check integrity: `off` \| `report` \| `enforce` (needs `changed-only` and `fetch-depth: 0`) | `'off'` |
+| `test-integrity` | With `changed-only`, also flag tests the PR deleted, skipped, focused or weakened (needs `fetch-depth: 0`) | `'false'` |
+| `inline-suppressions` | `allow` \| `require-reason` \| `ignore` for eslint-disable directives covering AI Guard findings | `''` (allow) |
+
+### Outputs
+
+| Output | Description |
+| :--- | :--- |
+| `issues-found` | Total number of issues found across scanned files |
+| `high-confidence-count` | Number of high-confidence issues flagged |
+| `medium-confidence-count` | Number of medium-confidence issues flagged |
+| `files-scanned` | Count of files analyzed during the execution |
+| `integrity-high-count` | High-confidence check-integrity findings (when `integrity` is enabled) |
+| `integrity-advisory-count` | Advisory check-integrity findings (when `integrity` is enabled) |
+| `sarif-file` | Absolute path to the generated SARIF 2.1.0 artifact |
+| `duration-ms` | Total scan execution duration in milliseconds |
+
+---
+
 ## Workflow Variants
 
 ### PR-only changed-file scan (recommended)

@@ -48,6 +48,32 @@ ai-guard run
 
 ---
 
+## Common Options
+
+| Command | Purpose | Common Options |
+| :--- | :--- | :--- |
+| `protect` | Set up everything in one step: install, agent hooks, pre-commit gate, agent-config check ([docs](protect.md)) | `--agent <list>`, `--manager <name>`, `--check-installs`, `--no-install`, `--no-agent-hooks`, `--no-git-hook`, `--dry-run`, `--json` |
+| `run` | Scan your workspace using AI Guard AST rules | `--path <dir>`, `--strict`, `--security`, `--json`, `--sarif`, `--fail-on <level>`, `--max-warnings <n>`, `--inline-suppressions <mode>` |
+| `changed` | Fast CI scan — only scans modified files in git | `--pr`, `--staged`, `--base <branch>`, `--baseline [file]`, `--integrity <off\|report\|enforce>`, `--test-integrity`, `--inline-suppressions <mode>`, `--strict`, `--sarif`, `--sarif-output <file>`, `--fail-on <level>` |
+| `verify` | One verdict for the current change ([docs](verify.md)) | `--base <ref>`, `--staged`, `--preset <name>`, `--strict`, `--json` |
+| `verify-deps` | Check npm and PyPI packages before they are installed ([docs](verify-deps.md)) | `[packages...]`, `--base <ref>`, `--staged`, `--all`, `--pypi`, `--json`, `--sarif`, `--fail-on <level>`, `--no-openssf` |
+| `scan-agent-config` | Scan agent instructions and MCP config ([docs](scan-agent-config.md)) | `--path <dir>`, `--json`, `--sarif`, `--fail-on <level>`, `--update-lock` |
+| `duplicates` | Report code a change copied from elsewhere in the repository ([docs](duplicates.md)) | `--base <ref>`, `--staged`, `--all`, `--include-tests`, `--min-tokens <n>`, `--json`, `--sarif`, `--fail-on <level>` |
+| `integrity` | Detect changes that weaken checks vs a base revision ([docs](../integrity.md)) | `--base <ref>`, `--pr`, `--staged`, `--enforce`, `--json`, `--sarif`, `--accept <fingerprints\|all>` |
+| `init` | Automatically detect environment & configure ESLint | `--preset <name>`, `--flat`, `--dry-run`, `-y, --yes` |
+| `init-hooks` | Hooks for Claude Code, Cursor and Codex ([docs](../integrations/agents.md)) | `--agent <list>`, `--check-installs`, `--no-stop-hook`, `--no-bash-guard`, `--dry-run` |
+| `init-git-hook` | Pre-commit gate running `verify --staged` ([docs](../integrations/git-hook.md)) | `--manager <name>`, `--check-deps`, `--dry-run` |
+| `init-oxlint` | Add AI Guard to `.oxlintrc.json` ([docs](../integrations/oxlint.md)) | `--preset <name>`, `--dry-run` |
+| `init-context` | Generate prompt instruction files for AI coding agents | `-a, --all`, `--force`, `--dry-run`, `--rules <categories>` |
+| `doctor` | Diagnose your ESLint, parser, and plugin environment | (No options needed — prints actionable diagnostic report) |
+| `baseline` | Record existing findings, then report only new ones | `create`, `check`, `--fail-on <level>`, `--json`, `--mode <strict\|stable>`, `--preset <name>` |
+| `badge` | Scan and write a README badge with the result ([docs](badge.md)) | `--path <dir>`, `--preset <name>`, `--output <file>`, `--json` |
+| `report` | Generate an interactive standalone HTML audit report | `--path <dir>`, `--preset <name>`, `--output <file>`, `--no-open`, `--json` |
+| `preset` | Interactively select and switch active preset in config | (Interactive prompt with automatic config patch & backup) |
+| `ignore` | Add standard ignore paths (`.next`, `dist`, `build`) to config | (Patches flat config or legacy ignores safely) |
+
+---
+
 ## Global Options
 
 ```
@@ -69,7 +95,7 @@ npx ai-guard run --path src/api
 # Scan a single file
 npx ai-guard run --path src/api/users.ts
 
-# Strict mode (all 27 rules at error)
+# Strict mode (all 33 rules at error)
 npx ai-guard run --strict
 
 # Security scan only

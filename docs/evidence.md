@@ -2,14 +2,15 @@
 
 AI coding agents install packages, edit tests and write code that looks finished. This page shows what AI Guard's package checks and integrity checks did on real projects and real attack data. Lint-rule precision is on [Benchmarks](./benchmarks.md).
 
-Measured on 18 December 2026 with eslint-plugin-ai-guard 1.4.11 from npm. The scripts and every raw result are in [benchmarks/](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks); its README explains how to rerun each one.
+Measured on 25 December 2026 with eslint-plugin-ai-guard 1.4.13 from npm. The scripts and every raw result are in [benchmarks/](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks); its README explains how to rerun each one.
 
 | Result | Number |
 |---|---|
-| Real dependencies blocked (911 from 15 large projects, 421 from 9 JavaScript apps, 732 from 8 Python apps) | **0 of 2,064** |
+| Real dependencies blocked (915 from 15 large projects, 421 from 9 JavaScript apps, 480 from 8 Python apps) | **0 of 1,816** |
 | Names from the 2017 crossenv malware campaign blocked | **37 of 37** |
+| Recently reported malicious packages blocked (150 npm, 150 PyPI) | **299 of 300** |
 | Test weakenings planted in 12 real repositories that integrity reported | **69 of 70** |
-| Lint rules with identical results in ESLint and Oxlint | **33 of 33** (54 findings in each) |
+| Lint rules with identical results in ESLint and Oxlint | **33 of 33** (59 findings in each) |
 
 ## 1. Real dependencies are not blocked
 
@@ -17,24 +18,24 @@ A check that blocks real packages gets turned off. So blocking is reserved for f
 
 We ran `verify-deps --all` on every dependency in the root manifests of:
 
-- 15 large open-source projects: React, Next.js, Vite, Astro, SvelteKit, ESLint, Prettier, Storybook, Strapi, Directus, NestJS, TypeORM, undici, Mermaid and Excalidraw (911 dependencies);
+- 15 large open-source projects: React, Next.js, Vite, Astro, SvelteKit, ESLint, Prettier, Storybook, Strapi, Directus, NestJS, TypeORM, undici, Mermaid and Excalidraw (915 dependencies);
 - 9 open-source JavaScript apps (421);
-- 8 open-source Python apps, among them Sentry, Saleor, Zulip and NetBox (732).
+- 8 open-source Python apps, among them Sentry, Saleor, Zulip and NetBox (480).
 
 None of them is used in AI Guard's tests.
 
 | Result | Packages |
 |---|---:|
 | Blocked | **0** |
-| Warned (some for more than one reason) | 143 |
-| – published vulnerability in the resolved version | 46 |
-| – release under a day old | 65 |
-| – deprecated | 19 |
-| – install script | 7 |
+| Warned (some for more than one reason) | 84 |
+| – published vulnerability in the resolved version | 50 |
+| – release under a day old | 3 |
+| – deprecated | 15 |
+| – install script | 8 |
 | – new package | 5 |
 | – look-alike name | 4 |
 
-252 Python dependencies that come from a private package index were skipped by design and are not in the 2,064.
+252 Python dependencies that come from a private package index were skipped by design and are not counted. An earlier version of this page counted them by mistake and gave 0 of 2,064 for 1.4.11; the correct figure for that run is 0 of 1,812.
 
 ## 2. A real malware campaign is blocked
 
@@ -44,6 +45,20 @@ In August 2017 a typosquatting campaign published packages such as `crossenv` (f
 |---|---:|---|
 | Blocked: npm security placeholder | 35 | Where the name imitates a popular package, the message names it: `crossenv` → `cross-env`, `babelcli` → `@babel/cli`, `jquery.js` → `jquery` |
 | Blocked: listed as malicious | 2 | `opencv.js` and `openssl.js` are still published by the 2017 account. The [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) data lists them, and since 1.4.11 AI Guard reads it through OSV. With 1.4.6 they passed. |
+
+### Recent malicious packages
+
+We also checked the newest 300 reports in the OpenSSF Malicious Packages data, 150 from npm and 150 from PyPI, at the reported versions.
+
+| Result | npm | PyPI |
+|---|---:|---:|
+| Blocked: npm security placeholder | 84 | – |
+| Blocked: still published, listed as malicious | 23 | 84 |
+| Blocked: version removed | 40 | 5 |
+| Blocked: package removed | 3 | 60 |
+| Not blocked (warning) | 0 | 1 |
+
+The one that was not blocked is `argus-fim`; its report was withdrawn on 12 December 2026. Most of these packages had already been removed from the registry. This shows that known malware is refused, not that AI Guard finds malware nobody has reported.
 
 ## 3. Weakened tests are caught
 
@@ -63,13 +78,13 @@ To check the window against data, we measured the age of the latest release of e
 
 | Latest release younger than | Share of the top 5,000 | Packages |
 |---|---:|---:|
-| 6 hours | 1.58% | 79 |
-| **24 hours (default)** | **5.32%** | **266** |
-| 48 hours | 9.21% | 460 |
-| 72 hours | 10.49% | 524 |
-| 7 days | 14.81% | 740 |
+| 6 hours | 0.24% | 12 |
+| **24 hours (default)** | **1.02%** | **51** |
+| 48 hours | 2.80% | 140 |
+| 72 hours | 4.60% | 230 |
+| 7 days | 10.05% | 502 |
 
-On that day a one-day window affected about 5 in 100 installs of popular packages. That is a warning in `verify-deps` and a question in the hook, never a block. `--fresh-hours` changes it.
+This was measured on Christmas Day, when few packages are released. The same measurement on Friday 18 December gave 5.32% for the one-day window, so expect it to affect between 1 and 5 in 100 popular packages. That is a warning in `verify-deps` and a question in the hook, never a block. `--fresh-hours` changes it.
 
 When a project configures a release cooldown (npm `min-release-age`, pnpm `minimumReleaseAge`, Yarn `npmMinimalAgeGate`, Bun `minimumReleaseAge`), the check steps aside. A cooldown is the better fix, because it covers every install, including the ones AI Guard never sees.
 
@@ -79,15 +94,15 @@ The npm document that lists a package's publish times is large for popular packa
 
 ## 6. Same results in ESLint and Oxlint
 
-AI Guard's 33 lint rules also run as an Oxlint JS plugin. CI lints a fixture set with both linters, every rule at error, and fails on any difference in file, rule or line, or if any rule is never triggered. With Oxlint 1.93.0 and 1.4.11: 54 findings in each, identical, with 33 of 33 rules exercised.
+AI Guard's 33 lint rules also run as an Oxlint JS plugin. CI lints a fixture set with both linters, every rule at error, and fails on any difference in file, rule or line, or if any rule is never triggered. With Oxlint 1.93.0 and 1.4.13: 59 findings in each, identical, with 33 of 33 rules exercised.
 
 ## 7. What this does not show
 
-- These are one day's numbers (18 December 2026). Fresh-release counts depend on what was released that day.
-- Lint-rule precision on application code is low in 1.4.11: 33 of 114 reviewed findings were right. See [Benchmarks](./benchmarks.md) for each rule and what is fixed.
+- These are one day's numbers (25 December 2026). Fresh-release counts depend on what was released that day.
+- Fewer than half of the reviewed lint findings on application code were right: 72 of 160 in 1.4.13. See [Benchmarks](./benchmarks.md) for each rule.
 - Blocking only on facts means some malicious packages pass with a warning or nothing at all. A new malicious name with no install script and no look-alike to a popular package is reported as new, not blocked. For example, `expresss` (registered in 2016, about 755 downloads a week) installs with a look-alike warning.
 - Hooks in real agents: in the Codex CLI, the finish gate caught a placeholder function the agent wrote, the guard stopped `git commit --no-verify`, and an install of a release from the last day was refused (tested with 1.4.6). Cursor was not tested in the editor; its hooks follow Cursor's documented format.
-- Not finished for 1.4.11: a sample of recent OpenSSF malicious-package reports, the scan of public workflows that run AI agents, and integrity on 100 commits of real history. The scripts are in [benchmarks/](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks) and the results will be added when they are run.
+- Not finished: the scan of public workflows that run AI agents, and the review of integrity findings on 1,200 commits of real history (the raw findings are committed, not yet judged). The scripts are in [benchmarks/](https://github.com/ai-guard-dev/eslint-plugin-ai-guard/tree/main/benchmarks) and the results will be added when they are run.
 
 ## 8. Reproduce it
 

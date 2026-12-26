@@ -24,6 +24,15 @@ npm install --save-dev eslint-plugin-ai-guard
 npx ai-guard init-hooks --agent claude
 ```
 
+## As a Claude Code plugin
+
+The plugin adds the MCP tools and the `/ai-guard:verify-changes` skill, and works in projects without AI Guard installed. Use the plugin or the project hooks above, not both.
+
+```bash
+claude plugin marketplace add ai-guard-dev/eslint-plugin-ai-guard
+claude plugin install ai-guard@ai-guard-plugins
+```
+
 ## How feedback reaches Claude
 
 Claude Code only shows a hook's output to Claude when the hook uses the documented protocol. Plain text written to stdout by a hook that exits 0 goes to the debug log, and Claude never sees it. **AI Guard 1.4.2 and earlier printed findings this way, so they did not reach Claude.** Since 1.4.3 the hook always exits 0 and prints one JSON object:

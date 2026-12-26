@@ -1,6 +1,6 @@
 # Rules Reference
 
-All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
+All 33 rules provided by `eslint-plugin-ai-guard`, organized by category.
 
 ---
 
@@ -61,7 +61,7 @@ All 27 rules provided by `eslint-plugin-ai-guard`, organized by category.
 
 ## Preset Comparison
 
-| Preset | Use Case | All 27 Rules? |
+| Preset | Use Case | All 33 Rules? |
 |---|---|---|
 | `recommended` | Start here — low noise, high-value rules enabled | No — off/warn for noisy rules |
 | `strict` | Maximum enforcement — mature codebase | Yes — all at `error` |
