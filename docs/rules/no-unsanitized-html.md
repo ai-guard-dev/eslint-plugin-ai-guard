@@ -19,7 +19,7 @@ It reports one of four messages:
 |---|---|
 | **Untrusted source** | The value comes from the page URL (`location.*`, `URLSearchParams.get`), request input (`req.query/body/params`), `postMessage` data, browser storage, `prompt()`, or **an LLM response** (`choices[0].message.content`, `content[0].text`, Vercel AI SDK `generateText`) |
 | **Markdown output** | The value comes from `marked()`, `marked.parse()`, `md.render()`, `converter.makeHtml()`, and similar renderers |
-| **JSON in HTML** | The value is `JSON.stringify()` output, e.g. JSON-LD in a `<script>` tag. `JSON.stringify` does not escape `<`, so `</script>` in the data closes the tag. Fix: `JSON.stringify(data).replace(/</g, '\\u003c')`, as the Next.js docs recommend. Not reported when the data is written entirely as literals in the file: object and array literals, local `const`s holding them (not mutated later), template strings and `+` of such values, and `process.env.X`. Props, imports, function results and fetched content are still reported |
+| **JSON in HTML** | The value is `JSON.stringify()` output, e.g. JSON-LD in a `<script>` tag. `JSON.stringify` does not escape `<`, so `</script>` in the data closes the tag. Fix: `JSON.stringify(data).replace(/</g, '\\u003c')`, as the Next.js docs recommend. Not reported when the data is written entirely as literals in the file: object and array literals, local `const`s holding them (not mutated later), template strings and `+` of such values, `process.env.X`, imported UPPER_CASE constants (`SITE_URL`), and `.map()` over an array of literals. Props, other imports, function results and fetched content are still reported |
 | **Unsanitized** | Any other dynamic value the rule cannot prove safe |
 
 ## Why it matters
@@ -63,6 +63,7 @@ card.innerHTML = DOMPurify.sanitize(`<h2>${user.name}</h2>`);
 | Escaping renderers | `renderToString(<Message />)`, `renderToStaticMarkup()`, `katex.renderToString()` |
 | Copying parsed DOM | `target.innerHTML = source.innerHTML` |
 | Local helpers that return static markup | `function spinner() { return '<div class="spinner"></div>' }` |
+| CSS in a `<style>` element, unless it has a known untrusted source (the page URL, request input, an LLM response…) | `<style dangerouslySetInnerHTML={{ __html: themeCss }} />`. CSS that users can edit needs its own check: `</style>` in it ends the element |
 | Test files | DOM fixtures are built from strings |
 
 Values the rule cannot follow (function parameters, props, API results) are reported. That is intentional: those are where XSS comes from.

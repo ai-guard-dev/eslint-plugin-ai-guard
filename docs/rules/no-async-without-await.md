@@ -12,9 +12,12 @@ It does not flag functions whose caller needs a promise, where `async` is the si
 
 - functions passed to a call, such as mocks and stubs: `vi.fn(async () => 1)`, `mock.mockImplementation(async () => rows)`;
 - property values of an object literal that implement a Promise-returning interface: `{ findFirst: async () => null }`;
+- functions assigned to a property, a typed variable or a typed class field: `env.lookupKey = async () => null`, `const handler: Middleware = async (ctx) => {…}`;
+- class methods that declare `Promise<…>`, or that belong to a class with `implements`;
+- exported functions that declare `Promise<…>`, because callers in other files rely on it;
 - functions that `throw`, where `async` turns the throw into a rejection: `async () => { throw new Error('unavailable') }`.
 
-Standalone functions, exported functions and class methods that never await are still reported.
+Test files are skipped. Other functions that never await are still reported, including unexported ones that declare `Promise<…>`: all their callers are in the same file, so `async` can simply be removed.
 
 ## Why it matters
 

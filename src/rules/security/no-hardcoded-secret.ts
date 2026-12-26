@@ -125,7 +125,6 @@ export const noHardcodedSecret = createRule({
      */
     function check(name: string, valueNode: TSESTree.Node | null | undefined, quoted = false): void {
       if (!valueNode) return;
-      if (!SECRET_NAME_PATTERN.test(name) && !isTokenName(name)) return;
       // Only flag string literals and template literals with no expressions
       const value = getStringValue(valueNode as TSESTree.Expression);
       if (value === null) return;
@@ -201,7 +200,9 @@ export const noHardcodedSecret = createRule({
 export function isHardcodedSecret(name: string, literal: string, opts: { quoted?: boolean; inTestFile?: boolean } = {}): boolean {
   // `authToken = 'Bearer eyJ…'`: judge the credential, not the scheme before it
   const value = literal.replace(/^(?:Bearer|Basic|Token)\s+(?=\S+$)/i, '');
-  if (!SECRET_NAME_PATTERN.test(name) && !(isTokenName(name) && looksIssued(value, opts.inTestFile === true))) return false;
+  // `stripeKey = 'sk_live_…'`: a complete provider key is a credential whatever the name is
+  const issuedKey = !opts.inTestFile && isCompleteProviderKey(value);
+  if (!issuedKey && !SECRET_NAME_PATTERN.test(name) && !(isTokenName(name) && looksIssued(value, opts.inTestFile === true))) return false;
   // Names that refer to hashes/digests/encrypted values, or describe a secret (its label, route, header, env var name…)
   if (NON_SECRET_NAME_SUFFIXES.test(name)) return false;
   if (describesSecret(name)) return false;
@@ -210,7 +211,10 @@ export function isHardcodedSecret(name: string, literal: string, opts: { quoted?
   if (value.length < 8) return false;
   // `apiKey = 'OPENAI_API_KEY'` names the environment variable
   if (isEnvVarName(value)) return false;
-  if (opts.quoted && (/[\s/]/.test(name) || !looksLikeCredential(value))) return false;
+  // A password hash is not the password; 'WebSocketパスワード' is a translated label
+  if (/^\$(?:2[abxy]|argon2\w*|scrypt)\$/.test(value)) return false;
+  if (/[^\x00-\x7F]/.test(value) && !/\d/.test(value)) return false;
+  if (opts.quoted && !issuedKey && (/[\s/]/.test(name) || !looksLikeCredential(value))) return false;
   // 'Password is required' — a message, not a credential
   if (isProse(value)) return false;
   // AUTH_TOKEN: 'auth_token', ForgotPassword: 'forgot-password' — a storage key or route
@@ -222,7 +226,8 @@ export function isHardcodedSecret(name: string, literal: string, opts: { quoted?
   // 'passwordpassword', 'abcabcabcabc': too repetitive to be a real credential
   if (!KNOWN_KEY_PREFIX.test(value) && isLowEntropyValue(value)) return false;
   // Test fixtures ('password123', 'correct-horse-battery'); generated-looking keys are still reported
-  if (opts.inTestFile && !KNOWN_KEY_PREFIX.test(value) && !looksGenerated(value)) return false;
+  // ('sk-ant-x' and 'eyJhbGciOi...' are not whole keys).
+  if (opts.inTestFile && !(KNOWN_KEY_PREFIX.test(value) && value.length >= 12 && !value.endsWith('...')) && !looksGenerated(value)) return false;
   return true;
 }
 
@@ -240,6 +245,18 @@ function looksLikeCredential(value: string): boolean {
 
 /** Provider key formats: OpenAI/Stripe `sk-`/`sk_`, AWS `AKIA`, GitHub `ghp_`, Slack `xoxb-`, Google `AIza`, JWTs. */
 const KNOWN_KEY_PREFIX = /^(?:sk|pk|rk)[-_]|^AKIA[0-9A-Z]|^gh[pousr]_|^github_pat_|^xox[abposr]-|^AIza|^eyJ[\w-]+\./;
+
+/**
+ * Whole keys in formats only their issuer produces: Stripe, OpenAI, Anthropic,
+ * AWS, GitHub, GitLab, Slack, npm. Google `AIza…` keys are left out: browser
+ * keys (Maps, Firebase) are public by design.
+ */
+const COMPLETE_PROVIDER_KEY =
+  /^(?:[sr]k_(?:live|test)_[0-9A-Za-z]{10,}|sk-(?:ant|proj|svcacct|or-v1)-[\w-]{20,}|sk-[0-9A-Za-z]{32,}|AKIA[0-9A-Z]{16}|gh[pousr]_[0-9A-Za-z]{36,}|github_pat_\w{50,}|glpat-[\w-]{20,}|xox[abpr]-\d+-[\w-]{10,}|npm_[0-9A-Za-z]{36})$/;
+
+function isCompleteProviderKey(value: string): boolean {
+  return COMPLETE_PROVIDER_KEY.test(value) && !/example|your|x{4,}/i.test(value) && !isLowVarietyValue(value);
+}
 
 /** Blockchain addresses (`TOKEN = '0xA0b8…'`) and Mapbox public tokens are meant to be public. */
 const PUBLIC_VALUE = /^0x[0-9a-f]{40}$|^pk\.eyJ/i;

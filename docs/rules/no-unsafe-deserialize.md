@@ -8,6 +8,16 @@
 
 Flags calls to `JSON.parse()` where the argument appears to come from an untrusted external source — `req.body`, `req.query`, `req.params`, `event.body`, socket message data, or similar — without a visible schema validation step before or after the parse.
 
+Not reported, because the value visibly does not come from outside the program:
+
+- file contents: the callback of `fs.readFile`, or a variable read with `readFile`/`readFileSync`;
+- values the program stored itself: `redis.get(…)`, `cache.get(…)`;
+- a variable assigned from another call that mentions no request, response, message, URL or browser storage;
+- a body whose signature is checked first in the same function: `await verifySignature(body, …)`;
+- test files.
+
+A value whose origin the file does not show, such as a function parameter named `payload`, is still reported.
+
 ## Why it matters
 
 `JSON.parse()` itself doesn't execute code, but accepting unvalidated JSON from an external source and using it directly creates implicit trust in attacker-controlled data. The parsed object can have unexpected shapes, missing required fields, or injected properties (`__proto__`, `constructor`) that can break your application logic or enable prototype pollution.

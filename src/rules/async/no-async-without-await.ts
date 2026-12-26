@@ -1,6 +1,7 @@
 import { ESLintUtils, AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree, TSESLint } from '@typescript-eslint/utils';
 import path from 'path';
+import { isTestFile } from '../../utils/file-context';
 
 const createRule = ESLintUtils.RuleCreator(
   (name) => `https://github.com/ai-guard-dev/eslint-plugin-ai-guard/blob/main/docs/rules/${name}.md`
@@ -234,7 +235,31 @@ function mustReturnPromise(
   ) {
     return true;
   }
-  return parent.type === AST_NODE_TYPES.Property && parent.value === node && parent.parent?.type === AST_NODE_TYPES.ObjectExpression;
+  if (parent.type === AST_NODE_TYPES.Property && parent.value === node) return parent.parent?.type === AST_NODE_TYPES.ObjectExpression;
+  // env.lookupKey = async () => null: the property's type asks for a promise.
+  if (parent.type === AST_NODE_TYPES.AssignmentExpression) return parent.right === node && parent.left.type === AST_NODE_TYPES.MemberExpression;
+  // const handler: Middleware = async (ctx) => { … }
+  if (parent.type === AST_NODE_TYPES.VariableDeclarator && parent.id.typeAnnotation) return true;
+  if (parent.type === AST_NODE_TYPES.PropertyDefinition && parent.typeAnnotation) return true;
+  // A method that implements an interface or overrides a base class, or that declares Promise<…>.
+  if (parent.type === AST_NODE_TYPES.MethodDefinition || parent.type === AST_NODE_TYPES.PropertyDefinition) {
+    // espree, ESLint's default parser, leaves out TypeScript-only fields
+    const owner = parent.parent.parent as { implements?: unknown[] };
+    return (owner.implements?.length ?? 0) > 0 || declaresPromise(node);
+  }
+  // An exported function that declares Promise<…>: callers in other files rely on it.
+  return declaresPromise(node) && isExported(node);
+}
+
+function declaresPromise(node: TSESTree.FunctionLike): boolean {
+  const type = node.returnType?.typeAnnotation;
+  return type?.type === AST_NODE_TYPES.TSTypeReference && type.typeName.type === AST_NODE_TYPES.Identifier && type.typeName.name === 'Promise';
+}
+
+function isExported(node: TSESTree.Node): boolean {
+  const declaration = node.parent?.type === AST_NODE_TYPES.VariableDeclarator ? node.parent.parent : node;
+  const parent = declaration?.parent;
+  return parent?.type === AST_NODE_TYPES.ExportNamedDeclaration || parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration;
 }
 
 /** A `throw` in this function's own body: `async` turns it into a rejection. */
@@ -360,6 +385,8 @@ export const noAsyncWithoutAwait = createRule<[RuleOptions], 'asyncWithoutAwait'
 
     // Check if we're in a framework file (suppress entirely)
     const filename = context.filename ?? context.getFilename?.() ?? '';
+    // Test code is mocks and stand-ins that must match a promise-returning interface
+    if (isTestFile(filename)) return {};
     const fileExt = path.extname(filename).toLowerCase();
 
     const isFrameworkFile = FRAMEWORK_FILE_PATTERNS.some((pattern) => pattern.test(filename));

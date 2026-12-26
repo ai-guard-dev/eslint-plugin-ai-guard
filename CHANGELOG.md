@@ -16,6 +16,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `no-hardcoded-secret` reports complete Stripe, OpenAI, Anthropic, AWS, GitHub, GitLab, Slack and npm keys under any name (`stripe = 'sk_live_…'`, `key = 'ghp_…'`). The Python checks do the same. It no longer reports password hashes, translated labels, or fake keys under 12 characters in tests.
+- `no-unsafe-deserialize` follows generic names such as `data` and `body` to their origin. File contents, the program's own cache or Redis values, and bodies whose signature is checked first are not reported. Test files are skipped.
+- `no-async-without-await` no longer reports functions that must return a promise: typed variables and class fields, functions assigned to a property, class methods and exported functions that declare `Promise<…>`, and classes with `implements`. Test files are skipped.
+- `no-unsanitized-html` recognises JSON-LD built from literals through `.map()` or imported constants, and reports CSS in a `<style>` element only when its source is known to be untrusted.
 - `no-empty-catch` no longer accepts a directive whose reason is only filler, such as `// eslint-disable-next-line -- ok`. Thanks to @milesrowan.
 
 ## [1.4.13] — 2026-12-24

@@ -115,6 +115,8 @@ function isLlmCall(node: TSESTree.Node): boolean {
 
 class HtmlEvaluator {
   private readonly visiting = new Set<TSESTree.Node>();
+  /** Callback parameters of `.map()` over data that is literal itself. */
+  private readonly literalParams = new Set<TSESLint.Scope.Variable>();
 
   constructor(private readonly sourceCode: Readonly<TSESLint.SourceCode>) {}
 
@@ -130,11 +132,14 @@ class HtmlEvaluator {
   }
 
   private all(nodes: Array<TSESTree.Node | null>, depth: number): Verdict {
+    let first: Verdict = SAFE;
     for (const n of nodes) {
       const verdict = this.evaluate(n, depth);
-      if (!verdict.safe) return verdict;
+      if (verdict.safe) continue;
+      if (verdict.source) return verdict; // a known untrusted origin says more than "dynamic"
+      if (first.safe) first = verdict;
     }
-    return SAFE;
+    return first;
   }
 
   private evaluateNode(node: TSESTree.Node, depth: number): Verdict {
@@ -299,11 +304,18 @@ class HtmlEvaluator {
             this.isLiteralData(p.value, depth + 1),
         );
       case AST_NODE_TYPES.MemberExpression:
-        return /^process\.env\.\w+$/.test(memberChain(node) ?? '');
+        if (/^process\.env\.\w+$/.test(memberChain(node) ?? '')) return true;
+        // faq.question, SITE.url: a field of literal data
+        return !node.computed && this.isLiteralData(node.object, depth + 1);
+      case AST_NODE_TYPES.CallExpression:
+        return this.isLiteralMap(node, depth);
       case AST_NODE_TYPES.Identifier: {
         if (node.name === 'undefined') return true;
         const variable = ASTUtils.findVariable(this.sourceCode.getScope(node), node);
+        if (variable && this.literalParams.has(variable)) return true;
         const def = variable?.defs[0];
+        // import { SITE_URL } from './constants'
+        if (def?.type === 'ImportBinding' && /^[A-Z][A-Z0-9_]+$/.test(node.name)) return true;
         if (!variable || variable.defs.length !== 1 || def?.type !== 'Variable') return false;
         const declarator = def.node as TSESTree.VariableDeclarator;
         if ((declarator.parent as TSESTree.VariableDeclaration).kind !== 'const') return false;
@@ -312,6 +324,9 @@ class HtmlEvaluator {
         // schema.name = input; schema.items.push(x) — mutated after declaration
         const mutated = variable.references.some((ref) => {
           const parent = ref.identifier.parent;
+          if (parent?.type === AST_NODE_TYPES.MemberExpression && parent.object === ref.identifier && parent.parent?.type === AST_NODE_TYPES.CallExpression &&
+            parent.property.type === AST_NODE_TYPES.Identifier && /^(?:push|unshift|splice|fill)$/.test(parent.property.name)) return true;
+          if (parent?.type === AST_NODE_TYPES.CallExpression && memberChain(parent.callee) === 'Object.assign' && parent.arguments[0] === ref.identifier) return true;
           return parent?.type === AST_NODE_TYPES.MemberExpression && parent.object === ref.identifier &&
             (parent.parent?.type === AST_NODE_TYPES.AssignmentExpression && parent.parent.left === parent ||
               parent.parent?.type === AST_NODE_TYPES.MemberExpression);
@@ -326,6 +341,27 @@ class HtmlEvaluator {
       }
       default:
         return false;
+    }
+  }
+
+  /** `faqs.map((faq) => ({ name: faq.q }))` over an array of literals. */
+  private isLiteralMap(node: TSESTree.CallExpression, depth: number): boolean {
+    if (node.callee.type !== AST_NODE_TYPES.MemberExpression || calleeName(node.callee) !== 'map') return false;
+    const fn = node.arguments[0];
+    if (fn?.type !== AST_NODE_TYPES.ArrowFunctionExpression && fn?.type !== AST_NODE_TYPES.FunctionExpression) return false;
+    if (!this.isLiteralData(node.callee.object, depth + 1)) return false;
+    let result: TSESTree.Node | null = fn.body;
+    if (result.type === AST_NODE_TYPES.BlockStatement) {
+      const only: TSESTree.Statement | undefined = result.body[0];
+      result = result.body.length === 1 && only?.type === AST_NODE_TYPES.ReturnStatement ? only.argument : null;
+    }
+    if (!result) return false;
+    const params = this.sourceCode.getDeclaredVariables?.(fn) ?? [];
+    for (const p of params) this.literalParams.add(p);
+    try {
+      return this.isLiteralData(result, depth + 1);
+    } finally {
+      for (const p of params) this.literalParams.delete(p);
     }
   }
 
@@ -491,6 +527,15 @@ function getHtmlProperty(object: TSESTree.ObjectExpression): TSESTree.Node | nul
   return null;
 }
 
+function isStyleAttribute(node: TSESTree.Node): boolean {
+  return (
+    node.type === AST_NODE_TYPES.JSXAttribute &&
+    node.parent.type === AST_NODE_TYPES.JSXOpeningElement &&
+    node.parent.name.type === AST_NODE_TYPES.JSXIdentifier &&
+    node.parent.name.name === 'style'
+  );
+}
+
 type MessageIds = 'unsanitizedHtml' | 'untrustedHtml' | 'markdownHtml' | 'jsonHtml';
 
 export const noUnsanitizedHtml = createRule<[], MessageIds>({
@@ -521,6 +566,9 @@ export const noUnsanitizedHtml = createRule<[], MessageIds>({
     function check(sink: string, value: TSESTree.Node, reportNode: TSESTree.Node): void {
       const verdict = evaluator.evaluate(value);
       if (verdict.safe) return;
+      // <style> holds the app's own theme CSS (shadcn/ui charts, theme variables):
+      // report it only when the value has a known untrusted origin.
+      if (!verdict.source && isStyleAttribute(reportNode)) return;
       if (verdict.json) {
         context.report({ node: reportNode, messageId: 'jsonHtml', data: { sink } });
       } else if (verdict.markdown) {

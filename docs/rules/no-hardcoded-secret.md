@@ -10,6 +10,8 @@ Detects string literals assigned to variables with names that suggest they conta
 
 Names ending in `token` or `credential` (`token`, `githubToken`, `refresh_token`, `SLACK_TOKEN`) are reported too, but only when the value looks issued by a service: a provider key format (`ghp_`, `sk-`, `xoxb-`, a JWT and others), or 20 or more random-looking characters with an unbroken run of 16 letters and digits. The word alone is ambiguous: page, sync, CSRF, cancellation and design tokens, blockchain addresses and public tokens are not reported. In test files only provider formats count for these names, and JWT fixtures do not.
 
+A complete key in a format only its issuer produces is reported **whatever the name is**: `stripe = 'sk_live_…'`, `key = 'ghp_…'`. This covers Stripe, OpenAI, Anthropic, AWS, GitHub, GitLab, Slack and npm keys. Google `AIza…` keys need a matching name, because browser keys (Maps, Firebase) are public by design. Test files, documentation examples (`AKIAIOSFODNN7EXAMPLE`) and `xxxx` placeholders are not reported this way.
+
 A `Bearer`, `Basic` or `Token` prefix in the value is ignored, so `'Bearer eyJ…'` is judged by the credential after it.
 
 The literal is checked however it is bound: `const`/`let` declarations, assignments (`apiKey = '…'`, `cfg.apiKey = '…'`, `headers['x-api-key'] = '…'`), object properties (including quoted keys such as `'client_secret'`), class fields (`private apiKey = '…'`) and default values (`function connect(password = '…')`). For quoted keys the value must also look like a credential (no spaces, and a digit or 20+ characters), because string keys are often rule IDs or labels.
@@ -20,7 +22,8 @@ Values that are not credentials are skipped too:
 
 - Messages: two or more words (`errors.password = 'Password is required'`).
 - Storage keys and route names that spell the key, with no digits (`AUTH_TOKEN: 'auth_token'`, `'@app/auth_token'`, `ForgotPassword: 'forgot-password'`). A plain word such as `password = 'adminpassword'` is still reported.
-- Short fixtures in test files (`*.test.*`, `*.spec.*`, `tests/`, `__tests__/`): values under 20 characters, unless they have a provider key format (`sk-`, `sk_`, `AKIA`, `ghp_`, `xoxb-`, `AIza`, a JWT). Seed scripts are not test files: a seeded admin password is reported.
+- Password hashes (`$2a$…`, `$argon2id$…`), and translated labels: text with non-Latin or accented letters and no digit (`wsPassword: 'WebSocketパスワード'`).
+- Short fixtures in test files (`*.test.*`, `*.spec.*`, `tests/`, `__tests__/`): values under 20 characters, unless they have a provider key format (`sk-`, `sk_`, `AKIA`, `ghp_`, `xoxb-`, `AIza`, a JWT) and are at least 12 characters long. Seed scripts are not test files: a seeded admin password is reported.
 
 ## Why it matters
 
