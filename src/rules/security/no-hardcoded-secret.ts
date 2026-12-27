@@ -110,6 +110,8 @@ export const noHardcodedSecret = createRule({
     messages: {
       hardcodedSecret:
         'Possible hardcoded secret in variable `{{name}}`. AI tools frequently generate placeholder credentials that get committed to version control. Use environment variables (e.g., `process.env.{{envName}}`) instead.',
+      hardcodedKeyArgument:
+        'Hardcoded {{provider}} key passed to `{{callee}}`. Anyone who can read the code can use it. Read it from an environment variable (e.g., `process.env.{{envName}}`) and revoke this key if it was ever committed.',
       useEnv: 'Read it from `process.env.{{envName}}` (then set {{envName}} in your .env file or secrets manager).',
     },
   },
@@ -148,7 +150,34 @@ export const noHardcodedSecret = createRule({
       });
     }
 
+    /** new Stripe('sk_live_…'), octokit.auth('ghp_…'): no name to go by, so only complete provider keys count. */
+    function checkArguments(node: TSESTree.CallExpression | TSESTree.NewExpression): void {
+      if (inTestFile) return;
+      for (const arg of node.arguments) {
+        if (arg.type === AST_NODE_TYPES.SpreadElement) continue;
+        const value = getStringValue(arg);
+        const key = value === null ? null : providerKey(value);
+        if (!key) continue;
+        const callee = context.sourceCode.getText(node.callee).replace(/\s+/g, '');
+        context.report({
+          node: arg,
+          messageId: 'hardcodedKeyArgument',
+          data: { provider: key.provider, envName: key.envName, callee: callee.length > 40 ? 'this call' : callee },
+          suggest: [
+            {
+              messageId: 'useEnv',
+              data: { envName: key.envName },
+              fix: (fixer) => fixer.replaceText(arg, getProcessEnvAccessText(key.envName)),
+            },
+          ],
+        });
+      }
+    }
+
     return {
+      CallExpression: checkArguments,
+      NewExpression: checkArguments,
+
       // const SECRET = 'literal_value'
       VariableDeclarator(node) {
         if (node.id.type !== AST_NODE_TYPES.Identifier) return;
@@ -256,6 +285,27 @@ const COMPLETE_PROVIDER_KEY =
 
 function isCompleteProviderKey(value: string): boolean {
   return COMPLETE_PROVIDER_KEY.test(value) && !/example|your|x{4,}/i.test(value) && !isLowVarietyValue(value);
+}
+
+/** Who issued a key, by its prefix, and the variable name their docs use for it. */
+const PROVIDERS: Array<[prefix: RegExp, provider: string, envName: string]> = [
+  [/^[sr]k_/, 'Stripe', 'STRIPE_SECRET_KEY'],
+  [/^sk-ant-/, 'Anthropic', 'ANTHROPIC_API_KEY'],
+  [/^sk-or-/, 'OpenRouter', 'OPENROUTER_API_KEY'],
+  [/^sk-(?:proj|svcacct)-/, 'OpenAI', 'OPENAI_API_KEY'],
+  [/^AKIA/, 'AWS access', 'AWS_ACCESS_KEY_ID'],
+  [/^gh|^github_/, 'GitHub', 'GITHUB_TOKEN'],
+  [/^glpat-/, 'GitLab', 'GITLAB_TOKEN'],
+  [/^xox/, 'Slack', 'SLACK_TOKEN'],
+  [/^npm_/, 'npm', 'NPM_TOKEN'],
+];
+
+/** The provider of a complete key, or null when `literal` is not one. Shared with the Python checks. */
+export function providerKey(literal: string): { provider: string; envName: string } | null {
+  const value = literal.replace(/^(?:Bearer|Basic|Token)\s+(?=\S+$)/i, '');
+  if (!isCompleteProviderKey(value)) return null;
+  const known = PROVIDERS.find(([prefix]) => prefix.test(value));
+  return known ? { provider: known[1], envName: known[2] } : { provider: 'API', envName: 'API_KEY' };
 }
 
 /** Blockchain addresses (`TOKEN = '0xA0b8…'`) and Mapbox public tokens are meant to be public. */

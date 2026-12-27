@@ -44,7 +44,7 @@ import { runEslint, ISSUE_REMEDIATION, ISSUE_CONFIDENCE, type RunResult } from '
 import { loadIntegrityAcceptances, resolveBaselinePath } from '../utils/baseline.js';
 import { analyzeWithBase } from '../utils/integrity/engine.js';
 import { IntegrityGitError, baseFromCommit, headCommit, repoRootOf, resolveBase, snapshotWorkingTree, type ResolvedBase } from '../utils/integrity/git.js';
-import { blankQuotes, detectHookBypass, describeWeakener } from '../utils/integrity/commands.js';
+import { blankQuotes, detectHookBypass, describeWeakener, fromPowerShell } from '../utils/integrity/commands.js';
 import { formatFindingsForAgent } from '../utils/integrity/report.js';
 import { verifyChange, type VerifyFinding, type VerifyReport } from '../utils/verify.js';
 import { guardInstallCommand, type InstallGuardOptions } from '../utils/deps/install-guard.js';
@@ -629,7 +629,7 @@ function bypassGuard(command: string, mode: BashGuardMode): { decision: 'ask' | 
 async function onPreToolUseCommand(input: HookInput, cwd: string, opts: HookOptions): Promise<HookOutput | null> {
   const command = input.tool_input?.command;
   if (typeof command !== 'string') return null;
-  const guard = input.tool_name === 'Bash' ? bypassGuard(command, opts.bashGuard) : null;
+  const guard = bypassGuard(input.tool_name === 'PowerShell' ? fromPowerShell(command) : command, opts.bashGuard);
   let install: Awaited<ReturnType<typeof guardInstallCommand>> = null;
   if (installCheckEnabled(opts.checkInstalls)) {
     try {

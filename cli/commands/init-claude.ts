@@ -53,7 +53,7 @@ const AI_GUARD_HOOK_MATCHER = 'Edit|MultiEdit|Write';
 /** Matcher written by AI Guard ≤ 1.4.1; still recognized when merging. */
 const LEGACY_HOOK_MATCHER = 'Edit|Write';
 const BASH_MATCHER = 'Bash';
-/** New install-check hooks also cover Claude Code's PowerShell tool. */
+/** Claude Code runs commands through its PowerShell tool too, mostly on Windows. */
 const COMMAND_MATCHER = 'Bash|PowerShell';
 const CHECK_INSTALLS_FLAG = '--check-installs';
 const SETTINGS_DIR = '.claude';
@@ -151,7 +151,7 @@ function addHook(
  * Merge the AI Guard hooks into existing settings:
  *  - PostToolUse (Edit|MultiEdit|Write): lint + per-file integrity feedback
  *  - SessionStart + Stop: integrity base snapshot and final check
- *  - PreToolUse (Bash): confirm commands that skip Git hooks
+ *  - PreToolUse (Bash|PowerShell): confirm commands that skip Git hooks
  * Returns { settings, changed, added } where `added` lists the events added.
  */
 export function mergeAiGuardHook(
@@ -172,9 +172,12 @@ export function mergeAiGuardHook(
   }
   if (options.bashGuard !== false || options.checkInstalls === true) {
     const flags = `${options.bashGuard === false ? ' --bash-guard off' : ''}${options.checkInstalls ? ` ${CHECK_INSTALLS_FLAG}` : ''}`;
-    const matcher = options.checkInstalls ? COMMAND_MATCHER : BASH_MATCHER;
-    if (addHook(hooks, 'PreToolUse', matcher, [BASH_MATCHER, COMMAND_MATCHER], AI_GUARD_HOOK_COMMAND + flags)) added.push('PreToolUse');
-    else if (options.checkInstalls && enableInstallCheck(hooks)) added.push('PreToolUse');
+    if (addHook(hooks, 'PreToolUse', COMMAND_MATCHER, [], AI_GUARD_HOOK_COMMAND + flags)) added.push('PreToolUse');
+    else {
+      const covered = coverPowerShell(hooks);
+      const enabled = options.checkInstalls === true && enableInstallCheck(hooks);
+      if (covered || enabled) added.push('PreToolUse');
+    }
   }
   return { settings: result, changed: added.length > 0, added };
 }
@@ -196,6 +199,24 @@ export function removeAiGuardHooks(settings: ClaudeSettings): { settings: Claude
   }
   if (removed.length > 0 && Object.keys(result.hooks ?? {}).length === 0) delete result.hooks;
   return { settings: result, removed };
+}
+
+/**
+ * Setups written up to 1.4.14 watch only the Bash tool. Other hooks in the same
+ * group keep their matcher; a matcher the user chose themselves is left alone.
+ */
+function coverPowerShell(hooks: NonNullable<ClaudeSettings['hooks']>): boolean {
+  const groups = (hooks.PreToolUse ?? []) as ClaudeHookMatcher[];
+  const group = groups.find((g) => g.matcher === BASH_MATCHER && matcherHasAiGuard(g));
+  if (!group) return false;
+  const others = group.hooks.filter((h) => !isAiGuardHook(h));
+  if (others.length === 0) {
+    group.matcher = COMMAND_MATCHER;
+  } else {
+    groups.push({ matcher: COMMAND_MATCHER, hooks: group.hooks.filter(isAiGuardHook) });
+    group.hooks = others;
+  }
+  return true;
 }
 
 /** Turn on the install check in an AI Guard PreToolUse hook that is already configured. */

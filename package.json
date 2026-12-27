@@ -1,7 +1,7 @@
 {
   "name": "eslint-plugin-ai-guard",
-  "version": "1.4.14",
-  "description": "GitHub-native guardrails for AI-generated code. ESLint plugin and GitHub Action for detecting async reliability issues, floating promises, empty catch blocks, hardcoded secrets, SQL injection, and more. SARIF-based GitHub Code Scanning integration with PR annotations and persistent security alerts.",
+  "version": "1.4.15",
+  "description": "Guardrails for AI coding agents: ESLint plugin, CLI and hooks for Claude Code, Cursor and Codex. Catches risky JavaScript and TypeScript, hardcoded secrets, skipped or weakened tests, and fake npm or PyPI packages before you merge.",
   "keywords": [
     "eslint",
     "eslint-plugin",

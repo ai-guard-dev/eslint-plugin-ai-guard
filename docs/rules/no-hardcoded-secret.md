@@ -12,6 +12,8 @@ Names ending in `token` or `credential` (`token`, `githubToken`, `refresh_token`
 
 A complete key in a format only its issuer produces is reported **whatever the name is**: `stripe = 'sk_live_…'`, `key = 'ghp_…'`. This covers Stripe, OpenAI, Anthropic, AWS, GitHub, GitLab, Slack and npm keys. Google `AIza…` keys need a matching name, because browser keys (Maps, Firebase) are public by design. Test files, documentation examples (`AKIAIOSFODNN7EXAMPLE`) and `xxxx` placeholders are not reported this way.
 
+The same complete keys are reported when they are passed straight into a call: `new Stripe('sk_live_…')`, `octokit.auth('ghp_…')`. The suggestion reads the variable name the provider uses, such as `process.env.STRIPE_SECRET_KEY`.
+
 A `Bearer`, `Basic` or `Token` prefix in the value is ignored, so `'Bearer eyJ…'` is judged by the credential after it.
 
 The literal is checked however it is bound: `const`/`let` declarations, assignments (`apiKey = '…'`, `cfg.apiKey = '…'`, `headers['x-api-key'] = '…'`), object properties (including quoted keys such as `'client_secret'`), class fields (`private apiKey = '…'`) and default values (`function connect(password = '…')`). For quoted keys the value must also look like a credential (no spaces, and a digit or 20+ characters), because string keys are often rule IDs or labels.

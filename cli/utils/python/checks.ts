@@ -13,7 +13,7 @@ import path from 'path';
 import { scanPython, type PyLogicalLine, type PySource } from '../integrity/py-source.js';
 import { isPythonTestSupportPath } from '../integrity/py-facts.js';
 import { elisionStrength, NOT_IMPLEMENTED_MESSAGE, OVERRIDE_CONTRACT, STUB_COMMENT_PATTERN } from '../../../src/utils/placeholder-text.js';
-import { isHardcodedSecret } from '../../../src/rules/security/no-hardcoded-secret.js';
+import { isHardcodedSecret, providerKey } from '../../../src/rules/security/no-hardcoded-secret.js';
 
 export type PythonCheck =
   | 'placeholder-implementation'
@@ -395,6 +395,16 @@ function checkSecrets(src: PySource, repoPath: string, out: PythonIssue[]): void
       if (masked[kw.index ?? 0] === LITERAL_CHAR) continue;
       report(line, kw[1], literalValue(kw[2]), false);
     }
+    // stripe.StripeClient("sk_live_…"): no name to go by, so only complete provider keys count
+    for (const arg of inTestFile ? [] : code.matchAll(POSITIONAL_LITERAL)) {
+      const at = (arg.index ?? 0) + arg[0].indexOf(arg[1]);
+      if (masked[arg.index ?? 0] === LITERAL_CHAR) continue;
+      const key = providerKey(literalValue(code.slice(at, at + arg[1].length)) ?? '');
+      if (key) {
+        out.push(pythonIssue('hardcoded-secret', line.line, line.endLine,
+          `Hardcoded ${key.provider} key in a call. Read it from the environment instead (os.environ["${key.envName}"]), and revoke this key if it was ever committed.`));
+      }
+    }
     // {"api_key": "value"}
     for (const entry of code.matchAll(SECRET_DICT_ENTRY)) {
       if (masked[entry.index ?? 0] === LITERAL_CHAR) continue;
@@ -406,6 +416,7 @@ function checkSecrets(src: PySource, repoPath: string, out: PythonIssue[]): void
 
 const SECRET_ASSIGN = new RegExp(String.raw`^([A-Za-z_][\w.]*)(?:\[\s*(${STRING_LITERAL})\s*\])?\s*(?::[^=]+)?=(?!=)\s*(${STRING_LITERAL})\s*$`);
 const SECRET_KEYWORD = new RegExp(String.raw`[(,]\s*([A-Za-z_]\w*)\s*(?::\s*[\w.\[\], |]+)?=(?!=)\s*(${STRING_LITERAL})\s*(?=[,)])`, 'g');
+const POSITIONAL_LITERAL = new RegExp(String.raw`[(,]\s*(${STRING_LITERAL})\s*(?=[,)])`, 'g');
 const SECRET_DICT_ENTRY = new RegExp(String.raw`[{,]\s*(${STRING_LITERAL})\s*:\s*(${STRING_LITERAL})\s*(?=[,}])`, 'g');
 
 // ─── Injection-prone calls ────────────────────────────────────────────────────

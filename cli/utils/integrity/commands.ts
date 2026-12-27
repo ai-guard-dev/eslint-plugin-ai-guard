@@ -217,7 +217,26 @@ export function describeWeakener(w: Weakener): string {
   }
 }
 
-/** Bypass of Git hooks in a command an agent is about to run (Bash guard). */
+/** Bypass of Git hooks in a command an agent is about to run (command guard). */
 export function detectHookBypass(cmd: string): Weakener[] {
-  return detectWeakeners(cmd).filter((w) => w.kind === 'no-verify' || w.kind === 'hooks-disabled');
+  const text = blankQuotes(cmd);
+  const out: Weakener[] = [];
+  for (const p of PATTERNS) {
+    if (p.kind !== 'no-verify' && p.kind !== 'hooks-disabled') continue;
+    const m = p.re.exec(text);
+    if (!m) continue;
+    // blankQuotes keeps the length, so the user sees the command as it was written.
+    const token = cmd.slice(m.index, m.index + m[0].length).trim();
+    if (!out.some((w) => w.token === token)) out.push({ kind: p.kind, token, high: p.high });
+  }
+  return out;
+}
+
+/**
+ * PowerShell sets a variable in its own statement: `$env:HUSKY = "0"; git commit`.
+ * Written as `HUSKY=0 git commit`, the patterns above apply to it.
+ */
+export function fromPowerShell(cmd: string): string {
+  return cmd.replace(/\$env:(\w+)\s*=\s*(?:'([^']*)'|"([^"]*)"|([^\s;'"]+))[ \t]*(?:;|\r?\n|$)?[ \t]*/gi,
+    (_m, name: string, single?: string, double?: string, bare?: string) => `${name}=${(single ?? double ?? bare ?? '').replace(/\s+/g, '_')} `);
 }

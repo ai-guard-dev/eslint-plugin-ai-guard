@@ -12,7 +12,7 @@ AI Guard integrates with [Claude Code](https://code.claude.com/docs/en/hooks) th
 | **PostToolUse** (`Edit\|MultiEdit\|Write`) | Lints the edited JS/TS file and checks that file for newly weakened checks. Findings are sent back to Claude. |
 | **SessionStart** | Records the working tree as the session's [check-integrity](../integrity.md) base. |
 | **Stop** | Before Claude finishes, runs check integrity on everything changed since the session started, then [verifies](../cli/verify.md) the lint findings and agent-config issues the session introduced. Each blocks stopping **once**. |
-| **PreToolUse** (`Bash`) | Asks for confirmation before commands that skip Git hooks (`git commit --no-verify`, `HUSKY=0 git …`). With `--check-installs`, also checks the npm packages an install command would fetch. |
+| **PreToolUse** (`Bash`, `PowerShell`) | Asks for confirmation before commands that skip Git hooks (`git commit --no-verify`, `HUSKY=0 git …`). With `--check-installs`, also checks the npm packages an install command would fetch. |
 
 ## Quick Setup
 
@@ -75,7 +75,7 @@ To avoid trapping Claude in a loop:
 
 If the analysis cannot run (for example, the recorded base no longer exists), the user sees a `systemMessage` saying so. AI Guard never reports a clean result it did not compute. Outside a Git repository, only lint feedback is given.
 
-**PreToolUse (Bash)**:
+**PreToolUse (Bash, PowerShell)**:
 
 ```json
 {
@@ -149,12 +149,12 @@ npx ai-guard init-hooks --agent claude                  # all hooks
 npx ai-guard init-hooks --agent claude --dry-run        # preview
 npx ai-guard init-hooks --agent claude --local          # .claude/settings.local.json
 npx ai-guard init-hooks --agent claude --no-stop-hook   # skip SessionStart + Stop (and the introduced-issues check)
-npx ai-guard init-hooks --agent claude --no-bash-guard  # skip the PreToolUse Bash guard
+npx ai-guard init-hooks --agent claude --no-bash-guard  # skip the PreToolUse command guard
 npx ai-guard init-hooks --agent claude --check-installs # check packages before installs (uses the npm registry)
 ```
 
 - Preserves existing settings and hooks, and is idempotent.
-- An existing AI Guard hook under any matcher (including the legacy `Edit|Write` matcher) is kept. Running `init-hooks` again on an older setup only adds the missing events.
+- An existing AI Guard hook under any matcher (including the legacy `Edit|Write` matcher) is kept. Running `init-hooks` or `protect` again on an older setup adds the missing events, and makes a command guard written by 1.4.14 or earlier cover the PowerShell tool as well.
 
 **Generated configuration:**
 
@@ -173,7 +173,7 @@ The hooks run a small entry point that loads the engine only when there is somet
       { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ],
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
+      { "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ]
   }
 }

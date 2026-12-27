@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.15] — 2026-12-27
+
+### Added
+
+- `no-hardcoded-secret` reports a complete provider key passed straight into a call, such as `new Stripe('sk_live_…')`. The Python checks do the same.
+
+### Fixed
+
+- The Claude Code command guard (`git commit --no-verify`, `HUSKY=0`) also covers Claude Code's PowerShell tool, which it uses mostly on Windows. Run `npx ai-guard protect` again to update an existing setup.
+- The guard's message shows the command as it was written, and only once.
+
+### Changed
+
+- The npm description covers coding agents, weakened tests and package checks.
+
 ## [1.4.14] — 2026-12-27
 
 ### Added

@@ -121,7 +121,7 @@ describe('init-claude: mergeAiGuardHook', () => {
     // Stop and SessionStart have no matcher support.
     expect(settings.hooks!.Stop).toEqual([{ hooks: [{ type: 'command', command: 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude' }] }]);
     expect(settings.hooks!.SessionStart).toEqual([{ hooks: [{ type: 'command', command: 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude' }] }]);
-    expect(settings.hooks!.PreToolUse).toEqual([{ matcher: 'Bash', hooks: [{ type: 'command', command: 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude' }] }]);
+    expect(settings.hooks!.PreToolUse).toEqual([{ matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude' }] }]);
   });
 
   it('can skip the Stop/SessionStart hooks and the Bash guard', () => {
@@ -218,11 +218,12 @@ describe('init-claude: mergeAiGuardHook', () => {
     expect(settings.hooks!.PostToolUse![0].hooks).toHaveLength(1);
   });
 
-  it('appends to an existing Bash PreToolUse matcher instead of duplicating it', () => {
+  it('adds its own PreToolUse group, because a Bash matcher does not cover PowerShell', () => {
     const input = { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo test' }] }] } };
     const { settings } = mergeAiGuardHook(input);
-    expect(settings.hooks!.PreToolUse).toHaveLength(1);
-    expect(settings.hooks!.PreToolUse![0].hooks.map((h) => h.command)).toEqual(['echo test', 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude']);
+    expect(settings.hooks!.PreToolUse![0]).toEqual(input.hooks.PreToolUse[0]);
+    expect(settings.hooks!.PreToolUse![1].matcher).toBe('Bash|PowerShell');
+    expect(settings.hooks!.PreToolUse![1].hooks.map((h) => h.command)).toEqual(['node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude']);
   });
 
   it('does not mutate the original settings object', () => {
