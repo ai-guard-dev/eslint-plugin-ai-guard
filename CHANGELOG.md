@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.4.14] — 2026-12-27
+
 ### Added
 
 - `ai-guard protect` tests the agent hook after adding it and reports the result. `protect --remove` takes the hooks and the pre-commit gate out again. The agent that runs the command is always set up.
