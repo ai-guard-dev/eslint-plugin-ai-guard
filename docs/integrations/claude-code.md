@@ -16,11 +16,14 @@ AI Guard integrates with [Claude Code](https://code.claude.com/docs/en/hooks) th
 
 ## Quick Setup
 
-```bash
-# Install AI Guard as a dev dependency
-npm install --save-dev eslint-plugin-ai-guard
+Ask Claude to do it:
 
-# Configure the Claude Code hooks
+> Set up AI Guard in this project. Run `npx eslint-plugin-ai-guard protect --dry-run`, show me what it would change, and run it without `--dry-run` once I agree.
+
+[`protect`](../cli/protect.md) installs the package, adds the hooks and a pre-commit gate, and tests that the hook answers. To add only the hooks:
+
+```bash
+npm install --save-dev eslint-plugin-ai-guard
 npx ai-guard init-hooks --agent claude
 ```
 
@@ -57,7 +60,7 @@ The edit has already happened when PostToolUse runs, so `"decision": "block"` do
 ```json
 {
   "decision": "block",
-  "reason": "Before finishing: your changes weaken checks the project relies on (compared with the working tree at session start).\n- src/cart.test.ts:14 [integrity-test-skipped] Skipped the existing test \"cart > applies the discount\"; it no longer runs.\n  Fix: Remove `.skip`/`x` and fix the code or the test …"
+  "reason": "AI Guard, before finishing: your changes weaken checks the project relies on (compared with the working tree at session start).\n- src/cart.test.ts:14 [integrity-test-skipped] Skipped the existing test \"cart > applies the discount\"; it no longer runs.\n  Fix: Remove `.skip`/`x` and fix the code or the test …"
 }
 ```
 
@@ -155,22 +158,22 @@ npx ai-guard init-hooks --agent claude --check-installs # check packages before 
 
 **Generated configuration:**
 
-The hooks run `ai-guard-hook`, a fast entry point that exits in about 0.15 s for shell commands it does not need to check. Setups written by 1.4.x use `ai-guard claude-hook`, which keeps working. Cursor and Codex: see [Agent hooks](agents.md).
+The hooks run a small entry point that loads the engine only when there is something to check, and they work from any folder Claude is in. Setups written by earlier versions use `node_modules/.bin/ai-guard-hook` or `ai-guard claude-hook`, which keep working. Cursor and Codex: see [Agent hooks](agents.md).
 
 ```json
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Edit|MultiEdit|Write", "hooks": [{ "type": "command", "command": "node_modules/.bin/ai-guard-hook" }] }
+      { "matcher": "Edit|MultiEdit|Write", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ],
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node_modules/.bin/ai-guard-hook" }] }
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "node_modules/.bin/ai-guard-hook" }] }
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ],
     "PreToolUse": [
-      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node_modules/.bin/ai-guard-hook" }] }
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js\" --agent claude" }] }
     ]
   }
 }
@@ -199,7 +202,7 @@ The JSON output for every event is covered by automated protocol tests, includin
 
 ## Removing the Hooks
 
-Delete the AI Guard entries (`node_modules/.bin/ai-guard claude-hook`) from `.claude/settings.json`.
+`npx ai-guard protect --remove --agent claude` removes the AI Guard entries from `.claude/settings.json` and keeps your other hooks. Without `--agent` it removes the pre-commit gate too. To switch off one check instead, see [Turning a check off](../integrity.md#turning-a-check-off).
 
 ## Troubleshooting
 
@@ -212,6 +215,4 @@ Delete the AI Guard entries (`node_modules/.bin/ai-guard claude-hook`) from `.cl
 
 ### Performance
 
-Measured end-to-end (process start to exit) in a small repository on Windows 11 with Node 22: PostToolUse took about 2.1 s, of which lint alone (`--file`) was about 1.5 s, mostly Node/ESLint/parser startup. The integrity check of the edited file adds about 0.6 s. Stop took about 1.2 s. The Stop check reads only the files changed since the session base, so its cost grows with the size of the change, not the repository.
-
-A resident worker that removes the per-invocation startup cost is planned; see [claude-code-worker-future.md](claude-code-worker-future.md).
+See [Speed](agents.md#speed). The Stop check reads only the files changed since the session base, so its cost grows with the size of the change, not the repository.

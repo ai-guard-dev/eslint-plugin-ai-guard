@@ -43,8 +43,12 @@ export interface MergeOptions {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-/** Fast hook entry point: exits in ~150 ms for shell commands it does not need to check. */
-const AI_GUARD_HOOK_COMMAND = 'node_modules/.bin/ai-guard-hook';
+/**
+ * Fast hook entry point. Claude Code fills in ${CLAUDE_PROJECT_DIR}, so the hook
+ * is found when Claude works in a subfolder or a worktree; and node runs it
+ * directly, without the shell wrapper in node_modules/.bin.
+ */
+const AI_GUARD_HOOK_COMMAND = 'node "${CLAUDE_PROJECT_DIR}/node_modules/eslint-plugin-ai-guard/dist/cli/hook.js" --agent claude';
 const AI_GUARD_HOOK_MATCHER = 'Edit|MultiEdit|Write';
 /** Matcher written by AI Guard ≤ 1.4.1; still recognized when merging. */
 const LEGACY_HOOK_MATCHER = 'Edit|Write';
@@ -65,8 +69,8 @@ function isAiGuardHook(hook: ClaudeHookEntry): boolean {
   return (
     hook.type === 'command' &&
     typeof hook.command === 'string' &&
-    // ai-guard-hook (current) or 'ai-guard claude-hook' (written by 1.4.x).
-    (hook.command.includes('ai-guard-hook') || (hook.command.includes('ai-guard') && hook.command.includes('claude-hook')))
+    // hook.js (current), ai-guard-hook (1.4.8 to 1.4.13) or 'ai-guard claude-hook' (written by 1.4.x).
+    (hook.command.includes('ai-guard-hook') || hook.command.includes('eslint-plugin-ai-guard/dist/cli/hook.js') || (hook.command.includes('ai-guard') && hook.command.includes('claude-hook')))
   );
 }
 
@@ -173,6 +177,25 @@ export function mergeAiGuardHook(
     else if (options.checkInstalls && enableInstallCheck(hooks)) added.push('PreToolUse');
   }
   return { settings: result, changed: added.length > 0, added };
+}
+
+/** Take AI Guard's hooks out, leaving every other hook and setting as it is. */
+export function removeAiGuardHooks(settings: ClaudeSettings): { settings: ClaudeSettings; removed: string[] } {
+  const result = structuredClone(settings);
+  const removed: string[] = [];
+  for (const [event, value] of Object.entries(result.hooks ?? {})) {
+    if (!Array.isArray(value)) continue;
+    const groups = value as ClaudeHookMatcher[];
+    if (!groups.some(matcherHasAiGuard)) continue;
+    removed.push(event);
+    const kept = groups
+      .map((g) => (matcherHasAiGuard(g) ? { ...g, hooks: g.hooks.filter((h) => !isAiGuardHook(h)) } : g))
+      .filter((g) => !Array.isArray(g.hooks) || g.hooks.length > 0);
+    if (kept.length > 0) result.hooks![event] = kept;
+    else delete result.hooks![event];
+  }
+  if (removed.length > 0 && Object.keys(result.hooks ?? {}).length === 0) delete result.hooks;
+  return { settings: result, removed };
 }
 
 /** Turn on the install check in an AI Guard PreToolUse hook that is already configured. */

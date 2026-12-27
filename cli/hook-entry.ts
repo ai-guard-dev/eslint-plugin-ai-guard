@@ -12,6 +12,8 @@
  * Always exits 0: a hook must never break the agent's workflow.
  */
 
+import nodeModule from 'module';
+import path from 'path';
 import { canSkipQuickly, isAgentName } from './utils/hooks/agents.js';
 
 function option(name: string): string | undefined {
@@ -41,6 +43,20 @@ const debug = (message: string): void => {
   if (process.env.AI_GUARD_DEBUG === '1') process.stderr.write(`[ai-guard] ${message}\n`);
 };
 
+/**
+ * Keep V8's compiled code between runs (Node 22.8+). It lives in the project's
+ * node_modules/.cache, not the shared temp folder, where another user of the
+ * machine could plant a file.
+ */
+function enableCompileCache(): void {
+  const modules = path.resolve(__dirname, '..', '..', '..');
+  if (path.basename(modules) !== 'node_modules') return;
+  const enable = (nodeModule as { enableCompileCache?: (dir: string) => unknown }).enableCompileCache;
+  try {
+    enable?.(path.join(modules, '.cache', 'ai-guard'));
+  } catch { /* only a speed-up */ }
+}
+
 async function main(): Promise<void> {
   const agent = option('--agent') ?? 'claude';
   if (!isAgentName(agent)) {
@@ -60,6 +76,7 @@ async function main(): Promise<void> {
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return;
   if (canSkipQuickly(agent, payload as Record<string, unknown>)) return;
 
+  enableCompileCache();
   const { runAgentHook, DEFAULT_STATE_DIR } = await import('./commands/claude-hook.js');
   const guard = option('--bash-guard');
   const output = await runAgentHook(agent, raw, {

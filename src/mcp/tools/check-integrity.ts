@@ -59,6 +59,7 @@ export async function checkIntegrity(
       isolated: true,
       maxFiles: 500,
       acceptedFingerprints: acceptances.accepted.map((a) => a.fingerprint),
+      offRules: acceptances.off,
     });
     const highCount = report.findings.filter((f) => f.tier === 'high').length;
     const truncated = report.findings.length > maxFindings;

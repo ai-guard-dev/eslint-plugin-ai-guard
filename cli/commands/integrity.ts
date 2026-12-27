@@ -10,6 +10,7 @@
  *   ai-guard integrity --base main     # branch changes vs merge-base with main
  *   ai-guard integrity --staged        # staged changes vs HEAD
  *   ai-guard integrity --enforce       # exit 1 on high-confidence findings
+ *   ai-guard integrity --turn-off snapshot-update  # turn one check off for the project
  *   ai-guard integrity --accept 1a2b3c4d  # explicitly accept one finding (or a rule ID, or "all")
  *
  * `ai-guard changed --integrity <report|enforce>` runs the same analysis
@@ -21,11 +22,11 @@ import fs from 'fs';
 import path from 'path';
 import chalk from 'chalk';
 import { log } from '../utils/logger.js';
-import { addIntegrityAcceptances, resolveBaselinePath } from '../utils/baseline.js';
+import { addIntegrityAcceptances, resolveBaselinePath, setIntegrityChecks } from '../utils/baseline.js';
 import { buildSarifLog, sarifToJson } from '../utils/sarif.js';
 import { getGitHubBaseRef, isGitHubActions } from '../utils/git-diff.js';
 import { runCliIntegrity } from '../utils/integrity/run.js';
-import { integrityExitCode, type IntegrityEnvelope, type IntegrityFinding } from '../utils/integrity/types.js';
+import { ACCEPTANCE_RULE, INTEGRITY_RULES, integrityExitCode, type IntegrityEnvelope, type IntegrityFinding } from '../utils/integrity/types.js';
 import { counts, emitIntegrityAnnotations, integrityJson, integrityMarkdown, integrityTextLines } from '../utils/integrity/report.js';
 import type { RunResult } from '../utils/eslint-runner.js';
 
@@ -39,6 +40,8 @@ interface IntegrityCommandOptions {
   sarifOutput?: string;
   baseline?: string;
   accept?: string;
+  turnOff?: string;
+  turnOn?: string;
   githubSummary?: boolean;
 }
 
@@ -83,10 +86,16 @@ export function registerIntegrityCommand(program: Command): void {
     .option('--sarif-output <file>', 'Write SARIF to this file')
     .option('--baseline <file>', 'Baseline file holding accepted findings (default: .ai-guard-baseline.json)')
     .option('--accept <selection>', 'Accept findings explicitly in the baseline file: comma-separated fingerprints (8+ hex chars, shown as #… in the output), rule IDs, or "all"')
+    .option('--turn-off <checks>', 'Turn checks off for this project, e.g. test-count-reduced,snapshot-update (recorded in the baseline file, so reviewers see it)')
+    .option('--turn-on <checks>', 'Turn checks back on')
     .option('--github-summary', 'Write a GitHub step summary (auto-enabled in GitHub Actions)')
     .action(async (opts: IntegrityCommandOptions) => {
       const cwd = process.cwd();
       const machineStdout = Boolean(opts.json) || (Boolean(opts.sarif) && !opts.sarifOutput);
+      if (opts.turnOff !== undefined || opts.turnOn !== undefined) {
+        process.exit(switchChecks(cwd, opts));
+        return;
+      }
       if (opts.staged && (opts.base || opts.pr)) {
         log.error('--staged compares the index with HEAD and cannot be combined with --base or --pr.');
         process.exit(2);
@@ -158,6 +167,48 @@ export function registerIntegrityCommand(program: Command): void {
       printHuman(envelope);
       process.exit(exitCode);
     });
+}
+
+/** Full rule IDs for a comma-separated list; the ai-guard/integrity- prefix is optional. */
+export function parseCheckList(list: string): { ids: string[] } | { error: string } {
+  const available = Object.keys(INTEGRITY_RULES).filter((id) => id !== ACCEPTANCE_RULE);
+  const ids: string[] = [];
+  for (const token of list.split(',').map((t) => t.trim()).filter(Boolean)) {
+    const id = `ai-guard/integrity-${token.replace(/^ai-guard\//, '').replace(/^integrity-/, '')}`;
+    if (!available.includes(id)) {
+      return { error: `"${token}" is not a check that can be turned off. Use: ${available.map((a) => a.replace('ai-guard/integrity-', '')).join(', ')}.` };
+    }
+    ids.push(id);
+  }
+  return ids.length > 0 ? { ids } : { error: 'Name at least one check, for example --turn-off snapshot-update.' };
+}
+
+/** `--turn-off` / `--turn-on`. Returns the exit code. */
+function switchChecks(cwd: string, opts: IntegrityCommandOptions): number {
+  if (process.env.CI === 'true' || isGitHubActions()) {
+    log.error('Checks cannot be turned off or on in CI: it must be a reviewed local change to the baseline file.');
+    return 2;
+  }
+  if (opts.turnOff !== undefined && opts.turnOn !== undefined) {
+    log.error('Use --turn-off or --turn-on, not both.');
+    return 2;
+  }
+  const parsed = parseCheckList(opts.turnOff ?? opts.turnOn ?? '');
+  if ('error' in parsed) {
+    log.error(parsed.error);
+    return 2;
+  }
+  const file = resolveBaselinePath(cwd, opts.baseline);
+  let off: string[];
+  try {
+    off = setIntegrityChecks(file, parsed.ids, opts.turnOn !== undefined);
+  } catch (error) {
+    log.error(error instanceof Error ? error.message : String(error));
+    return 2;
+  }
+  log.success(off.length > 0 ? `Turned off in this project: ${off.map((id) => id.replace('ai-guard/integrity-', '')).join(', ')}` : 'Every integrity check is on.');
+  log.info(`Recorded in ${path.relative(cwd, file) || file}. Commit it so reviewers can see the change.`);
+  return 0;
 }
 
 /** Findings that may be accepted: never the record of an acceptance itself. */

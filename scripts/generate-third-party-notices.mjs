@@ -16,7 +16,7 @@ const build = spawnSync(process.execPath, [tsup], {
   env: { ...process.env, AI_GUARD_SOURCEMAP: '1' },
 });
 if (build.status !== 0) throw new Error(`Build with source maps failed (exit ${build.status})`);
-const bundles = ['dist/cli/index.js.map', 'dist/mcp/server.js.map', 'dist/index.js.map'];
+const bundles = ['dist/cli/index.js.map', 'dist/cli/hook-engine.js.map', 'dist/mcp/server.js.map', 'dist/index.js.map'];
 
 /** Resolve the package directory that a source-map path lives in (handles nested node_modules). */
 function packageDirOf(source) {
@@ -28,6 +28,16 @@ function packageDirOf(source) {
   return source.slice(0, at + marker.length) + name;
 }
 
+/** uri-js ships punycode already bundled, so its map names a nested copy that npm installs higher up. */
+function installedDir(dir) {
+  const name = dir.replaceAll('\\', '/').split('node_modules/').pop();
+  for (let at = dir; ; at = path.dirname(at)) {
+    const candidate = at === dir ? dir : path.join(at, 'node_modules', name);
+    if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
+    if (at === path.dirname(at)) throw new Error(`${name} is bundled but not installed (looked from ${dir})`);
+  }
+}
+
 const dirs = new Set();
 for (const rel of bundles) {
   const file = path.join(root, rel);
@@ -35,8 +45,15 @@ for (const rel of bundles) {
   const map = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const source of map.sources) {
     const dir = packageDirOf(source.replaceAll('\\', '/'));
-    if (dir) dirs.add(path.resolve(path.dirname(file), dir));
+    if (dir) dirs.add(installedDir(path.resolve(path.dirname(file), dir)));
   }
+}
+
+/** Some packages (esrecurse) keep the full license text in the README instead of a file. */
+function readmeLicense(dir) {
+  const file = path.join(dir, 'README.md');
+  const section = fs.existsSync(file) ? /^#+ *licen[cs]e *\r?\n([\s\S]+?)(?=^#|(?![\s\S]))/im.exec(fs.readFileSync(file, 'utf8')) : null;
+  return section && /copyright/i.test(section[1]) ? section[1].trim() : null;
 }
 
 const entries = [];
@@ -47,7 +64,7 @@ for (const dir of dirs) {
     name: pkg.name,
     version: pkg.version,
     license: typeof pkg.license === 'string' ? pkg.license : 'See license text',
-    text: licenseFile ? fs.readFileSync(path.join(dir, licenseFile), 'utf8').trim() : null,
+    text: licenseFile ? fs.readFileSync(path.join(dir, licenseFile), 'utf8').trim() : readmeLicense(dir),
   });
 }
 entries.sort((a, b) => a.name.localeCompare(b.name));

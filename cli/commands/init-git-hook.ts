@@ -164,6 +164,50 @@ export function installGitHook(cwd: string, opts: InstallGitHookOptions = {}): G
   return { manager, command, status: 'manual', file: '.pre-commit-config.yaml', snippet: preCommitSnippet() };
 }
 
+function withoutSimpleGitHook(text: string, commands: string[]): string {
+  const pkg = JSON.parse(text) as Record<string, unknown>;
+  const hooks = pkg['simple-git-hooks'] as Record<string, unknown> | undefined;
+  const current = hooks?.['pre-commit'];
+  if (!hooks || typeof current !== 'string') return text;
+  const command = commands.find((c) => current === c || current.endsWith(` && ${c}`));
+  if (!command) return text;
+  if (current === command) delete hooks['pre-commit'];
+  else hooks['pre-commit'] = current.slice(0, -` && ${command}`.length);
+  if (Object.keys(hooks).length === 0) delete pkg['simple-git-hooks'];
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+/**
+ * Take the gate out of the project's hook files. Only the exact command AI Guard
+ * wrote is removed; a line someone edited is left, and reported as `manual`.
+ */
+export function removeGitHook(cwd: string, dryRun = false): Array<{ file: string; status: 'removed' | 'manual' }> {
+  const commands = [gitHookCommand({ checkDeps: true }), gitHookCommand()];
+  const out: Array<{ file: string; status: 'removed' | 'manual' }> = [];
+  const dir = gitHooksDir(cwd);
+  const files = [path.join(cwd, '.husky', 'pre-commit'), ...(dir ? [path.join(dir, 'pre-commit')] : []),
+    ...LEFTHOOK_FILES.map((f) => path.join(cwd, f)), path.join(cwd, 'package.json')];
+  for (const file of new Set(files)) {
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    if (!text.includes(MARKER)) continue;
+    let next = path.basename(file) === 'package.json' ? withoutSimpleGitHook(text, commands) : text;
+    for (const command of commands) {
+      next = next
+        .replace(`pre-commit:\n  commands:\n    ai-guard:\n      run: ${command}\n`, '')
+        .replace(`    ai-guard:\n      run: ${command}\n`, '')
+        .replace(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\r?\\n?`, 'm'), '');
+    }
+    const status = next.includes(MARKER) ? 'manual' : 'removed';
+    if (status === 'removed' && !dryRun) {
+      if (/^(?:#!.*)?\s*$/.test(next) && path.basename(file) === 'pre-commit') fs.rmSync(file);
+      else fs.writeFileSync(file, next, 'utf8');
+    }
+    out.push({ file: path.relative(cwd, file).replace(/\\/g, '/'), status });
+  }
+  return out;
+}
+
 export function registerInitGitHookCommand(program: Command): void {
   program
     .command('init-git-hook')

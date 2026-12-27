@@ -22,6 +22,7 @@ import { registerInitGitHookCommand } from './commands/init-git-hook.js';
 import { registerInitOxlintCommand } from './commands/init-oxlint.js';
 import { registerProtectCommand } from './commands/protect.js';
 import { registerBadgeCommand } from './commands/badge.js';
+import { setupOffer } from './utils/hooks/setup-offer.js';
 import { log } from './utils/logger.js';
 import { parseJsonObject, stringField } from './utils/json.js';
 
@@ -122,6 +123,21 @@ for (const command of program.commands) {
 // claude-hook is the entry point the installed hooks call.
 registerInitClaudeCommand(program);
 registerClaudeHookCommand(program);
+
+// ─── Setup offer ──────────────────────────────────────────────────────────────
+
+const OFFER_AFTER = new Set(['run', 'changed', 'verify', 'integrity', 'verify-deps', 'scan-agent-config']);
+
+// When an agent runs a check itself, tell it the automatic checks exist. stderr,
+// and never next to machine-readable output. Commands end with process.exit().
+program.hook('preAction', (_program, command) => {
+  const { json, sarif, sarifOutput } = command.opts<{ json?: boolean; sarif?: boolean; sarifOutput?: string }>();
+  if (!OFFER_AFTER.has(command.name()) || json || sarif || sarifOutput) return;
+  process.once('exit', () => {
+    const offer = setupOffer({ cwd: process.cwd() });
+    if (offer) process.stderr.write(`\n${offer}\n`);
+  });
+});
 
 // ─── Global error handling ────────────────────────────────────────────────────
 

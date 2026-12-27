@@ -5,6 +5,9 @@
 > This document describes a possible future optimization for the Claude Code
 > integration. Do NOT implement this until the basic PostToolUse hook has been
 > validated in production.
+>
+> The hook engine has since been bundled into one file, which removed most of the
+> startup cost described here. See [Speed](agents.md#speed) for current numbers.
 
 ## Problem
 

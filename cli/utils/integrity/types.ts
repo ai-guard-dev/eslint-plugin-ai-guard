@@ -70,6 +70,8 @@ export interface IntegrityReport {
   findings: IntegrityFinding[];
   /** Number of findings matched by an explicit acceptance in the baseline file. */
   accepted: number;
+  /** Checks the project turned off, so this report says nothing about them. */
+  off?: string[];
   /** Non-fatal problems: files that could not be parsed or read. */
   errors: IntegrityError[];
 }
@@ -90,6 +92,9 @@ export interface IntegrityRuleMeta {
 }
 
 /** Catalog of integrity rules — the single source for titles, docs and remediation. */
+/** Records that the baseline file hides findings; it can itself never be accepted or turned off. */
+export const ACCEPTANCE_RULE = 'ai-guard/integrity-acceptance-added';
+
 export const INTEGRITY_RULES: Record<string, IntegrityRuleMeta> = {
   'ai-guard/integrity-lint-suppression': {
     title: 'ESLint suppression added',

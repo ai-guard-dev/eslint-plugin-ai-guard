@@ -8,6 +8,8 @@ import { virtualRules } from './check-catalog.js';
 import recommendedConfig from '../../src/configs/recommended.js';
 import strictConfig from '../../src/configs/strict.js';
 import securityConfig from '../../src/configs/security.js';
+import { DEFAULT_IGNORE_PATTERNS, isDefaultIgnored } from './default-ignore.js';
+import { IN_HOOK_BUNDLE } from './hooks/bundle.js';
 export { AGENT_RULES };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -397,57 +399,7 @@ function getRules(preset: Preset): Record<string, RuleLevel> {
 // eliminate the bulk of files in typical projects. The extended list targets
 // monorepo tooling and framework-generated directories.
 
-export const DEFAULT_IGNORE_PATTERNS = [
-  // Core — always skip
-  '**/node_modules/**',
-  '**/.next/**',
-  '**/dist/**',
-  '**/build/**',
-  '**/coverage/**',
-  '**/out/**',
-  '**/.git/**',
-  // Build artifacts and caches
-  '**/.cache/**',
-  '**/.turbo/**',
-  '**/.nx/**',
-  '**/.parcel-cache/**',
-  '**/.webpack/**',
-  '**/tmp/**',
-  '**/temp/**',
-  // Package manager artifacts
-  '**/.yarn/**',
-  '**/.pnp.*',
-  // Framework generated
-  '**/.expo/**',
-  '**/.svelte-kit/**',
-  '**/storybook-static/**',
-  '**/.storybook/generated/**',
-  // Generated code
-  '**/generated/**',
-  '**/__generated__/**',
-  '**/vendor/**',
-  // Minified bundles (vendored jQuery, CDN copies): not source anyone reviews
-  '**/*.min.js',
-  '**/*.min.mjs',
-  '**/*.min.cjs',
-  // Test outputs
-  '**/test-results/**',
-  '**/playwright-report/**',
-  // Misc
-  '**/.docusaurus/**',
-  '**/.vitepress/cache/**',
-];
-
-/** Whether a repository-relative path falls under DEFAULT_IGNORE_PATTERNS. */
-export function isDefaultIgnored(relPath: string): boolean {
-  const normalized = '/' + relPath.replace(/\\/g, '/') + '/';
-  return DEFAULT_IGNORE_PATTERNS.some((pattern) => {
-    const segment = pattern.replace(/^\*\*\//, '').replace(/\/\*\*$/, '');
-    // File-name patterns: **/*.min.js
-    if (segment.startsWith('*.')) return normalized.slice(0, -1).endsWith(segment.slice(1));
-    return segment === '.pnp.*' ? normalized.split('/').some((p) => p.startsWith('.pnp.')) : normalized.includes('/' + segment + '/');
-  });
-}
+export { DEFAULT_IGNORE_PATTERNS, isDefaultIgnored };
 
 export function isSkippablePatternError(error: Error): boolean {
   const msg = error.message.toLowerCase();
@@ -626,7 +578,7 @@ async function getOrBuildRunner(
         // Prefer parser from user's project (correct version), fall back to ours
         let tsParser: unknown;
         try {
-          if (isolated) throw new Error('Use packaged parser');
+          if (isolated || IN_HOOK_BUNDLE) throw new Error('Use packaged parser');
           tsParser = require(path.join(
             cwd,
             'node_modules',

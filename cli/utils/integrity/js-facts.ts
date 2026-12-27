@@ -8,6 +8,7 @@
  */
 
 import { createRequire } from 'module';
+import { IN_HOOK_BUNDLE } from '../hooks/bundle.js';
 import path from 'path';
 import {
   parseEslintDirectives,
@@ -113,7 +114,7 @@ function defaultLoader(cwd: string, isolated: boolean): unknown {
   // A parser that is installed but fails to load (typescript-eslint 8 refuses
   // TypeScript 7, for example) is reported with its own message.
   let loadError: unknown = null;
-  if (!isolated) {
+  if (!isolated && !IN_HOOK_BUNDLE) {
     try {
       return createRequire(path.join(cwd, 'package.json'))('@typescript-eslint/parser');
     } catch (err) {

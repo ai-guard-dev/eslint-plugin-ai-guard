@@ -306,9 +306,12 @@ function sessionBase(session: Session, cwd: string, opts: HookOptions): Resolved
   return baseFromCommit(cwd, session.state.baseTreeish, session.state.baseLabel);
 }
 
-function acceptedFingerprints(repoRoot: string): string[] {
+/** What the project's baseline file accepts or turns off. */
+function projectChoices(repoRoot: string): { acceptedFingerprints: string[]; offRules: string[] } {
   const loaded = loadIntegrityAcceptances(resolveBaselinePath(repoRoot));
-  return loaded.status === 'ok' ? loaded.accepted.map((a) => a.fingerprint) : [];
+  return loaded.status === 'ok'
+    ? { acceptedFingerprints: loaded.accepted.map((a) => a.fingerprint), offRules: loaded.off }
+    : { acceptedFingerprints: [], offRules: [] };
 }
 
 // ─── Event handlers ───────────────────────────────────────────────────────────
@@ -357,7 +360,7 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
   if (session) {
     try {
       const report = await analyzeWithBase(sessionBase(session, cwd, opts), {
-        cwd, paths: [target], acceptedFingerprints: acceptedFingerprints(session.repoRoot),
+        cwd, paths: [target], ...projectChoices(session.repoRoot),
       });
       // The agent edited the baseline file itself: its acceptances are not a human decision.
       const agentAccepted = report.findings.filter((f) => f.ruleId === ACCEPTANCE_RULE);
@@ -370,7 +373,7 @@ async function onPostToolUse(input: HookInput, cwd: string, opts: HookOptions): 
       const shown = new Set(state.shownAdvisories);
       const newAdvisories = report.findings.filter((f) => !blocksAgent(f, state) && !shown.has(f.fingerprint));
       if (high.length > 0) {
-        blocking.push(`This edit weakens checks the project relies on:\n${formatFindingsForAgent(high)}\nRestore the check and fix the code instead. If the change is intended, tell the user why.`);
+        blocking.push(`AI Guard: this edit weakens checks the project relies on:\n${formatFindingsForAgent(high)}\nRestore the check and fix the code instead. If the change is intended, tell the user why.`);
       }
       if (newAdvisories.length > 0) {
         advisory.push(`AI Guard advisory (needs judgment, does not block):\n${formatFindingsForAgent(newAdvisories)}`);
@@ -486,7 +489,7 @@ async function onStop(input: HookInput, cwd: string, opts: HookOptions): Promise
   try {
     session = openSession(input, cwd, opts);
     report = await analyzeWithBase(sessionBase(session, cwd, opts), {
-      cwd, acceptedFingerprints: acceptedFingerprints(session.repoRoot),
+      cwd, ...projectChoices(session.repoRoot),
     });
   } catch (err) {
     if (err instanceof IntegrityGitError && (err.code === 'NOT_A_REPO' || err.code === 'GIT_UNAVAILABLE')) return null;
@@ -505,7 +508,7 @@ async function onStop(input: HookInput, cwd: string, opts: HookOptions): Promise
       saveState(session.file, session.state);
       return {
         decision: 'block',
-        reason: `Before finishing: your changes weaken checks the project relies on (compared with ${report.base.ref}).\n${formatFindingsForAgent(high)}\nRestore these checks and fix the underlying code. If a weakening is intended, explain it to the user instead of continuing to change code; the user can accept a specific finding with \`npx ai-guard integrity --accept <fingerprint>\` (${high.map((f) => `#${f.fingerprint.slice(0, 12)}`).join(', ')}).`,
+        reason: `AI Guard, before finishing: your changes weaken checks the project relies on (compared with ${report.base.ref}).\n${formatFindingsForAgent(high)}\nRestore these checks and fix the underlying code. If a weakening is intended, explain it to the user instead of continuing to change code; the user can accept a specific finding with \`npx ai-guard integrity --accept <fingerprint>\` (${high.map((f) => `#${f.fingerprint.slice(0, 12)}`).join(', ')}).`,
       };
     }
     return { systemMessage: `AI Guard: ${high.length} check-weakening finding(s) remain unresolved:\n${summarizeForUser(high)}` };
@@ -586,7 +589,7 @@ async function verifyStep(session: Session, input: HookInput, cwd: string, opts:
   if (fresh.length > 0 && !cannotTrack) {
     session.state.verifyReported = [...reported, ...fresh.map((f) => f.id)];
     saveState(session.file, session.state);
-    return { block: `Before finishing: AI Guard found problems your changes introduced.\n${describeVerifyItems(fresh)}\nFix them. If one is intended, tell the user why instead of continuing to change code.` };
+    return { block: `Before finishing, AI Guard found problems your changes introduced.\n${describeVerifyItems(fresh)}\nFix them. If one is intended, tell the user why instead of continuing to change code.` };
   }
   // Claude already had its chance in this stop sequence: tell the user once, and stay quiet on later turns.
   if (blocking.length > 0 && input.stop_hook_active === true) return { user: `AI Guard: ${blocking.length} issue(s) from this session remain unresolved:\n${summarizeVerifyForUser(blocking)}` };
@@ -604,15 +607,22 @@ export function isAcceptCommand(command: string): boolean {
   return /\bai-guard\b[^\n;&|]*\bintegrity\b[^\n;&|]*--accept\b/.test(blankQuotes(command));
 }
 
-/** Commands that skip Git hooks or accept integrity findings. */
+/** Commands that turn AI Guard's own checks off: a human decision too. */
+export function isTurnOffCommand(command: string): boolean {
+  return /\bai-guard\b[^\n;&|]*(?:\bintegrity\b[^\n;&|]*--turn-off\b|\b(?:protect|init-hooks)\b[^\n;&|]*--remove\b)/.test(blankQuotes(command));
+}
+
+/** Commands that skip Git hooks, accept integrity findings, or turn checks off. */
 function bypassGuard(command: string, mode: BashGuardMode): { decision: 'ask' | 'deny'; reason: string } | null {
   if (mode === 'off') return null;
   const hits = detectHookBypass(command);
   const accepting = isAcceptCommand(command);
-  if (hits.length === 0 && !accepting) return null;
+  const turningOff = isTurnOffCommand(command);
+  if (hits.length === 0 && !accepting && !turningOff) return null;
   const reasons: string[] = [];
   if (hits.length > 0) reasons.push(`this command bypasses Git hooks (${hits.map(describeWeakener).join('; ')}). Run the hooks and fix what they report instead`);
   if (accepting) reasons.push('this command accepts check-integrity findings, which hides them from enforcement. Only the user should accept a weakened check');
+  if (turningOff) reasons.push('this command turns AI Guard checks off. Only the user should decide that');
   return { decision: mode, reason: `AI Guard: ${reasons.join('; ')}.` };
 }
 

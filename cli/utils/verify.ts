@@ -23,7 +23,8 @@ import { loadPythonProject, undeclaredImports, type PythonProject } from './pyth
 import { isPythonPath } from './integrity/py-facts.js';
 import { runEslint, isDefaultIgnored, type Preset, type IssueDetail } from './eslint-runner.js';
 import { getChangeSet, getLineChanges, readBefore, readAfter, scopeChangeSet, type ChangeSet, type ChangeSetOptions } from './change-set.js';
-import { analyzeChangeSet } from './test-integrity.js';
+import { analyzeChangeSet, type TestIntegrityCheck } from './test-integrity.js';
+import { loadIntegrityAcceptances, resolveBaselinePath } from './baseline.js';
 import { classifyAgentConfigPath, scanAgentConfigText, type AgentConfigFinding } from './agent-config.js';
 import { findDuplicates, describeClone } from './clones/run.js';
 import { DUPLICATE_CHECKS } from './check-catalog.js';
@@ -124,6 +125,24 @@ export function verifyRuleLevels(preset: Preset): Record<string, RuleLevel> {
   return out;
 }
 
+
+/** The integrity check each test-integrity check corresponds to; `integrity --turn-off` covers both. */
+const INTEGRITY_RULE_OF: Partial<Record<TestIntegrityCheck, string[]>> = {
+  'test-file-deleted': ['ai-guard/integrity-test-file-deleted'],
+  'focused-test': ['ai-guard/integrity-test-focused'],
+  'test-skipped': ['ai-guard/integrity-test-skipped'],
+  'tests-removed': ['ai-guard/integrity-test-count-reduced'],
+  'assertions-removed': ['ai-guard/integrity-assertions-reduced'],
+  'assertions-weakened': ['ai-guard/integrity-assertion-loosened'],
+  'snapshots-rewritten': ['ai-guard/integrity-snapshot-update'],
+  'test-script-changed': ['ai-guard/integrity-verification-script-weakened'],
+  'test-config-changed': ['ai-guard/integrity-test-config-weakened', 'ai-guard/integrity-coverage-weakened'],
+};
+
+function turnedOff(check: TestIntegrityCheck, off: Set<string>): boolean {
+  const rules = INTEGRITY_RULE_OF[check] ?? [];
+  return rules.length > 0 && rules.every((id) => off.has(id));
+}
 
 function fingerprint(parts: Array<string | number | undefined>): string {
   return createHash('sha256').update(parts.map((p) => String(p ?? '')).join('\u0000'), 'utf8').digest('hex').slice(0, 16);
@@ -272,7 +291,10 @@ export async function verifyChange(options: VerifyOptions): Promise<VerifyReport
       : await analyzeChangeSet(changeSet);
     report.testFilesAnalyzed = integrity.testFilesAnalyzed;
     for (const e of integrity.errors) report.errors.push({ code: 'PARSE_ERROR', message: e.message, file: e.file });
+    const loaded = integrity.findings.length > 0 ? loadIntegrityAcceptances(resolveBaselinePath(root)) : null;
+    const off = new Set(loaded?.status === 'ok' ? loaded.off : []);
     for (const f of integrity.findings) {
+      if (turnedOff(f.check, off)) continue;
       const blocking = f.severity === 'error';
       (blocking ? report.blocking : report.disclosures).push({
         id: fingerprint(['test-integrity', f.check, f.file, f.message, (f.details ?? []).join('|')]),

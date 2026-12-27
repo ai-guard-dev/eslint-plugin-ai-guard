@@ -1,6 +1,8 @@
 # Cursor, Codex and Claude Code hooks
 
-AI Guard plugs into the agent's own loop, so problems are caught while the agent works instead of in review. One command sets it up for every agent a project uses:
+AI Guard plugs into the agent's own loop, so problems are caught while the agent works instead of in review. The simplest way is to ask your agent: "Run `npx eslint-plugin-ai-guard protect --dry-run`, show me what it would change, and run it without `--dry-run` once I agree." [`protect`](../cli/protect.md) installs AI Guard, adds the hooks and tests them.
+
+To add only the hooks:
 
 ```bash
 npm install --save-dev eslint-plugin-ai-guard
@@ -64,7 +66,17 @@ The matcher means Cursor does not start the hook for commands it does not need t
 
 ## Speed
 
-Agents call hooks often; Codex calls `PreToolUse` before every shell command. The hook entry point (`ai-guard-hook`, `dist/cli/hook.js`) reads the payload first and exits in about 0.15 s when a command names no package manager, Git or AI Guard. Only then does it load the engine (about 0.9 s).
+Agents call hooks often; Codex calls `PreToolUse` before every shell command. The hook entry point (`dist/cli/hook.js`) reads the payload first and exits without loading the engine when a command names no package manager, Git or AI Guard.
+
+The engine is one bundled file, so an edit check no longer opens hundreds of small ones. On a slow Windows 10 PC, checking one edited TypeScript file took a median of 2.5 s, down from 6.0 s in 1.4.13; starting Node alone took 0.17 s. Both versions reported the same findings on 2,936 real files. The first check after an install is slower, because Node's compile cache in `node_modules/.cache/ai-guard` is still empty.
+
+## The setup offer
+
+When an agent runs an AI Guard command such as `run` or `verify` in a project without these hooks, AI Guard prints three lines suggesting that the agent ask you whether to turn them on. It never sets anything up by itself. The offer goes to stderr, at most once a day and three times per project, and never in CI or with `--json` or `--sarif`. Set `AI_GUARD_NO_SETUP_OFFER=1` to switch it off.
+
+## Removing the hooks
+
+`npx ai-guard protect --remove`, or `--remove --agent cursor` for one agent. Other hooks are kept.
 
 ## Check it works
 

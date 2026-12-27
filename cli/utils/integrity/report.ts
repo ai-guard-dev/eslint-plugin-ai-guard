@@ -41,6 +41,7 @@ export function integrityJson(envelope: IntegrityEnvelope): Record<string, unkno
     /** False when changed files could not be analyzed (see `errors[].incomplete`). */
     complete: incompleteErrors(envelope.report).length === 0,
     accepted: envelope.report.accepted,
+    ...(envelope.report.off ? { off: envelope.report.off } : {}),
     findings: envelope.report.findings,
     errors: envelope.report.errors,
   };
@@ -70,6 +71,7 @@ export function integrityTextLines(envelope: IntegrityEnvelope): string[] {
       lines.push(`            ${f.message}`);
     }
   }
+  if (r.off) lines.push(`Turned off for this project: ${r.off.map((id) => id.replace(/^ai-guard\//, '')).join(', ')}.`);
   if (r.accepted > 0) lines.push(`${r.accepted} finding(s) accepted in the baseline file are not shown.`);
   for (const e of r.errors) lines.push(`  note: ${e.file ? `${e.file}: ` : ''}${e.message}`);
   return lines;
@@ -100,6 +102,7 @@ export function integrityMarkdown(envelope: IntegrityEnvelope): string {
   const r = envelope.report;
   const { high, advisory } = counts(r);
   lines.push(`> Compared \`${md(baseLabel(r))}\` · mode **${envelope.mode}**`);
+  if (r.off) lines.push(`> Turned off for this project: ${r.off.map((id) => `\`${id.replace(/^ai-guard\//, '')}\``).join(', ')}`);
   if (r.accepted > 0) lines.push(`> ${r.accepted} accepted finding(s) not shown`);
   lines.push('');
   const unchecked = uncheckedFiles(r);

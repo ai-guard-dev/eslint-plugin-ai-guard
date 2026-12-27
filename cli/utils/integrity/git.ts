@@ -12,6 +12,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { canonicalPath } from '../../../src/utils/canonical-path.js';
+import { IN_HOOK_BUNDLE } from '../hooks/bundle.js';
 import type { IntegrityBaseInfo } from './types.js';
 
 export class IntegrityGitError extends Error {
@@ -72,9 +73,19 @@ export interface ResolveBaseOptions {
   staged?: boolean;
 }
 
+/**
+ * Repository roots found by this hook process, by directory. Only the agent hook
+ * fills it: it answers one event and exits, and asks several times on the way.
+ */
+const hookRoots = new Map<string, string>();
+
 export function repoRootOf(cwd: string): string {
+  const known = IN_HOOK_BUNDLE ? hookRoots.get(cwd) : undefined;
+  if (known !== undefined) return known;
   try {
-    return canonicalPath(git(['rev-parse', '--show-toplevel'], cwd).trim());
+    const root = canonicalPath(git(['rev-parse', '--show-toplevel'], cwd).trim());
+    if (IN_HOOK_BUNDLE) hookRoots.set(cwd, root);
+    return root;
   } catch (err) {
     if (err instanceof IntegrityGitError && err.code === 'GIT_UNAVAILABLE') throw err;
     throw new IntegrityGitError('NOT_A_REPO', 'Not inside a Git repository');

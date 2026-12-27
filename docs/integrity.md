@@ -54,6 +54,17 @@ git add .ai-guard-baseline.json
 
 Accepted findings are no longer reported. The acceptance itself appears to reviewers as an advisory finding (`integrity-acceptance-added`) in the PR that adds it, so it cannot be hidden.
 
+### Turning a check off
+
+If a check does not suit the project, turn off that check instead of removing AI Guard:
+
+```bash
+npx ai-guard integrity --turn-off integrity-test-removed   # several: separate with commas
+npx ai-guard integrity --turn-on integrity-test-removed
+```
+
+The choice is saved under `integrity.off` in `.ai-guard-baseline.json` and applies to the CLI, agent hooks, commit gate, Action and MCP server. Turning a check off is itself reported to reviewers as an advisory finding, and `integrity-acceptance-added` cannot be turned off. The command is refused in CI, and the agent hooks ask you before an agent runs it.
+
 ---
 
 ## Tiers and enforcement
@@ -170,7 +181,7 @@ Renamed files are compared with their previous version. In GitHub Actions, check
 ## Output
 
 - **Terminal:** a "Check Integrity" section listing high and advisory findings.
-- **JSON:** `integrity: { mode, base, highCount, advisoryCount, blocking, accepted, findings[], errors[] }`. Each finding has `ruleId`, `tier`, `blocking`, `category`, `file`, `line?`, `message`, `before?`, `after?`, `remediation` and `fingerprint`.
+- **JSON:** `integrity: { mode, base, highCount, advisoryCount, blocking, accepted, off?, findings[], errors[] }`. Each finding has `ruleId`, `tier`, `blocking`, `category`, `file`, `line?`, `message`, `before?`, `after?`, `remediation` and `fingerprint`.
 - **SARIF:** results in the same `ai-guard` run with `properties.aiGuardIntegrity: true` and `integrityTier`. High findings are `warning` in report mode and `error` in enforce mode; advisories are `note` / `kind: informational`. No `security-severity` is set, because these are not vulnerabilities.
 - **GitHub:** annotations (`::warning`/`::error` for high, `::notice` for advisory), a "Check integrity" step-summary section, and outputs `integrity-high-count` / `integrity-advisory-count`.
 

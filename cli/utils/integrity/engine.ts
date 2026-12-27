@@ -51,6 +51,7 @@ import {
   type ResolvedBase,
 } from './git.js';
 import {
+  ACCEPTANCE_RULE,
   compareFindings,
   finalizeFinding,
   type FindingDraft,
@@ -60,6 +61,8 @@ import {
 } from './types.js';
 
 export interface AnalyzeOptions {
+  /** Integrity rule IDs the project turned off (`integrity.off` in the baseline file). */
+  offRules?: string[];
   cwd: string;
   /** Base ref; omit for HEAD (uncommitted changes, plus untracked files). */
   base?: string;
@@ -429,12 +432,16 @@ export async function analyzeWithBase(base: ResolvedBase, options: AnalyzeOption
     findings.push(f);
   }
   const accepted = new Set(options.acceptedFingerprints ?? []);
-  const kept = findings.filter((f) => !accepted.has(f.fingerprint)).sort(compareFindings);
+  // The record that a check was turned off or a finding accepted always stays visible.
+  const off = new Set((options.offRules ?? []).filter((id) => id !== ACCEPTANCE_RULE));
+  const active = findings.filter((f) => !off.has(f.ruleId));
+  const kept = active.filter((f) => !accepted.has(f.fingerprint)).sort(compareFindings);
   return {
     base: { ref: base.ref, commit: base.commit, head: base.head },
     filesAnalyzed: loaded.length,
     findings: kept,
-    accepted: findings.length - kept.length,
+    accepted: active.length - kept.length,
+    ...(off.size > 0 ? { off: [...off].sort() } : {}),
     errors: errors.sort((a, b) => (a.file ?? '').localeCompare(b.file ?? '') || a.code.localeCompare(b.code)),
   };
 }

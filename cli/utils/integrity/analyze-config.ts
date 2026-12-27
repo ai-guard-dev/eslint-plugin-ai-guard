@@ -728,6 +728,24 @@ function acceptedFingerprints(doc: unknown): Set<string> {
 }
 
 export function analyzeAcceptances(file: string, baseDoc: unknown, headDoc: unknown): FindingDraft[] {
+  return [...turnedOffChecks(file, baseDoc, headDoc), ...addedAcceptances(file, baseDoc, headDoc)];
+}
+
+function offChecks(doc: unknown): Set<string> {
+  const off = (doc as { integrity?: { off?: unknown } } | null)?.integrity?.off;
+  return new Set(Array.isArray(off) ? off.filter((id): id is string => typeof id === 'string') : []);
+}
+
+function turnedOffChecks(file: string, baseDoc: unknown, headDoc: unknown): FindingDraft[] {
+  const before = offChecks(baseDoc);
+  const added = [...offChecks(headDoc)].filter((id) => !before.has(id)).sort();
+  if (added.length === 0) return [];
+  return [{ ruleId: 'ai-guard/integrity-acceptance-added', tier: 'advisory', file,
+    message: `This change turns off ${added.length} integrity check(s) for the project: ${added.map((id) => id.replace(/^ai-guard\//, '')).join(', ')}.`,
+    after: `${added.length} turned off`, key: `off:${added.join('|')}` }];
+}
+
+function addedAcceptances(file: string, baseDoc: unknown, headDoc: unknown): FindingDraft[] {
   const before = acceptedFingerprints(baseDoc);
   const added = [...acceptedFingerprints(headDoc)].filter((f) => !before.has(f)).sort();
   if (added.length === 0) return [];

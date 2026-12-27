@@ -6,12 +6,19 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `ai-guard protect` tests the agent hook after adding it and reports the result. `protect --remove` takes the hooks and the pre-commit gate out again. The agent that runs the command is always set up.
+- `ai-guard integrity --turn-off <check>` and `--turn-on <check>` switch a single integrity check off or on for a project. The change is visible in review and refused in CI, and agents need the user's confirmation.
+- When a coding agent runs AI Guard in a project without its hooks, it prints a short suggestion to ask the user about turning them on. Nothing is set up without that. `AI_GUARD_NO_SETUP_OFFER=1` switches it off.
+- A `secure-project` skill (`skills/`) that agents can use in projects without AI Guard.
 - The release signature is also attached to the GitHub release as a file (`.intoto.jsonl`).
 - SLSA Build Level 2 is stated in SECURITY.md for releases after 1.4.12.
 - Fuzz tests for the parsers of install commands, package names, TOML, INI, JSONC and Python strings.
 
 ### Changed
 
+- Agent hooks are faster: checking one edit took a median of 2.5 s instead of 6.0 s on a slow Windows PC, with the same findings on 2,936 real files. The engine is now one bundled file.
+- Hook messages name AI Guard, so it is clear which tool stopped the agent.
+- Claude Code hooks work when Claude has changed into a subfolder.
 - Updated build and documentation tools with known vulnerabilities (esbuild, Vite). They were never part of the published package.
 
 ### Fixed

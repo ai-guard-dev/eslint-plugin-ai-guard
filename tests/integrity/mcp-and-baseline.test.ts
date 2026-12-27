@@ -82,6 +82,6 @@ describe('baseline file and integrity acceptances', () => {
     expect(loadIntegrityAcceptances(file)).toMatchObject({ status: 'ok', accepted: [{ fingerprint: 'f1' }] });
     fs.writeFileSync(file, JSON.stringify({ entries: [], integrity: { accepted: [{ ruleId: 'r' }] } }));
     expect(loadIntegrityAcceptances(file).status).toBe('invalid');
-    expect(loadIntegrityAcceptances(path.join(repo.dir, 'missing.json'))).toEqual({ status: 'ok', accepted: [] });
+    expect(loadIntegrityAcceptances(path.join(repo.dir, 'missing.json'))).toEqual({ status: 'ok', accepted: [], off: [] });
   });
 });

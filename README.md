@@ -134,12 +134,13 @@ Works with ESLint 8, 9 and 10. See [Configuration](./docs/configuration.md) for 
 
 ### Claude Code, Cursor and Codex
 
-```bash
-npx ai-guard init-hooks      # findings go back to the agent as it works
-npx ai-guard init-context    # writes the safety rules into CLAUDE.md and similar files
-```
+You don't need to install anything first. Paste this to your agent:
 
-Before the agent finishes, its whole change is checked once, and weakened tests or new problems are sent back to it. See [agent hooks](./docs/integrations/agents.md) and the [Claude Code plugin](./docs/integrations/claude-code.md#as-a-claude-code-plugin).
+> Set up AI Guard in this project. Run `npx eslint-plugin-ai-guard protect --dry-run`, show me what it would change, and run it without `--dry-run` once I agree.
+
+That installs AI Guard, adds hooks for the agents the project uses, adds a check before each commit, and tests that the hooks work. From then on it runs by itself: problems go back to the agent as it works, and it is stopped once if it tries to finish with skipped or weakened tests. `npx ai-guard protect --remove` takes the hooks out again.
+
+Agents that support skills can also use [`secure-project`](./skills/secure-project/SKILL.md), which scans the existing code too. See [agent hooks](./docs/integrations/agents.md) and the [Claude Code plugin](./docs/integrations/claude-code.md#as-a-claude-code-plugin).
 
 ### GitHub Action
 

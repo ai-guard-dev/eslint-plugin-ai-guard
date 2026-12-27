@@ -6,11 +6,14 @@ One command that sets up everything AI Guard does for a project.
 npx eslint-plugin-ai-guard protect             # install, agent hooks, pre-commit gate, agent-config check
 npx eslint-plugin-ai-guard protect --dry-run   # show what would change
 npx eslint-plugin-ai-guard protect --json      # machine-readable result, for agents
+npx ai-guard protect --remove                  # take the hooks and the pre-commit gate out again
 ```
+
+You can leave the command to your coding agent: ask it to run the preview, show you the changes, and continue once you agree. The agent that runs `protect` is always set up, even when the project has no folder for it yet.
 
 Use the package name (`eslint-plugin-ai-guard`) here: AI Guard is not installed yet, and a bare `npx ai-guard` would fetch an unrelated npm package called `ai-guard`. After `protect` has installed it, `npx ai-guard <command>` runs the project's copy.
 
-It runs four steps, each using the command that owns it:
+It runs these steps, each using the command that owns it:
 
 | Step | What it does | Same as |
 |---|---|---|
@@ -18,6 +21,8 @@ It runs four steps, each using the command that owns it:
 | **Agent hooks** | Every edit is checked and findings go back to the agent; the agent cannot finish with weakened tests or checks; commands that skip Git hooks need confirmation. | [`init-hooks`](../integrations/agents.md) |
 | **Pre-commit gate** | Every commit runs `ai-guard verify --staged`, using husky, lefthook or simple-git-hooks when the project has one. | [`init-git-hook`](../integrations/git-hook.md) |
 | **Agent config** | Read-only scan of `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, skills and MCP config. | [`scan-agent-config`](scan-agent-config.md) |
+
+After adding the agent hooks, `protect` starts the hook command once with a test edit and reports the result as **Tested**. If the hook does not answer, setup counts as incomplete and the exit code is `1`.
 
 Existing configuration is kept, and running `protect` again changes nothing.
 
@@ -43,10 +48,17 @@ When none is found it sets up Claude Code. Choose explicitly with `--agent curso
 | `--no-install` | Do not install anything |
 | `--no-agent-hooks` | Skip the agent hooks |
 | `--no-git-hook` | Skip the pre-commit gate |
+| `--remove` | Remove the agent hooks and the pre-commit gate. The package stays installed. With `--agent`, only that agent's hooks are removed |
 | `--dry-run` | Show what would change without writing files or installing |
 | `--json` | Print the result as JSON |
 
 **Exit codes:** `0` set up (agent-config findings are reported but do not fail setup), `1` a step failed, such as the install, `2` invalid options.
+
+## Removing it
+
+`npx ai-guard protect --remove` deletes only what AI Guard added. Other hooks stay, and a hook line you edited yourself is left in place and reported. When a Claude Code, Cursor or Codex agent tries to run it, the hook asks you first (Codex denies it and tells the agent to ask you).
+
+To keep the hooks and switch off a single check, use [`integrity --turn-off`](../integrity.md#turning-a-check-off).
 
 ## Notes
 

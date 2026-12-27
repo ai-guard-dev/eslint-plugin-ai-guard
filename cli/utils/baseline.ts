@@ -59,7 +59,11 @@ export interface BaselineFile {
    * Explicit integrity acceptances. Never written by `baseline --save`, which
    * only preserves an existing section; see `ai-guard integrity --accept`.
    */
-  integrity?: { accepted: IntegrityAcceptance[] };
+  integrity?: {
+    accepted: IntegrityAcceptance[];
+    /** Integrity rule IDs the team turned off with `ai-guard integrity --turn-off`. */
+    off?: string[];
+  };
 }
 
 export type LoadBaselineResult =
@@ -149,6 +153,8 @@ function validateBaselineShape(value: unknown): string | null {
   if (integrity !== undefined) {
     const accepted = (integrity as { accepted?: unknown } | null)?.accepted;
     if (!Array.isArray(accepted)) return '"integrity.accepted" must be an array';
+    const off = (integrity as { off?: unknown }).off;
+    if (off !== undefined && !(Array.isArray(off) && off.every((id) => typeof id === 'string'))) return '"integrity.off" must be an array of rule IDs';
     for (const a of accepted as unknown[]) {
       const x = a as Partial<IntegrityAcceptance> | null;
       if (!x || typeof x.fingerprint !== 'string' || typeof x.ruleId !== 'string' || typeof x.file !== 'string') {
@@ -180,11 +186,29 @@ export function resolveBaselinePath(cwd: string, file?: string): string {
  * acceptances; an invalid file is an error so acceptances are never silently
  * dropped (which would surface accepted findings) or invented.
  */
-export function loadIntegrityAcceptances(baselinePath: string): { status: 'ok'; accepted: IntegrityAcceptance[] } | { status: 'invalid'; reason: string } {
+export function loadIntegrityAcceptances(baselinePath: string): { status: 'ok'; accepted: IntegrityAcceptance[]; off: string[] } | { status: 'invalid'; reason: string } {
   const loaded = loadBaseline(baselinePath);
-  if (loaded.status === 'missing') return { status: 'ok', accepted: [] };
+  if (loaded.status === 'missing') return { status: 'ok', accepted: [], off: [] };
   if (loaded.status === 'invalid') return loaded;
-  return { status: 'ok', accepted: loaded.baseline.integrity?.accepted ?? [] };
+  return { status: 'ok', accepted: loaded.baseline.integrity?.accepted ?? [], off: loaded.baseline.integrity?.off ?? [] };
+}
+
+const emptyBaseline = (now: Date): BaselineFile => ({ createdAt: now.toISOString(), preset: 'recommended', mode: 'stable', totalIssues: 0, entries: [] });
+
+/** Turn integrity checks off (or back on) for the project. Returns every check that is now off. */
+export function setIntegrityChecks(baselinePath: string, ruleIds: string[], enabled: boolean, now: Date = new Date()): string[] {
+  const loaded = loadBaseline(baselinePath);
+  if (loaded.status === 'invalid') throw new Error(`Baseline file is invalid: ${loaded.reason}`);
+  if (loaded.status === 'missing' && enabled) return [];
+  const baseline = loaded.status === 'ok' ? loaded.baseline : emptyBaseline(now);
+  const off = new Set(baseline.integrity?.off ?? []);
+  for (const id of ruleIds) {
+    if (enabled) off.delete(id);
+    else off.add(id);
+  }
+  const next = [...off].sort();
+  writeBaseline(baselinePath, { ...baseline, integrity: { accepted: baseline.integrity?.accepted ?? [], ...(next.length > 0 ? { off: next } : {}) } });
+  return next;
 }
 
 /**
@@ -200,7 +224,7 @@ export function addIntegrityAcceptances(
   if (loaded.status === 'invalid') throw new Error(`Baseline file is invalid: ${loaded.reason}`);
   const baseline: BaselineFile = loaded.status === 'ok'
     ? loaded.baseline
-    : { createdAt: now.toISOString(), preset: 'recommended', mode: 'stable', totalIssues: 0, entries: [] };
+    : emptyBaseline(now);
   const accepted = [...(baseline.integrity?.accepted ?? [])];
   const known = new Set(accepted.map((a) => a.fingerprint));
   let added = 0;
@@ -213,7 +237,7 @@ export function addIntegrityAcceptances(
     added++;
   }
   accepted.sort((a, b) => a.file.localeCompare(b.file) || a.ruleId.localeCompare(b.ruleId) || a.fingerprint.localeCompare(b.fingerprint));
-  writeBaseline(baselinePath, { ...baseline, integrity: { accepted } });
+  writeBaseline(baselinePath, { ...baseline, integrity: { ...baseline.integrity, accepted } });
   return { added, total: accepted.length };
 }
 

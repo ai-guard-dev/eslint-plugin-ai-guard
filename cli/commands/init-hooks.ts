@@ -22,7 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import { log } from '../utils/logger.js';
 import { AGENTS, CURSOR_SHELL_MATCHER, isAgentName, type AgentName } from '../utils/hooks/agents.js';
-import { mergeAiGuardHook, readClaudeSettings, writeClaudeSettings } from './init-claude.js';
+import { mergeAiGuardHook, readClaudeSettings, removeAiGuardHooks, writeClaudeSettings } from './init-claude.js';
 import { isJsonObject } from '../utils/json.js';
 
 export interface AgentHookOptions {
@@ -213,6 +213,57 @@ export function planFor(agent: AgentName, cwd: string, opts: AgentHookOptions): 
   const file = path.join(cwd, '.codex', 'hooks.json');
   const { config, changed, added } = mergeCodexHooks(readJson<CodexHooksFile>(file) ?? {}, opts);
   return { agent, file, changed, added, write: () => writeJson(file, config) };
+}
+
+/** Drop AI Guard's entries from a Cursor (flat) or Codex (grouped) hooks object. */
+function withoutAiGuard(hooks: Record<string, Array<CursorHook & CodexGroup>>): string[] {
+  const removed: string[] = [];
+  for (const [event, list] of Object.entries(hooks)) {
+    if (!Array.isArray(list)) continue;
+    const mine = (h: CodexHandler): boolean => isAiGuardCommand(h.command);
+    if (!list.some((g) => mine(g) || (Array.isArray(g.hooks) && g.hooks.some(mine)))) continue;
+    removed.push(event);
+    const kept = list
+      .filter((g) => !mine(g))
+      .map((g) => (Array.isArray(g.hooks) && g.hooks.some(mine) ? { ...g, hooks: g.hooks.filter((h) => !mine(h)) } : g))
+      .filter((g) => !Array.isArray(g.hooks) || g.hooks.length > 0);
+    if (kept.length > 0) hooks[event] = kept;
+    else delete hooks[event];
+  }
+  return removed;
+}
+
+export interface RemovedHooks {
+  agent: AgentName;
+  /** Project-relative file. */
+  file: string;
+  events: string[];
+}
+
+/** Remove AI Guard's hooks from the project's agent settings; other hooks stay. */
+export function removeAgentHooks(cwd: string, agents: readonly AgentName[] = AGENTS, dryRun = false): RemovedHooks[] {
+  const out: RemovedHooks[] = [];
+  const done = (agent: AgentName, file: string, events: string[], write: () => void): void => {
+    if (events.length === 0) return;
+    if (!dryRun) write();
+    out.push({ agent, file: path.relative(cwd, file).replace(/\\/g, '/'), events });
+  };
+  if (agents.includes('claude')) {
+    for (const name of ['settings.json', 'settings.local.json']) {
+      const file = path.join(cwd, '.claude', name);
+      const { settings, removed } = removeAiGuardHooks(readClaudeSettings(file) ?? {});
+      done('claude', file, removed, () => writeClaudeSettings(file, settings));
+    }
+  }
+  for (const agent of ['cursor', 'codex'] as const) {
+    if (!agents.includes(agent)) continue;
+    const file = path.join(cwd, AGENT_DIRS[agent], 'hooks.json');
+    const config = readJson<{ hooks?: Record<string, Array<CursorHook & CodexGroup>> }>(file);
+    if (!config || !isJsonObject(config.hooks)) continue;
+    const removed = withoutAiGuard(config.hooks as Record<string, Array<CursorHook & CodexGroup>>);
+    done(agent, file, removed, () => writeJson(file, config));
+  }
+  return out;
 }
 
 export function registerInitHooksCommand(program: Command): void {

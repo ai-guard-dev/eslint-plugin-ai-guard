@@ -25,7 +25,15 @@
     "developer-tools",
     "llm",
     "linting",
-    "static-analysis"
+    "static-analysis",
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "agent-hooks",
+    "ai-security",
+    "supply-chain-security",
+    "vibe-coding",
+    "mcp"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

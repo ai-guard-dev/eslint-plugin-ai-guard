@@ -40,6 +40,7 @@ export async function runCliIntegrity(options: CliIntegrityOptions): Promise<Int
       preferRemote: options.base !== undefined,
       staged: options.staged,
       acceptedFingerprints: acceptances.accepted.map((a) => a.fingerprint),
+      offRules: acceptances.off,
     });
     return { mode: options.mode, report };
   } catch (err) {

@@ -5,13 +5,15 @@
  *   npx ai-guard protect                 # install, agent hooks, Git hook, agent-config scan
  *   npx ai-guard protect --dry-run       # show what would change
  *   npx ai-guard protect --json          # machine-readable result (for agents)
+ *   npx ai-guard protect --remove        # take the hooks out again
  *
  * Steps, each reusing the command that owns it:
  *
  *   1. install       eslint-plugin-ai-guard as a devDependency (the hooks run it from node_modules)
  *   2. agent hooks   Claude Code, Cursor, Codex (init-hooks)
  *   3. Git hook      pre-commit gate running `ai-guard verify --staged` (init-git-hook)
- *   4. agent config  read-only scan of CLAUDE.md, AGENTS.md, MCP config (scan-agent-config)
+ *   4. self-test     runs the installed hook on a sample file, so "on" means it works
+ *   5. agent config  read-only scan of CLAUDE.md, AGENTS.md, MCP config (scan-agent-config)
  *
  * Existing configuration is preserved and running it again changes nothing.
  */
@@ -20,11 +22,13 @@ import type { Command } from 'commander';
 import chalk from 'chalk';
 import childProcess from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { log } from '../utils/logger.js';
 import { AGENTS, type AgentName } from '../utils/hooks/agents.js';
-import { AGENT_LABELS, HOOK_SCRIPT, detectAgents, parseAgentList, planFor, type AgentHookOptions } from './init-hooks.js';
-import { installGitHook, type GitHookResult, type HookManager } from './init-git-hook.js';
+import { currentAgent } from '../utils/hooks/current-agent.js';
+import { AGENT_LABELS, HOOK_SCRIPT, detectAgents, parseAgentList, planFor, removeAgentHooks, type AgentHookOptions, type RemovedHooks } from './init-hooks.js';
+import { installGitHook, removeGitHook, type GitHookResult, type HookManager } from './init-git-hook.js';
 import { scanAgentConfig } from '../utils/agent-config.js';
 import { detectPackageManager } from '../utils/deps/cooldown.js';
 import type { PackageManager } from '../utils/deps/install-command.js';
@@ -50,16 +54,18 @@ export interface AgentSelection {
 }
 
 /**
- * Agents to configure: --agent when given; otherwise agents whose folder or
- * instruction file exists; otherwise Claude Code, the most used agent, so a
+ * Agents to configure: --agent when given; otherwise the agent running this
+ * command and any whose folder or instruction file exists; otherwise Claude Code, the most used agent, so a
  * fresh project still gets the edit and finish checks.
  */
-export function selectAgents(cwd: string, flag: string | undefined): AgentSelection | string {
+export function selectAgents(cwd: string, flag: string | undefined, env: NodeJS.ProcessEnv = process.env): AgentSelection | string {
   if (flag !== undefined) {
     const parsed = parseAgentList(flag, cwd);
     return typeof parsed === 'string' ? parsed : { agents: parsed, source: 'flag' };
   }
   const found = new Set<AgentName>(detectAgents(cwd));
+  const running = currentAgent(env);
+  if (running) found.add(running);
   for (const agent of AGENTS) {
     if (AGENT_SIGNALS[agent].some((f) => fs.existsSync(path.join(cwd, f)))) found.add(agent);
   }
@@ -114,6 +120,65 @@ function runInstall(cwd: string, manager: PackageManager, packages: string[]): s
   return null;
 }
 
+// ─── Self-test ────────────────────────────────────────────────────────────────
+
+export interface HookTest {
+  ok: boolean;
+  /** How long one edit check took. */
+  ms: number;
+}
+
+/** Run the installed hook on a throwaway file with a problem it must report. */
+export function testHook(cwd: string): HookTest {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-guard-test-'));
+  try {
+    const file = path.join(dir, 'sample.js');
+    fs.writeFileSync(file, 'export function load(run) {\n  try { run(); } catch (e) {}\n}\n', 'utf8');
+    const start = Date.now();
+    const result = childProcess.spawnSync(process.execPath, [path.join(cwd, HOOK_SCRIPT), '--agent', 'claude'], {
+      cwd,
+      input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file } }),
+      encoding: 'utf8',
+      timeout: 60_000,
+      windowsHide: true,
+      env: { ...process.env, AI_GUARD_HOOK_TEST: '1' },
+    });
+    return { ok: result.status === 0 && (result.stdout ?? '').includes('no-empty-catch'), ms: Date.now() - start };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ─── Remove ───────────────────────────────────────────────────────────────────
+
+export interface UnprotectResult {
+  dryRun: boolean;
+  agentHooks: RemovedHooks[];
+  gitHook: ReturnType<typeof removeGitHook>;
+}
+
+/** Undo protect's hooks. The package stays installed: it may also be used as a lint plugin. */
+export function unprotect(cwd: string, opts: { agents?: readonly AgentName[]; gitHook?: boolean; dryRun?: boolean } = {}): UnprotectResult {
+  const dryRun = opts.dryRun === true;
+  return {
+    dryRun,
+    agentHooks: removeAgentHooks(cwd, opts.agents, dryRun),
+    gitHook: opts.gitHook === false ? [] : removeGitHook(cwd, dryRun),
+  };
+}
+
+function printUnprotectResult(result: UnprotectResult): void {
+  const verb = result.dryRun ? 'would remove' : 'removed';
+  for (const h of result.agentHooks) log.success(`${AGENT_LABELS[h.agent]}: ${verb} ${h.events.join(', ')} from ${h.file}`);
+  for (const h of result.gitHook) {
+    if (h.status === 'removed') log.success(`Git hook: ${verb} the pre-commit gate from ${h.file}`);
+    else log.warn(`Git hook: ${h.file} was edited by hand. Remove its \`ai-guard verify\` line yourself.`);
+  }
+  if (result.agentHooks.length + result.gitHook.length === 0) log.info('No AI Guard hooks found in this project.');
+  else log.info(`${PACKAGE_NAME} is still installed. Uninstall it with your package manager if you no longer lint with it.`);
+  log.blank();
+}
+
 // ─── Plan + run ───────────────────────────────────────────────────────────────
 
 export interface ProtectOptions {
@@ -124,6 +189,8 @@ export interface ProtectOptions {
   agentHooks?: boolean;
   gitHook?: boolean;
   checkInstalls?: boolean;
+  /** Hook self-test, replaceable in tests. */
+  testHook?: (cwd: string) => HookTest;
   /** Install runner, replaceable in tests. Returns an error message or null. */
   runInstall?: (cwd: string, manager: PackageManager, packages: string[]) => string | null;
 }
@@ -142,6 +209,8 @@ export interface ProtectResult {
   dryRun: boolean;
   install: InstallStep;
   agents: { source: AgentSelection['source'] | 'skipped'; steps: AgentHookStep[]; error?: string };
+  /** Result of running the installed hook once; absent when no hooks were set up or in a dry run. */
+  hookTest?: HookTest;
   gitHook: GitHookResult | { status: 'skipped' };
   agentConfig: { files: number; errors: number; warnings: number; unpinnedServers: number };
   /** True when a step failed and protection is incomplete. */
@@ -210,6 +279,11 @@ export function protect(cwd: string, opts: ProtectOptions = {}): ProtectResult {
     }
   }
 
+  if (result.agents.steps.length > 0 && !dryRun) {
+    result.hookTest = (opts.testHook ?? testHook)(cwd);
+    if (!result.hookTest.ok) result.incomplete = true;
+  }
+
   // 3. Git hook
   if (opts.gitHook !== false) {
     try {
@@ -266,6 +340,9 @@ export function printProtectResult(result: ProtectResult): void {
       : `${step.label} → ${step.file} ${chalk.gray(`(${would('added', 'would add')} ${step.events.join(', ')})`)}`;
     row(OK, 'Agent hooks', text);
   }
+  if (result.hookTest?.ok) row(OK, 'Tested', `the hook caught a sample problem ${chalk.gray(`(${(result.hookTest.ms / 1000).toFixed(1)} s)`)}`);
+  else if (result.hookTest) row(FAIL, 'Tested', `the hook did not report a sample problem. Run ${chalk.cyan('npx ai-guard doctor')}`);
+  if (result.agents.steps.some((s) => s.agent === 'codex')) log.print(`     ${chalk.gray(`Codex runs new hooks only after you approve them once: open Codex and run ${chalk.cyan('/hooks')}`)}`);
   if (result.agents.source === 'default') {
     log.print(`     ${chalk.gray(`No agent detected, so Claude Code was set up. Others: ${chalk.cyan('ai-guard protect --agent cursor,codex')}`)}`);
   }
@@ -327,9 +404,10 @@ export function registerProtectCommand(program: Command): void {
     .option('--no-install', `Do not install ${PACKAGE_NAME}`)
     .option('--no-agent-hooks', 'Skip the coding-agent hooks')
     .option('--no-git-hook', 'Skip the pre-commit gate')
+    .option('--remove', 'Take the agent hooks and the pre-commit gate out again (the package stays installed)')
     .option('--dry-run', 'Show what would change without writing files or installing')
     .option('--json', 'Print the result as JSON')
-    .action((opts: { agent?: string; manager?: string; checkInstalls?: boolean; install?: boolean; agentHooks?: boolean; gitHook?: boolean; dryRun?: boolean; json?: boolean }) => {
+    .action((opts: { agent?: string; manager?: string; checkInstalls?: boolean; install?: boolean; agentHooks?: boolean; gitHook?: boolean; remove?: boolean; dryRun?: boolean; json?: boolean }) => {
       const managers: HookManager[] = ['husky', 'lefthook', 'simple-git-hooks', 'pre-commit', 'git'];
       if (opts.manager !== undefined && !managers.includes(opts.manager as HookManager)) {
         log.error(`Unknown --manager '${opts.manager}'. Use ${managers.join(', ')}.`);
@@ -337,6 +415,23 @@ export function registerProtectCommand(program: Command): void {
         return;
       }
       const cwd = process.cwd();
+      if (opts.remove) {
+        const agents = opts.agent === undefined ? undefined : parseAgentList(opts.agent, cwd);
+        if (typeof agents === 'string') {
+          log.error(agents);
+          process.exit(2);
+          return;
+        }
+        // Naming agents means "only these": the shared pre-commit gate stays.
+        const removed = unprotect(cwd, { agents, gitHook: opts.gitHook !== false && agents === undefined, dryRun: opts.dryRun });
+        if (opts.json) process.stdout.write(`${JSON.stringify(removed, null, 2)}\n`);
+        else {
+          log.banner('AI GUARD × PROTECT');
+          printUnprotectResult(removed);
+        }
+        process.exit(removed.gitHook.some((h) => h.status === 'manual') ? 1 : 0);
+        return;
+      }
       if (!opts.json) {
         log.banner('AI GUARD × PROTECT');
         const missing = missingPackages(cwd);
