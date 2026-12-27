@@ -63,7 +63,7 @@ card.innerHTML = DOMPurify.sanitize(`<h2>${user.name}</h2>`);
 | Escaping renderers | `renderToString(<Message />)`, `renderToStaticMarkup()`, `katex.renderToString()` |
 | Copying parsed DOM | `target.innerHTML = source.innerHTML` |
 | Local helpers that return static markup | `function spinner() { return '<div class="spinner"></div>' }` |
-| CSS in a `<style>` element, unless it has a known untrusted source (the page URL, request input, an LLM response…) | `<style dangerouslySetInnerHTML={{ __html: themeCss }} />`. CSS that users can edit needs its own check: `</style>` in it ends the element |
+| CSS in a `<style>` element, unless it has a known untrusted source (the page URL, request input, an LLM response…) | `<style>` with `__html: themeCss`. CSS that users can edit needs its own check: `</style>` in it ends the element |
 | Test files | DOM fixtures are built from strings |
 
 Values the rule cannot follow (function parameters, props, API results) are reported. That is intentional: those are where XSS comes from.

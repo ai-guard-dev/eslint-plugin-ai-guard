@@ -3,7 +3,9 @@
 // file that projects already have, so it is loaded from there and not bundled:
 // next to AI Guard, then where the parser finds it (pnpm), then from the project.
 // With --isolated (the Claude Code plugin), nothing is loaded from the project.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS file has no static import
 const { createRequire } = require('node:module');
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS file has no static import
 const path = require('node:path');
 
 function load() {
