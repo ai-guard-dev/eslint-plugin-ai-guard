@@ -65,7 +65,7 @@ Needs Node.js 20 or later. In a TypeScript project, scan with `npx -p eslint-plu
 | **Agent setup** | Hidden text and prompt injection in `CLAUDE.md`, skills, MCP config and GitHub workflows | [`ai-guard scan-agent-config`](./docs/cli/scan-agent-config.md) |
 | **A whole change** | One verdict on what the current change introduced; older problems never block | [`ai-guard verify`](./docs/cli/verify.md) |
 
-[All commands and options](./docs/cli/overview.md)
+[All commands and options](./docs/cli/overview.md) · [How to stop an agent from skipping tests](./docs/guides/stop-agent-skipping-tests.md)
 
 ### Example
 
