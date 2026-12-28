@@ -21,6 +21,7 @@ export default defineConfig({
           { text: 'Benchmarks', link: '/benchmarks' },
           { text: 'Security Assurance Case', link: '/assurance-case' },
           { text: 'Full Setup Guide', link: '/guides/getting-started' },
+          { text: 'Stop agents skipping tests', link: '/guides/stop-agent-skipping-tests' },
           { text: 'Migrating Existing Project', link: '/guides/migrating-existing-project' },
           { text: 'CI Integration', link: '/guides/ci-integration' },
         ],

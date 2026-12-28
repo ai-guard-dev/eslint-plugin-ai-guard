@@ -33,7 +33,13 @@
     "ai-security",
     "supply-chain-security",
     "vibe-coding",
-    "mcp"
+    "mcp",
+    "testing",
+    "test-integrity",
+    "skipped-tests",
+    "slopsquatting",
+    "hallucinated-packages",
+    "typosquatting"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
